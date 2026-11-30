@@ -67,6 +67,7 @@ import ConfianzaReal from '@/components/panel/confianza/ConfianzaReal'
 import FichaReal, { TABS_REAL, type TabReal } from '@/components/panel/confianza/FichaReal'
 import { cargarFichaReal, cargarListaReal, fuenteDisponible } from '@/lib/confianza/lectura-real'
 import { explicarErrorCmc } from '@/lib/confianza/real'
+import PanelFamilias from '@/components/panel/cml/PanelFamilias'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Panel', robots: { index: false, follow: false } }
@@ -155,6 +156,8 @@ async function ContenidoPanel({ sp, actual, actor, comoActor, comoColaborador }:
       cuerpo = <PersonasInteractivo lista="clientes" clientes={todos} qsInicial={qsInicial} />
     }
     cuerpo = <div className="space-y-3"><Encabezado titulo="Personas" descripcion={DESCRIPCION_PERSONAS} info={INFO_PERSONAS} infoQue="Para qué sirve Personas" /><Selector lista={lista} enlace={enlace} />{avisoTope}{cuerpo}</div>
+  } else if (actual === 'cml') {
+    cuerpo = <PanelFamilias />
   } else if (actual === 'confianza') {
     const demo = un('cf_modo') === 'demo'
     let vista: React.ReactNode
