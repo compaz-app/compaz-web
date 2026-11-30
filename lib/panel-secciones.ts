@@ -3,7 +3,7 @@
 
 import { PERMISOS_BASE, normalizarPermisos, type PermisoRequerido, type PermisosActor } from '@/lib/permisos-catalogo'
 
-export type SeccionPanel = 'bandeja' | 'seguimiento' | 'personas' | 'confianza' | 'visitas' | 'pagos' | 'mas'
+export type SeccionPanel = 'bandeja' | 'seguimiento' | 'personas' | 'confianza' | 'cml' | 'visitas' | 'pagos' | 'mas'
 
 export interface DefSeccion {
   id: SeccionPanel
@@ -19,6 +19,7 @@ export const SECCIONES_PANEL: DefSeccion[] = [
   { id: 'seguimiento', texto: 'Seguimiento', permiso: 'monitorear' },
   { id: 'personas', texto: 'Personas', permiso: 'monitorear' },
   { id: 'confianza', texto: 'CMC', permiso: 'monitorear', enBarraMovil: false }, // CMC · Centro de Mando Compitaz (Sistema de Confianza)
+  { id: 'cml', texto: 'CML · Familias', permiso: 'raiz', enBarraMovil: false },
   { id: 'visitas', texto: 'Visitas', permiso: 'monitorear' },
   { id: 'pagos', texto: 'Pagos', permiso: 'pagos' },
   { id: 'mas', texto: 'Más', permiso: 'cualquiera' },

@@ -4,7 +4,7 @@ import InfoBoton from '@/components/ui/InfoBoton'
 import { TarjetasProximamente } from '@/components/ui/Proximamente'
 import { INFO_PROXIMAMENTE } from '@/lib/servicios-proximos'
 import { hubVisible } from '@/lib/panel-mas-tipos'
-import type { ActorVista } from '@/lib/panel-secciones'
+import { hrefSeccion, type ActorVista } from '@/lib/panel-secciones'
 
 type Enlace = (cambios: Record<string, string | null>) => string
 
@@ -14,6 +14,7 @@ export default function Hub({ actor, enlace, confianzaHref = null }: { actor: Ac
   return (
     <section className="max-w-3xl space-y-3">
       <Encabezado titulo="Más" descripcion="Herramientas que no son del día a día." />
+      {actor.rol === 'admin' && <Link prefetch={false} href={hrefSeccion('cml', false)} className="block rounded-xl border border-borde bg-blanco p-3 font-extrabold lg:hidden">CML · Familias</Link>}
       {confianzaHref && (
         <Link prefetch={false} href={confianzaHref} className="block rounded-xl border-2 border-morado-medio bg-blanco p-3 hover:bg-lavanda-sutil lg:hidden">
           <span className="flex items-center gap-2 text-base font-extrabold">CMC<span aria-hidden className="ml-auto text-texto-sutil">›</span></span>
