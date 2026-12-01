@@ -17,25 +17,47 @@ interface DatosPorAccion {
   actualizarEstado: { idLead: string; estado: string }
 }
 
+type FasePuenteCml = 'config' | 'fetch' | 'http' | 'json' | 'puente'
+
 export class ErrorPuenteCml extends Error {
-  constructor(readonly tipo: 'configuracion' | 'conexion' | 'rechazo') { super(tipo) }
+  constructor(readonly fase: FasePuenteCml, mensaje: string, readonly http?: number, causa?: unknown) {
+    super(mensaje)
+    this.name = causa instanceof SyntaxError ? 'SyntaxError'
+      : causa instanceof TypeError ? 'TypeError'
+      : causa instanceof DOMException && causa.name === 'TimeoutError' ? 'TimeoutError'
+      : 'ErrorPuenteCml'
+  }
 }
 
+export function leerConfiguracionPuenteCml() {
+  return { url: process.env.CML_PUENTE_URL?.trim(), token: process.env.CML_PUENTE_TOKEN?.trim() }
+}
+
+const erroresPuente = new Set([
+  'No autorizado', 'Lead no encontrado', 'ID de lead inválido',
+  '«Cliente» exige confirmar el primer pago', 'Ocupado, inténtalo de nuevo', 'Error interno',
+])
+
 export async function llamarPuenteCml<A extends AccionCml>(accion: A, datos: Datos = {}, enviar: Fetch = fetch): Promise<DatosPorAccion[A]> {
-  if (typeof window !== 'undefined') throw new ErrorPuenteCml('configuracion')
-  const token = process.env.CML_PUENTE_TOKEN
+  if (typeof window !== 'undefined') throw new ErrorPuenteCml('config', 'El puente requiere ejecución en el servidor')
+  const { url: urlConfigurada, token } = leerConfiguracionPuenteCml()
+  if (!urlConfigurada || !token) throw new ErrorPuenteCml('config', 'Falta una variable del puente o su valor está vacío')
   let url: URL
-  try { url = new URL(process.env.CML_PUENTE_URL ?? '') } catch { throw new ErrorPuenteCml('configuracion') }
-  if (!token || url.protocol !== 'https:' || url.hostname !== 'script.google.com' || url.port || url.username || url.password || url.search || url.hash || !/^\/macros\/s\/[^/]+\/exec$/.test(url.pathname)) throw new ErrorPuenteCml('configuracion')
+  try { url = new URL(urlConfigurada) } catch (e) { throw new ErrorPuenteCml('config', 'URL inválida', undefined, e) }
+  if (url.protocol !== 'https:' || url.hostname !== 'script.google.com' || url.port || url.username || url.password || url.search || url.hash || !/^\/macros\/s\/[^/]+\/exec$/.test(url.pathname)) throw new ErrorPuenteCml('config', 'La URL debe apuntar a un despliegue de Apps Script')
   let respuesta: Response
-  let contenido: unknown
   try {
     respuesta = await enviar(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ token, accion, datos }), redirect: 'follow', cache: 'no-store', signal: AbortSignal.timeout(20000) })
-    contenido = await respuesta.json()
-  } catch { throw new ErrorPuenteCml('conexion') }
+  } catch (e) { throw new ErrorPuenteCml('fetch', 'Falló la solicitud al puente', undefined, e) }
+  if (!respuesta.ok) throw new ErrorPuenteCml('http', 'El puente devolvió un estado HTTP de error', respuesta.status)
+  let contenido: unknown
+  try { contenido = await respuesta.json() } catch (e) { throw new ErrorPuenteCml('json', 'No se pudo leer el JSON del puente', respuesta.status, e) }
   const objeto = registro(contenido)
-  if (!respuesta.ok || !objeto || typeof objeto.ok !== 'boolean') throw new ErrorPuenteCml('conexion')
-  if (!objeto.ok) throw new ErrorPuenteCml('rechazo')
+  if (!objeto || typeof objeto.ok !== 'boolean') throw new ErrorPuenteCml('json', 'Respuesta fuera del contrato del puente', respuesta.status)
+  if (!objeto.ok) {
+    const mensaje = typeof objeto.error === 'string' && erroresPuente.has(objeto.error) ? objeto.error : 'El puente rechazó la operación'
+    throw new ErrorPuenteCml('puente', mensaje, respuesta.status)
+  }
   return objeto.data as DatosPorAccion[A]
 }
 
@@ -45,13 +67,13 @@ export function registro(v: unknown): Datos | null {
 
 const texto = (v: unknown) => typeof v === 'string' ? v.trim() : ''
 const listaTexto = (v: unknown): string[] => {
-  if (!Array.isArray(v) || v.some(x => typeof x !== 'string')) throw new ErrorPuenteCml('conexion')
+  if (!Array.isArray(v) || v.some(x => typeof x !== 'string')) throw new ErrorPuenteCml('json', 'Lista de opciones inválida', 200)
   return [...new Set(v.map(texto))]
 }
 
 export function opcionesPuente(v: unknown): OpcionesCml {
   const o = registro(v)
-  if (!o) throw new ErrorPuenteCml('conexion')
+  if (!o) throw new ErrorPuenteCml('json', 'Opciones inválidas', 200)
   return { responsables: listaTexto(o.responsables), estados: listaTexto(o.estados), calificaciones: listaTexto(o.calificaciones), canales: listaTexto(o.canales), resultados: listaTexto(o.resultados) }
 }
 
@@ -98,14 +120,14 @@ function leadPuente(v: unknown, historial?: unknown[]): LeadCml | null {
 }
 
 export function listaPuente(v: unknown) {
-  if (!Array.isArray(v)) throw new ErrorPuenteCml('conexion')
+  if (!Array.isArray(v)) throw new ErrorPuenteCml('json', 'Bandeja inválida', 200)
   return v.map(fila => leadPuente(fila)).filter((f): f is LeadCml => f !== null)
 }
 
 export function fichaPuente(v: unknown, id: string) {
   const o = registro(v)
-  if (!Array.isArray(o?.historial)) throw new ErrorPuenteCml('conexion')
+  if (!Array.isArray(o?.historial)) throw new ErrorPuenteCml('json', 'Historial inválido', 200)
   const lead = leadPuente(o.lead, o.historial)
-  if (lead?.id !== id) throw new ErrorPuenteCml('conexion')
+  if (lead?.id !== id) throw new ErrorPuenteCml('json', 'Ficha inválida', 200)
   return lead
 }
