@@ -25,6 +25,7 @@ export default async function VerComoPage({ searchParams }: { searchParams: Prom
           <InfoBoton que="Buscar" texto="Busca por nombre entre clientes y compitas. Abrir un resultado queda anotado en el registro de accesos." />
         </form>
         {q && filas.length === 0 && <p className="text-sm text-texto-medio">Nadie coincide con «{q}».</p>}
+        <Link prefetch={false} href="/panel/ver-como/mapa" className="inline-block text-sm font-bold text-morado-profundo">Mapa del sistema: todas las pantallas por quién las ve ›</Link>
         <ul className="space-y-2">
           {filas.map((f) => (
             <li key={`${f.tipo}:${f.id}`}>

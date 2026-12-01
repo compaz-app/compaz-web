@@ -12,7 +12,7 @@ describe('Ver como…', () => {
     assert.equal(limpiarBusqueda('x'.repeat(200)).length, 60)
   })
   test('las páginas exigen el permiso monitorear y la del compita queda anotada', () => {
-    for (const f of ['app/panel/ver-como/page.tsx', 'app/panel/ver-como/compita/[id]/page.tsx']) assert.match(readFileSync(f, 'utf8'), /puede\(actor, 'monitorear'\)/)
+    for (const f of ['app/panel/ver-como/page.tsx', 'app/panel/ver-como/mapa/page.tsx', 'app/panel/ver-como/compita/[id]/page.tsx']) assert.match(readFileSync(f, 'utf8'), /puede\(actor, 'monitorear'\)/)
     assert.match(readFileSync('app/panel/ver-como/compita/[id]/page.tsx', 'utf8'), /registrarAcceso/)
   })
   test('la vista del compita no trae teléfono, correo ni el id de Telegram', () => {
