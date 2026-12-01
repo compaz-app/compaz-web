@@ -1,4 +1,5 @@
 // POST /api/solicitudes — crea una solicitud de entrevista y notifica al compita por Telegram
+import { mostrarDemos } from '@/lib/compitas'
 import { NextRequest } from 'next/server'
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { getClienteActivo } from '@/lib/auth'
@@ -73,10 +74,12 @@ export async function POST(req: NextRequest) {
   const admin = createAdminSupabase()
   const [{ data: cliente }, { data: compita }] = await Promise.all([
     admin.from('usuarios').select('nombre, email, plan').eq('id', user.id).single(),
-    admin.from('compitas').select('nombre, email, telegram_chat_id, estado, verificado, cmc_permite').eq('id', compita_id).single(),
+    admin.from('compitas').select('nombre, email, telegram_chat_id, estado, verificado, cmc_permite, es_demo').eq('id', compita_id).single(),
   ])
 
   if (!compita) return err('Compita no encontrada', 404)
+  // Un perfil de demostración no es una persona: no se le pueden pedir entrevistas, contrataciones ni mandados mientras los demos estén ocultos.
+  if (compita.es_demo && !(await mostrarDemos())) return err('Este compita no está disponible por ahora.', 409)
   if (!cliente) return err('Tu cuenta no está registrada como cliente. Contacta al administrador.')
 
   // Rate limit: máximo 5 solicitudes por usuario en las últimas 24 horas

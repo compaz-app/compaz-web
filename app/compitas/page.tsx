@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import CompitasMarketplace from './CompitasMarketplace'
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { compitasEnPausa } from '@/lib/cancelaciones'
+import { mostrarDemos } from '@/lib/compitas'
 import type { Compita } from '@/types'
 import { Suspense } from 'react'
 
@@ -16,17 +17,20 @@ export default async function CompitasPage() {
   const supabase = createAdminSupabase()
   const { data: compitasRaw } = await supabase
     .from('compitas')
-    .select('id, nombre, zona, estado, verificado, foto_url, descripcion, servicios, youtube_url, visitas_realizadas, rating_promedio, total_ratings, horarios_disponibles, created_at')
+    .select('id, nombre, zona, estado, verificado, es_demo, foto_url, descripcion, servicios, youtube_url, visitas_realizadas, rating_promedio, total_ratings, horarios_disponibles, created_at')
     .eq('estado', 'activo')
     .eq('verificado', true)
     .or('telegram_chat_id.not.is.null,es_demo.eq.true') // reales con Telegram, más las demos (mismo criterio que getCompitasActivas)
     .order('visitas_realizadas', { ascending: false }) as { data: Compita[] | null }
 
   // Un compita en pausa por cancelaciones tardías no se ofrece: así el cliente no elige a alguien que no puede recibirlo.
-  const enPausa = await compitasEnPausa((compitasRaw ?? []).map((c) => c.id))
-  const pausadosContacto = await compitasPausadosPorContacto((compitasRaw ?? []).map((c) => c.id))
+  // Los perfiles de demostración solo se enseñan si el ajuste «Mostrar a los clientes los perfiles de demostración» está encendido (apagado por defecto).
+  const demos = await mostrarDemos()
+  const compitasReales = (compitasRaw ?? []).filter((c) => !c.es_demo || demos)
+  const enPausa = await compitasEnPausa(compitasReales.map((c) => c.id))
+  const pausadosContacto = await compitasPausadosPorContacto(compitasReales.map((c) => c.id))
   const noVuelven = usuario ? await compitasBloqueadosPara(usuario.id) : new Set<string>()
-  const visibles = (compitasRaw ?? []).filter((c) => !enPausa.has(c.id) && !noVuelven.has(c.id) && !pausadosContacto.has(c.id))
+  const visibles = compitasReales.filter((c) => !enPausa.has(c.id) && !noVuelven.has(c.id) && !pausadosContacto.has(c.id))
 
   // Calcular tasa de aceptación por compita
   const compitaIds = visibles.map((c) => c.id)
