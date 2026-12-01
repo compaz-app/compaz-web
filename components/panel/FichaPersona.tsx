@@ -103,7 +103,7 @@ export default function FichaPersona({ ficha, cerrarHref, pideMotivo, puedeConta
               <ul className="divide-y divide-borde rounded-xl border border-borde text-sm">
                 {!todos && !fallo && <li className="px-3 py-2 text-texto-sutil">Cargando…</li>}
                 {todos?.correo && <li className="flex items-center justify-between gap-3 px-3 py-1.5"><span className="text-texto-medio">Correo</span><a href={`mailto:${todos.correo}`} className="min-w-0 font-bold text-morado-profundo [overflow-wrap:anywhere]">{todos.correo}</a></li>}
-                {todos?.telefono && <li className="flex items-center justify-between gap-3 px-3 py-1.5"><span className="text-texto-medio">Teléfono</span><span className="flex items-center gap-2"><a href={`tel:${todos.telefono}`} className="font-bold text-morado-profundo">{todos.telefono}</a><Boton tamano="chico" variante="secundario" navegacion href={`https://wa.me/${digitosWhatsapp(todos.telefono)}`} info="Abre WhatsApp para escribirle.">WhatsApp</Boton></span></li>}
+                {todos?.telefono && <li className="flex items-center justify-between gap-3 px-3 py-1.5"><span className="text-texto-medio">Teléfono</span><span className="flex items-center gap-2"><a href={`tel:${todos.telefono}`} className="whitespace-nowrap font-bold text-morado-profundo">{todos.telefono}</a><Boton tamano="chico" variante="secundario" navegacion href={`https://wa.me/${digitosWhatsapp(todos.telefono)}`} info="Abre WhatsApp para escribirle.">WhatsApp</Boton></span></li>}
               </ul>
             ) : (
             <ul className="divide-y divide-borde rounded-xl border border-borde">

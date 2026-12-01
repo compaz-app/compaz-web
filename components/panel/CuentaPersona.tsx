@@ -57,7 +57,7 @@ export default function CuentaPersona({ ficha, puedeCuentas, puedeAtender, puede
           </>
         )}
         {puedeEliminar && (
-          <AccionCuenta tamano="chico" peligro escribir="ELIMINAR" texto="Eliminar cuenta" url={ficha.tipo === 'cliente' ? '/api/admin/eliminar-cliente' : '/api/admin/eliminar-compita'} metodo="DELETE"
+          <AccionCuenta tamano="chico" peligro texto="Eliminar cuenta" url={ficha.tipo === 'cliente' ? '/api/admin/eliminar-cliente' : '/api/admin/eliminar-compita'} metodo="DELETE"
             cuerpo={ficha.tipo === 'cliente' ? { usuario_id: ficha.id } : { compita_id: ficha.id }}
             titulo={`Eliminar la cuenta de ${nombre}`}
             mensaje={ficha.tipo === 'cliente'
@@ -66,7 +66,7 @@ export default function CuentaPersona({ ficha, puedeCuentas, puedeAtender, puede
             opcion={{ clave: 'borrar_datos', texto: ficha.tipo === 'cliente'
               ? 'La persona pidió que se borren sus datos. Se anonimiza: se borran su nombre, correo, teléfono, ficha del familiar, dirección, fotos y mensajes. Quedan solo los pagos y las visitas, sin datos que la identifiquen.'
               : 'La persona pidió que se borren sus datos. Se anonimiza: se borran también su nombre, perfil, foto y contacto.' }}
-            info="Cierra la cuenta para siempre. Conserva la información salvo que marques que la persona pidió borrar sus datos. Solo la hace el administrador y pide escribir ELIMINAR." />
+            info="Cierra la cuenta para siempre. Conserva la información salvo que marques que la persona pidió borrar sus datos. Solo la hace el administrador, y pide confirmar antes." />
         )}
         {hayAsignar && <AsignarCompita clienteId={ficha.id} actual={ficha.compitaId ?? null} opciones={ficha.asignables ?? []} />}
       </div>
