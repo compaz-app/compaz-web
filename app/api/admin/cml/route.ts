@@ -1,9 +1,14 @@
 import { err, ok } from '@/lib/api'
-import { ErrorPuenteCml, fechaCml, fichaPuente, idCml, llamarPuenteCml, listaPuente, opcionesPuente, registro, type AccionCml } from '@/lib/cml-hoja'
+import { ErrorPuenteCml, fechaCml, fichaPuente, idCml, leerConfiguracionPuenteCml, llamarPuenteCml, listaPuente, opcionesPuente, registro, type AccionCml } from '@/lib/cml-hoja'
 import { requierePermiso } from '@/lib/permisos'
 
-function errorLectura(e: unknown) {
-  return e instanceof ErrorPuenteCml && e.tipo === 'configuracion' ? err('Conexión del CML sin configurar.', 503) : err('No se pudo consultar el Centro de Mando.', 502)
+function registrarErrorPuente(e: unknown) {
+  const { url, token } = leerConfiguracionPuenteCml()
+  const error = e instanceof ErrorPuenteCml ? e : new ErrorPuenteCml('puente', 'Error inesperado al procesar el CML', undefined, e)
+  console.error('[CML puente]', JSON.stringify({
+    fase: error.fase, nombre: error.name, mensaje: error.message, http: error.http,
+    urlDefinida: url !== undefined, tokenDefinido: token !== undefined, longitudToken: token?.length ?? 0,
+  }))
 }
 
 export async function GET(req: Request) {
@@ -14,7 +19,10 @@ export async function GET(req: Request) {
     if (id !== null) return idCml(id) ? ok(fichaPuente(await llamarPuenteCml('ficha', { idLead: id }), id)) : err('ID de lead inválido.')
     const [opciones, leads] = await Promise.all([llamarPuenteCml('opciones'), llamarPuenteCml('listar')])
     return ok({ estado: 'lista' as const, opciones: opcionesPuente(opciones), leads: listaPuente(leads), hoy: new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York' }).format(new Date()) })
-  } catch (e) { return errorLectura(e) }
+  } catch (e) {
+    registrarErrorPuente(e)
+    return e instanceof ErrorPuenteCml && e.fase === 'config' ? err('Conexión del CML sin configurar.', 503) : err('No se pudo consultar el Centro de Mando.', 502)
+  }
 }
 
 export async function POST(req: Request) {
@@ -55,10 +63,11 @@ export async function POST(req: Request) {
     if (!completadas) return ok({ lead: null })
     // La ficha releída actualiza tanto el detalle como la fila sin esperar al listado.
     try { return ok({ lead: fichaPuente(await llamarPuenteCml('ficha', { idLead }), idLead) }) }
-    catch { return ok({ lead: null }) }
+    catch (e) { registrarErrorPuente(e); return ok({ lead: null }) }
   } catch (e) {
+    registrarErrorPuente(e)
     if (completadas) return err('Se guardaron algunos cambios. Actualiza la ficha antes de reintentar.', 502)
-    return e instanceof ErrorPuenteCml && e.tipo === 'rechazo' ? err('El Centro de Mando rechazó la operación. Revisa la ficha.', 409)
+    return e instanceof ErrorPuenteCml && e.fase === 'puente' ? err('El Centro de Mando rechazó la operación. Revisa la ficha.', 409)
       : err('No se pudo confirmar la operación. Actualiza la ficha antes de reintentar.', 503)
   }
 }

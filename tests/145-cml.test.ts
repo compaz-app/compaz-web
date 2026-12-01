@@ -6,12 +6,13 @@ import { session } from './fake-supabase-server'
 
 test('el panel usa el contrato del puente y valida el operador elegido por un administrador', async t => {
   const env = {
-    CML_PUENTE_URL: 'https://script.google.com/macros/s/puente-ficticio/exec', CML_PUENTE_TOKEN: 'token-ficticio',
+    CML_PUENTE_URL: '  https://script.google.com/macros/s/puente-ficticio/exec\t', CML_PUENTE_TOKEN: '\t token-ficticio  ',
     ADMIN_EMAILS: 'panel@example.invalid', ADMIN_MFA: '',
   }
   const originales = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]]))
   Object.assign(process.env, env)
   const fetchOriginal = globalThis.fetch
+  const errores = t.mock.method(console, 'error', () => {})
   t.after(() => {
     globalThis.fetch = fetchOriginal
     session.user = null
@@ -28,12 +29,12 @@ test('el panel usa el contrato del puente y valida el operador elegido por un ad
   const llamadas: { accion: string; datos: Record<string, unknown> }[] = []
   let rechazar = false
   globalThis.fetch = async (url, init) => {
-    assert.equal(String(url), env.CML_PUENTE_URL)
+    assert.equal(String(url), env.CML_PUENTE_URL.trim())
     assert.equal(init?.method, 'POST')
     assert.equal(new Headers(init?.headers).get('Content-Type'), 'text/plain')
     assert.equal(init?.redirect, 'follow')
     const { token, accion, datos } = JSON.parse(String(init?.body))
-    assert.equal(token, env.CML_PUENTE_TOKEN)
+    assert.equal(token, env.CML_PUENTE_TOKEN.trim())
     llamadas.push({ accion, datos })
     if (rechazar && accion === 'registrarContacto') return Response.json({ ok: false, error: 'Error interno' })
     if (accion === 'registrarContacto') historial.unshift({ idActividad: 'demo-guardado', fechaHora: '2026-11-29T16:00:00Z', canal: String(datos.canal), operador: String(datos.operador), resultado: String(datos.resultado), nota: String(datos.nota) })
@@ -58,8 +59,9 @@ test('el panel usa el contrato del puente y valida el operador elegido por un ad
   session.user = { id: 'administrador-ficticio', email: env.ADMIN_EMAILS }
   const bandeja = await (await GET(req())).json()
   assert.equal(bandeja.ok, true)
-  assert.equal(JSON.stringify(bandeja).includes(env.CML_PUENTE_TOKEN), false)
+  assert.equal(JSON.stringify(bandeja).includes(env.CML_PUENTE_TOKEN.trim()), false)
   assert.deepEqual(bandeja.data.opciones, opciones)
+  assert.equal(errores.mock.callCount(), 0)
   assert.equal(prioridadCml(bandeja.data.leads[0], bandeja.data.hoy), 'Por calificar')
   const ficha = await (await GET(req(undefined, id))).json()
   assert.equal(ficha.data.id, id)
@@ -69,6 +71,22 @@ test('el panel usa el contrato del puente y valida el operador elegido por un ad
   assert.equal(ficha.data.email, undefined)
   assert.deepEqual(ficha.data.historial.map((actividad: { id: string }) => actividad.id), ['demo-reciente', 'demo-anterior'])
   assert.deepEqual(llamadas.at(-1), { accion: 'ficha', datos: { idLead: id } })
+
+  await t.test('registra la fase y el HTTP sin incluir secretos ni mensajes arbitrarios', async () => {
+    const enviar = globalThis.fetch
+    const url = env.CML_PUENTE_URL.trim()
+    const token = env.CML_PUENTE_TOKEN.trim()
+    try {
+      globalThis.fetch = async () => Response.json({ ok: false, error: `${url} ${token}` })
+      const respuesta = await GET(req(undefined, id))
+      assert.equal(respuesta.status, 502)
+      const [etiqueta, linea] = errores.mock.calls.at(-1)!.arguments
+      assert.equal(etiqueta, '[CML puente]')
+      assert.equal(linea.includes(url), false)
+      assert.equal(linea.includes(token), false)
+      assert.deepEqual(JSON.parse(linea), { fase: 'puente', nombre: 'ErrorPuenteCml', mensaje: 'El puente rechazó la operación', http: 200, urlDefinida: true, tokenDefinido: true, longitudToken: token.length })
+    } finally { globalThis.fetch = enviar }
+  })
   const contacto = { operacion: 'contacto', id, operador: 'Lucho', canal: 'Llamada', resultado: 'Respondió', nota: 'Nota ficticia' }
   const contactoGuardado = await POST(req(contacto))
   assert.equal(contactoGuardado.status, 200)
