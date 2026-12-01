@@ -77,6 +77,14 @@ export default function FichaPersona({ ficha, cerrarHref, pideMotivo, puedeConta
       <aside role="dialog" aria-label={`Ficha de ${ficha.nombre}`} className="relative h-full w-full max-w-md space-y-5 overflow-y-auto bg-blanco p-5 shadow-2xl">
         <EncabezadoLateral etiqueta={ficha.tipo === 'cliente' ? 'Cliente' : 'Compita'} titulo={ficha.nombre || 'Sin nombre'} detalle={ficha.zona || 'Sin zona'} cerrarHref={cerrarHref} />
 
+        {ficha.cuenta && (
+          <div className="flex flex-wrap gap-2 text-xs font-bold">
+            {ficha.cuenta.bloqueado && <span className="rounded-full bg-rojo-claro px-3 py-1 text-rojo-oscuro">Bloqueado</span>}
+            {ficha.tipo === 'compita' && !ficha.cuenta.bloqueado && <span className={`rounded-full px-3 py-1 ${ficha.cuenta.activo ? 'bg-verde-claro text-verde-oscuro' : 'bg-fondo-claro text-texto-medio'}`}>{ficha.cuenta.activo ? 'Activo' : 'Inactivo'}</span>}
+            {ficha.tipo === 'compita' && !ficha.cuenta.bloqueado && <span className={`rounded-full px-3 py-1 ${ficha.cuenta.verificado ? 'bg-verde-claro text-verde-oscuro' : 'bg-amarillo-claro text-ambar-oscuro'}`}>{ficha.cuenta.verificado ? 'Verificado' : 'Sin verificar'}</span>}
+          </div>
+        )}
+
         {(ficha.etapa || (chatHref && ficha.compita)) && (
           <div className="flex flex-wrap items-center gap-2">
             {ficha.etapa && <span className="rounded-full bg-amarillo-claro px-3 py-1 text-xs font-bold text-ambar-oscuro">Paso: {ficha.etapa}{ficha.compita ? ` · con ${ficha.compita}` : ''}</span>}
@@ -92,8 +100,6 @@ export default function FichaPersona({ ficha, cerrarHref, pideMotivo, puedeConta
         {ficha.cmc && <EstadoCmc cmc={ficha.cmc} />}
 
         {puedeNotas && ficha.bloqueos && <BloqueosPersona tipo={ficha.tipo} bloqueos={ficha.bloqueos} />}
-
-        <CuentaPersona ficha={ficha} puedeCuentas={puedeCuentas} puedeAtender={puedeNotas} puedeEliminar={puedeEliminar} />
 
         {puedeContacto && canales.length > 0 && (
           <section className="space-y-2">
@@ -119,6 +125,8 @@ export default function FichaPersona({ ficha, cerrarHref, pideMotivo, puedeConta
             )}
           </section>
         )}
+
+        <CuentaPersona ficha={ficha} puedeCuentas={puedeCuentas} puedeAtender={puedeNotas} puedeEliminar={puedeEliminar} />
 
         {ficha.detalle && (
           <section className="space-y-2">

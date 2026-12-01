@@ -4,12 +4,14 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Boton from '@/components/ui/base/Boton'
 import DialogoPanel from '@/components/panel/DialogoPanel'
+import InfoBoton from '@/components/ui/InfoBoton'
 
 /**
  * Un botón de cuenta (bloquear, verificar, activar...) que pide confirmar antes de actuar. Llama a una ruta de /api/admin, que vuelve a comprobar
  * el permiso en el servidor: esconder el botón no protege nada. Al terminar refresca la ficha.
  */
-export default function AccionCuenta({ texto, info, titulo, mensaje, url, metodo = 'POST', cuerpo, peligro = false, escribir, opcion, tamano = 'compacto' }: {
+export default function AccionCuenta({ texto, info, titulo, mensaje, url, metodo = 'POST', cuerpo, peligro = false, escribir, opcion, tamano = 'compacto', interruptor }: {
+  /** Si se da, en lugar de botón se dibuja un interruptor con esta etiqueta y estado; al tocarlo abre la misma confirmación. */ interruptor?: { etiqueta: string; activo: boolean }
   tamano?: 'compacto' | 'chico'
   texto: string; info: string; titulo: string; mensaje: string; url: string; metodo?: 'POST' | 'PATCH' | 'DELETE'; cuerpo: Record<string, unknown>; peligro?: boolean
   /** Palabra que hay que escribir para poder confirmar (acciones que no se pueden deshacer). */ escribir?: string
@@ -34,7 +36,16 @@ export default function AccionCuenta({ texto, info, titulo, mensaje, url, metodo
 
   return (
     <>
-      <Boton tamano={tamano} variante={peligro ? 'peligro' : 'secundario'} info={info} onClick={() => setAbierto(true)}>{texto}</Boton>
+      {interruptor ? (
+        <div className="flex items-center justify-between gap-3 px-3 py-2">
+          <span className="flex items-center gap-1 text-sm font-bold">{interruptor.etiqueta}<InfoBoton que={interruptor.etiqueta} texto={info} /></span>
+          <button type="button" role="switch" aria-checked={interruptor.activo} aria-label={interruptor.etiqueta} onClick={() => setAbierto(true)} className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${interruptor.activo ? 'bg-morado-medio' : 'bg-borde'}`}>
+            <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-blanco transition-all ${interruptor.activo ? 'left-[22px]' : 'left-0.5'}`} />
+          </button>
+        </div>
+      ) : (
+        <Boton tamano={tamano} variante={peligro ? 'peligro' : 'secundario'} info={info} onClick={() => setAbierto(true)}>{texto}</Boton>
+      )}
       {abierto && (
         <DialogoPanel titulo={titulo} onCerrar={() => setAbierto(false)}>
           <p className="mt-2 text-sm text-texto-medio">{mensaje}</p>

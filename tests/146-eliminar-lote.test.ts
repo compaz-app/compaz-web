@@ -33,3 +33,12 @@ describe('eliminar en lote', () => {
     assert.match(readFileSync('app/panel/page.tsx', 'utf8'), /puedeEliminar=\{actor\.rol === 'admin'\}/)
   })
 })
+
+describe('ficha rediseñada', () => {
+  test('Verificado, Activo y Portal nuevo son interruptores; Bloquear y Eliminar van en Acciones delicadas', () => {
+    const c = readFileSync('components/panel/CuentaPersona.tsx', 'utf8')
+    for (const e of ['Verificado', 'Activo', 'Portal nuevo']) assert.match(c, new RegExp(`interruptor=\\{\\{ etiqueta: '${e}'`))
+    assert.match(c, /Acciones delicadas/)
+    assert.match(readFileSync('components/panel/AccionCuenta.tsx', 'utf8'), /role="switch"/)
+  })
+})
