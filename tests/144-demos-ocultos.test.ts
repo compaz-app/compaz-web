@@ -60,3 +60,12 @@ describe('las pantallas', () => {
     assert.match(readFileSync('app/solicitar/page.tsx', 'utf8'), /c\.es_demo && !\(await mostrarDemos\(\)\)/)
   })
 })
+
+describe('el interruptor en Ajustes', () => {
+  test('va arriba, aparte, solo lo mueve el administrador y no se repite en la lista', () => {
+    const t = readFileSync('components/panel/mas/Ajustes.tsx', 'utf8')
+    assert.match(t, /interruptor=\{\{ etiqueta: 'Mostrar compitas de demostración'/)
+    assert.match(t, /esAdmin && puedeEditar/); assert.match(t, /a\.clave !== 'mostrar_demos'/)
+    assert.ok(t.indexOf('Mostrar compitas de demostración') < t.indexOf('<AjustesForm'))
+  })
+})

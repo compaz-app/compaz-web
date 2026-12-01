@@ -4,6 +4,9 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.6.1-beta.1 (2026-12-01)
+El ajuste de los compitas de demostración ahora es un interruptor de verdad, arriba de Más, Ajustes y separado del resto. Pide confirmar al cambiarlo y queda registrado; solo el administrador lo mueve.
+
 ## 1.6.0-beta.1 (2026-12-01)
 Publicación única que junta el trabajo de las versiones 1.4.2 a 1.4.6 (abajo, con su detalle) con el CMC fase 2A y el puente CML de Luis (1.5.0 y siguientes). Resumen de lo mío: interruptor para ocultar los perfiles de demostración (apagado por defecto: al publicar desaparecen del listado hasta que se encienda en Ajustes), Ver como… con Mapa del sistema y Revisar errores, contacto visible para el administrador, eliminación de cuentas en lote y ficha de persona rediseñada.
 
