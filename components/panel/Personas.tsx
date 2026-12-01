@@ -74,7 +74,7 @@ export function Selector({ lista, enlace }: { lista: 'compitas' | 'clientes'; en
   return <div className="flex w-fit gap-1 rounded-xl border border-borde bg-blanco p-1">{t('compitas', 'Compitas')}{t('clientes', 'Clientes')}</div>
 }
 
-export function TablaCompitas({ d, enlace, params, alBuscar }: { d: DatosCompitas; enlace: Enlace; params: Record<string, string>; alBuscar?: (q: string) => void }) {
+export function TablaCompitas({ d, enlace, params, alBuscar, seleccion }: { d: DatosCompitas; enlace: Enlace; params: Record<string, string>; alBuscar?: (q: string) => void; /** Selección en lote (solo administrador). */ seleccion?: { elegidos: string[]; alternar: (id: string) => void; todos: (ids: string[]) => void } }) {
   const textoVistas = VISTAS_COMPITA.filter((v) => v.ayuda).map((v) => `${v.t}: ${v.ayuda}`).join(' ')
   const textoColumnas = COLUMNAS_COMPITA.filter((c) => c.ayuda).map((c) => `${c.t}: ${c.ayuda}`).join(' ')
   return (
@@ -104,6 +104,7 @@ export function TablaCompitas({ d, enlace, params, alBuscar }: { d: DatosCompita
         <table className="w-full text-left text-sm">
           <thead className="bg-fondo-claro text-xs text-texto-medio">
             <tr>
+              {seleccion && <th scope="col" className="w-9 px-2.5"><input type="checkbox" aria-label="Elegir todos los de esta página" checked={d.fila.length > 0 && d.fila.every((p) => seleccion.elegidos.includes(p.id))} onChange={() => seleccion.todos(d.fila.map((p) => p.id))} className="h-4 w-4" /></th>}
               {COLUMNAS_COMPITA.map((c) => (
                 <th key={c.id} scope="col" title={c.ayuda} className={`whitespace-nowrap p-0 font-extrabold ${c.clase}`}>
                   <Link prefetch={false} href={enlace({ orden: c.id, dir: d.orden === c.id && d.dir === 'asc' ? 'desc' : 'asc', pag: null })} className="flex min-h-9 items-center px-2.5">
@@ -116,6 +117,7 @@ export function TablaCompitas({ d, enlace, params, alBuscar }: { d: DatosCompita
           <tbody className="divide-y divide-borde">
             {d.fila.map((p) => (
               <tr key={p.id} className="hover:bg-lavanda-sutil">
+                {seleccion && <td className="w-9 px-2.5"><input type="checkbox" aria-label={`Elegir a ${p.nombre}`} checked={seleccion.elegidos.includes(p.id)} onChange={() => seleccion.alternar(p.id)} className="h-4 w-4" /></td>}
                 <td className="w-full min-w-44 max-w-0 px-2.5 py-2">
                   <Link prefetch={false} href={enlace({ persona: `compita:${p.id}` })} className="flex items-center gap-2.5" title={p.nombre}>
                     <PuntoUrgencia u={puntoCompita(p)} />
@@ -133,7 +135,7 @@ export function TablaCompitas({ d, enlace, params, alBuscar }: { d: DatosCompita
                 <td className="hidden whitespace-nowrap px-2.5 @4xl:table-cell">{p.inactivoH === null ? '·' : p.inactivoH < 1 ? 'ahora' : `${p.inactivoH} h`}</td>
               </tr>
             ))}
-            {!d.fila.length && <tr><td colSpan={COLUMNAS_COMPITA.length} className="p-6 text-center text-texto-sutil">Sin resultados</td></tr>}
+            {!d.fila.length && <tr><td colSpan={COLUMNAS_COMPITA.length + (seleccion ? 1 : 0)} className="p-6 text-center text-texto-sutil">Sin resultados</td></tr>}
           </tbody>
         </table>
       </div>
@@ -142,7 +144,7 @@ export function TablaCompitas({ d, enlace, params, alBuscar }: { d: DatosCompita
   )
 }
 
-export function TablaClientes({ d, enlace, params, alBuscar }: { d: DatosClientes; enlace: Enlace; params: Record<string, string>; alBuscar?: (q: string) => void }) {
+export function TablaClientes({ d, enlace, params, alBuscar, seleccion }: { d: DatosClientes; enlace: Enlace; params: Record<string, string>; alBuscar?: (q: string) => void; /** Selección en lote (solo administrador). */ seleccion?: { elegidos: string[]; alternar: (id: string) => void; todos: (ids: string[]) => void } }) {
   const alta = (iso: string) => new Intl.DateTimeFormat('es-VE', { timeZone: 'America/Caracas', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso))
   return (
     <section className="max-w-3xl space-y-3">
@@ -152,10 +154,12 @@ export function TablaClientes({ d, enlace, params, alBuscar }: { d: DatosCliente
         <Buscador alBuscar={alBuscar} q={d.q} lista="clientes" params={{ ...params, ...(d.estado ? { estado: d.estado } : {}) }} />
         <FiltroEstado estados={d.estados} estado={d.estado} enlace={enlace} />
       </div>
+      {seleccion && d.fila.length > 0 && <label className="flex items-center gap-2 text-xs text-texto-medio"><input type="checkbox" checked={d.fila.every((c) => seleccion.elegidos.includes(c.id))} onChange={() => seleccion.todos(d.fila.map((c) => c.id))} className="h-4 w-4" />Elegir todos los de esta página</label>}
       <ul className={CLASE_LISTA}>
         {d.fila.map((c) => (
-          <li key={c.id}>
-            <Link prefetch={false} href={enlace({ persona: `cliente:${c.id}` })} className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 hover:bg-lavanda-sutil">
+          <li key={c.id} className={seleccion ? 'flex items-center gap-2 pl-3' : undefined}>
+            {seleccion && <input type="checkbox" aria-label={`Elegir a ${c.nombre || 'cliente sin nombre'}`} checked={seleccion.elegidos.includes(c.id)} onChange={() => seleccion.alternar(c.id)} className="h-4 w-4 shrink-0" />}
+            <Link prefetch={false} href={enlace({ persona: `cliente:${c.id}` })} className="flex min-h-12 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 hover:bg-lavanda-sutil">
               <span className="min-w-40 flex-1"><span className="block truncate text-sm font-bold">{c.nombre || 'Sin nombre'}</span><span className="block truncate text-xs text-texto-medio">{c.zona || 'Sin zona'}{c.compita ? ` · con ${c.compita}` : ' · sin compita todavía'}</span></span>
               {c.bloqueado && <span className="rounded bg-rojo-claro px-1.5 text-[11px] font-extrabold text-rojo-oscuro">Bloqueado</span>}
               {c.plan && <Rol>{c.plan}</Rol>}

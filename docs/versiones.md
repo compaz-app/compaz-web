@@ -4,6 +4,9 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.4.5-beta.1 (2026-12-01)
+Eliminar cuentas en lote. En Personas, el administrador marca casillas (clientes o compitas, máximo 25 del mismo tipo) y elimina con una sola confirmación. Cada cuenta se elimina con la misma función y las mismas reglas que la individual, queda anotada por separado, y al final se muestra cuáles no se pudieron y por qué (por ejemplo, un compita con visitas abiertas). Eliminar una cuenta ya no pide escribir ELIMINAR: basta confirmar.
+
 ## 1.4.4-beta.1 (2026-12-01)
 Ficha de persona más simple. El administrador ve el correo y el teléfono al abrir la ficha, sin pulsar nada; se anota una sola vez cada 30 minutos por persona (antes, una por dato). El colaborador sigue con botón y motivo. Los botones de la cuenta (bloquear, editar, desactivar, eliminar...) pasan a un tamaño más chico y se ven todos a la vez.
 

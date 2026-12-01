@@ -4,6 +4,7 @@
 //   3. reactivarCuenta       → si entra antes de los 7 días, todo sigue como estaba.
 //   4. borrarCuentasVencidas → (limpieza diaria) vacía los datos personales y conserva el nombre con la marca "(cuenta eliminada)" y el historial.
 // El saldo no se reembolsa solo (las visitas caducan a los 60 días): los reembolsos se tratan con el equipo.
+import { MAX_ELIMINAR_LOTE_UI } from '@/lib/panel-lote'
 import { createHash, randomBytes } from 'node:crypto'
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { sendEmail, SITE_URL } from '@/lib/email'
@@ -331,4 +332,26 @@ export async function eliminarCompitaPorEquipo(compitaId: string, actorCorreo: s
   await registrarEvento({ entidad: 'compita', entidadId: compitaId, tipo: 'cuenta_eliminada', actor: `admin:${actorCorreo}`, datos: { anonimizada: opts.borrarDatos === true } })
   await alertaAdmin('actividad', `🗑️ ${esc(actorCorreo)} eliminó la cuenta del compita <b>${opts.borrarDatos ? 'sin nombre' : esc(completo || 'sin nombre')}</b>.`, { categoria: 'cuenta_eliminada', entidad: { tipo: 'compita', id: compitaId, nombre: opts.borrarDatos ? 'Cuenta eliminada' : nombreDeCuentaEliminada(completo) } })
   return { ok: true }
+}
+
+/** Tope de cuentas por lote: que un clic no borre media base ni agote el tiempo del servidor. */
+export const MAX_ELIMINAR_LOTE = MAX_ELIMINAR_LOTE_UI
+export interface ResultadoLote { id: string; ok: boolean; motivo?: string }
+const MOTIVO_TEXTO: Record<string, string> = {
+  no_existe: 'No existe.', ya_eliminada: 'Ya estaba eliminada.', visita_en_vivo: 'Tiene una visita en curso.', visitas_abiertas: 'Tiene visitas abiertas.', error: 'No se pudo eliminar.',
+}
+/**
+ * Elimina varias cuentas del mismo tipo, una por una, con la MISMA función y las mismas reglas que la eliminación individual. Una que falle no detiene
+ * las demás; cada resultado trae su motivo. Cada cuenta queda anotada por separado (lo hace la función individual). Los ids repetidos se cuentan una vez.
+ */
+export async function eliminarEnLote(tipo: 'cliente' | 'compita', ids: string[], actorCorreo: string, opts: { borrarDatos?: boolean } = {}): Promise<ResultadoLote[]> {
+  const unicos = [...new Set(ids)].slice(0, MAX_ELIMINAR_LOTE)
+  const salida: ResultadoLote[] = []
+  for (const id of unicos) {
+    try {
+      const r = tipo === 'cliente' ? await eliminarClientePorEquipo(id, actorCorreo, opts) : await eliminarCompitaPorEquipo(id, actorCorreo, opts)
+      salida.push(r.ok ? { id, ok: true } : { id, ok: false, motivo: MOTIVO_TEXTO[r.motivo] ?? MOTIVO_TEXTO.error })
+    } catch { salida.push({ id, ok: false, motivo: MOTIVO_TEXTO.error }) }
+  }
+  return salida
 }

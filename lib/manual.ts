@@ -388,7 +388,7 @@ export const ENTRADAS: EntradaManual[] = [
       'Elige la acción. Bloquear a un cliente le impide entrar; bloquear a un compita lo saca del listado y le desvincula Telegram.',
       'La acción queda anotada con tu nombre.',
     ],
-    despues: 'Eliminar la cuenta (solo el administrador, con una confirmación) cierra el acceso para siempre y conserva todo el historial con el nombre y la marca "(cuenta eliminada)". Si la persona pidió que se borren sus datos, marca esa casilla y se anonimiza: se borran nombre, contacto, ficha, fotos y mensajes, y quedan solo pagos y visitas sin datos que la identifiquen. Una visita en curso o, en un compita, visitas abiertas, impiden eliminar.',
+    despues: 'Eliminar la cuenta (solo el administrador, con una confirmación). Para varias a la vez (máximo 25 del mismo tipo), el administrador marca las casillas en Personas y toca Eliminar: cada una se elimina con las mismas reglas y al final se dice cuáles no se pudieron y por qué cierra el acceso para siempre y conserva todo el historial con el nombre y la marca "(cuenta eliminada)". Si la persona pidió que se borren sus datos, marca esa casilla y se anonimiza: se borran nombre, contacto, ficha, fotos y mensajes, y quedan solo pagos y visitas sin datos que la identifiquen. Una visita en curso o, en un compita, visitas abiertas, impiden eliminar.',
     permiso: 'cuentas', pantalla: 'personas', busca: ['bloqueo', 'suspender', 'eliminar'],
   },
   {
