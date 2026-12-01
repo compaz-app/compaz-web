@@ -18,6 +18,8 @@ const TAMANOS = {
   // 48 px de alto en pantallas bajas (sigue siendo cómodo al tacto) y 56 en las altas; el texto escala con el ancho (16 a 18 px).
   normal: `inline-flex w-full min-h-14 items-center justify-center rounded-2xl px-5 text-[length:clamp(1rem,4.6vw,1.125rem)] font-extrabold [@media(max-height:759px)]:min-h-12 ${FOCO}`,
   compacto: `inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-xl px-4 text-sm font-bold ${FOCO}`,
+  // "chico": para filas de acciones en fichas del panel (varios botones a la vez sin ocupar media pantalla).
+  chico: `inline-flex min-h-8 items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-xs font-bold ${FOCO}`,
 } as const
 const BORDE_FINO = (v: string) => v.replace('border-2', 'border')
 
@@ -33,7 +35,7 @@ export type BotonProps = (ConAccion | SoloNavegacion) & (
 export default function Boton(p: BotonProps) {
   const variante = p.variante ?? 'primario'
   const tamano = p.tamano ?? 'normal'
-  const clases = `${TAMANOS[tamano]} ${tamano === 'compacto' ? BORDE_FINO(VARIANTES[variante]) : VARIANTES[variante]} ${p.className ?? ''}`
+  const clases = `${TAMANOS[tamano]} ${tamano !== 'normal' ? BORDE_FINO(VARIANTES[variante]) : VARIANTES[variante]} ${p.className ?? ''}`
   const nombre = p.queHace ?? (typeof p.children === 'string' ? p.children : 'este botón')
   const elemento = 'href' in p && p.href !== undefined
     ? <Link href={p.href} className={clases}>{p.children}</Link>
@@ -44,8 +46,8 @@ export default function Boton(p: BotonProps) {
     )
   if (!p.info) return elemento
   return (
-    <div className={tamano === 'compacto' ? 'inline-flex items-center gap-1' : 'flex items-center gap-1'}>
-      <div className={tamano === 'compacto' ? 'min-w-0' : 'min-w-0 flex-1'}>{elemento}</div>
+    <div className={tamano !== 'normal' ? 'inline-flex items-center gap-1' : 'flex items-center gap-1'}>
+      <div className={tamano !== 'normal' ? 'min-w-0' : 'min-w-0 flex-1'}>{elemento}</div>
       <InfoBoton que={nombre} texto={p.info} />
     </div>
   )

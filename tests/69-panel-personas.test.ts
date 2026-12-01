@@ -206,3 +206,16 @@ describe('notas internas y enlaces de la Bandeja', () => {
   })
   test('la Bandeja usa ese enlace', () => { assert.match(readFileSync('components/panel/Bandeja.tsx', 'utf8'), /hrefPersona\(t\.entidad_tipo, t\.entidad_id/) })
 })
+
+describe('contacto del administrador sin botón', () => {
+  test('el administrador recibe correo y teléfono juntos con UNA sola anotación cada 30 minutos; un colaborador no entra por ahí', async () => {
+    const cli = mkCliente({ email: 'ana@x.test', telefono: '+584141234567', nombre: 'Ana' } as any)
+    const { revelarContactoAdmin } = await import('@/lib/panel-personas')
+    const r = await revelarContactoAdmin(actor('admin'), { tipo: 'cliente', id: cli.id })
+    assert.ok(r.ok && r.correo === 'ana@x.test' && r.telefono === '+584141234567')
+    await revelarContactoAdmin(actor('admin'), { tipo: 'cliente', id: cli.id })
+    assert.equal(db.rows('actividad_admin').filter((x: any) => x.categoria === 'acceso_contacto').length, 1)
+    const c = await revelarContactoAdmin(actor('colaborador', { telefonos: true }), { tipo: 'cliente', id: cli.id })
+    assert.equal(c.ok, false)
+  })
+})

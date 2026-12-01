@@ -4,6 +4,9 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.4.4-beta.1 (2026-12-01)
+Ficha de persona más simple. El administrador ve el correo y el teléfono al abrir la ficha, sin pulsar nada; se anota una sola vez cada 30 minutos por persona (antes, una por dato). El colaborador sigue con botón y motivo. Los botones de la cuenta (bloquear, editar, desactivar, eliminar...) pasan a un tamaño más chico y se ven todos a la vez.
+
 ## 1.4.3-beta.1 (2026-12-01)
 Ver como…: en Más, el equipo busca a un cliente o a un compita por nombre y ve el sistema desde su lado, solo lectura. El cliente abre su portal en vista previa; el compita, su perfil con solicitudes y visitas recientes, sin teléfono ni correo. Cada apertura queda en el registro de accesos (una vez cada 30 minutos por persona).
 

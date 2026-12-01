@@ -10,6 +10,7 @@ import { esCuentaEliminada } from '@/lib/cuenta-eliminar'
 import { perfilCompleto } from '@/lib/compita-perfil'
 import { recortarTexto } from '@/lib/panel-datos'
 import { registrarAcceso } from '@/lib/alertas-admin'
+import { ventanaVigente, marcarVentana } from '@/lib/cron'
 import { compitasEnPausa, resumenCancelacionesCompita } from '@/lib/cancelaciones'
 import { compitasPausadosPorContacto } from '@/lib/pausas'
 import { listarNotas } from '@/lib/panel-notas'
@@ -184,4 +185,24 @@ export async function revelarContacto(actor: Actor, p: { tipo: TipoContacto; id:
   const anotado = await registrarAcceso(`${actor.correo} abrió ${ETIQUETA_CANAL[p.canal]} de ${nombre}. Motivo: ${motivo}`, { categoria: 'acceso_contacto', entidad: { tipo: p.tipo === 'compita' ? 'compita' : p.tipo === 'visita' ? 'visita' : 'cliente', id: p.id, nombre } })
   if (!anotado) return { ok: false, error: 'No se pudo anotar el acceso, así que no se muestra el dato. Inténtalo otra vez.', status: 503 }
   return detalle === undefined ? { ok: true, valor } : { ok: true, valor, detalle }
+}
+
+/**
+ * Contacto completo (correo y teléfono) de una persona para el ADMINISTRADOR: se muestra al abrir la ficha, sin botón. Se anota una sola vez cada 30
+ * minutos por administrador y persona (no una por dato). Un colaborador no entra por aquí: sigue pidiendo cada dato con motivo.
+ */
+export async function revelarContactoAdmin(actor: Actor, p: { tipo: 'cliente' | 'compita'; id: string }): Promise<{ ok: true; correo: string | null; telefono: string | null } | { ok: false; error: string; status: number }> {
+  if (actor.rol !== 'admin' || !puede(actor, 'telefonos')) return { ok: false, error: 'Acceso denegado', status: 403 }
+  const db = createAdminSupabase()
+  const { data } = p.tipo === 'compita'
+    ? await db.from('compitas').select('nombre, apellido, email, telefono').eq('id', p.id).maybeSingle()
+    : await db.from('usuarios').select('nombre, email, telefono').eq('id', p.id).maybeSingle()
+  if (!data) return { ok: false, error: 'Persona no encontrada', status: 404 }
+  const d = data as { nombre?: string | null; apellido?: string | null; email?: string | null; telefono?: string | null }
+  const nombre = [d.nombre, d.apellido].filter(Boolean).join(' ')
+  const clave = `contacto_ficha:${actor.correo}:${p.id}`
+  const anotado = (await ventanaVigente(clave, 30 * 60_000)) || await registrarAcceso(`${actor.correo} abrió el correo y el teléfono de ${nombre}. Motivo: administrador, ficha abierta`, { categoria: 'acceso_contacto', entidad: { tipo: p.tipo, id: p.id, nombre } })
+  if (!anotado) return { ok: false, error: 'No se pudo anotar el acceso, así que no se muestra el dato. Inténtalo otra vez.', status: 503 }
+  await marcarVentana(clave)
+  return { ok: true, correo: d.email ?? null, telefono: d.telefono ?? null }
 }

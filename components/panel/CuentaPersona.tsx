@@ -22,14 +22,14 @@ export default function CuentaPersona({ ficha, puedeCuentas, puedeAtender, puede
   return (
     <section className="space-y-2">
       <div className="flex items-center gap-1"><TituloBloque>Cuenta</TituloBloque><InfoBoton que="Qué es Cuenta" texto="Acciones sobre la cuenta de esta persona. Cada una pide confirmar y queda anotada con quién la hizo. Bloquear y desactivar no borran nada y se pueden revertir." /></div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         {puedeCuentas && ficha.tipo === 'cliente' && (
           <>
-            <AccionCuenta peligro={!c.bloqueado} texto={c.bloqueado ? 'Desbloquear' : 'Bloquear'} url="/api/admin/bloquear-cliente" cuerpo={{ usuario_id: ficha.id, bloquear: !c.bloqueado }}
+            <AccionCuenta tamano="chico" peligro={!c.bloqueado} texto={c.bloqueado ? 'Desbloquear' : 'Bloquear'} url="/api/admin/bloquear-cliente" cuerpo={{ usuario_id: ficha.id, bloquear: !c.bloqueado }}
               titulo={c.bloqueado ? `Desbloquear a ${nombre}` : `Bloquear a ${nombre}`}
               mensaje={c.bloqueado ? 'Podrá volver a entrar a su portal y a pedir visitas.' : 'Se le cierra el acceso a su portal y no puede pedir visitas ni escribir. No se borra nada y se puede desbloquear.'}
               info={c.bloqueado ? 'Le devuelve el acceso a su cuenta.' : 'Le cierra el acceso a su cuenta. No borra nada y se puede revertir.'} />
-            <AccionCuenta texto={c.portalNuevo === true ? 'Quitar portal nuevo' : 'Activar portal nuevo'} url="/api/admin/portal-nuevo" metodo="PATCH" cuerpo={{ usuario_id: ficha.id, activo: c.portalNuevo === true ? null : true }}
+            <AccionCuenta tamano="chico" texto={c.portalNuevo === true ? 'Quitar portal nuevo' : 'Activar portal nuevo'} url="/api/admin/portal-nuevo" metodo="PATCH" cuerpo={{ usuario_id: ficha.id, activo: c.portalNuevo === true ? null : true }}
               titulo={`Portal nuevo para ${nombre}`}
               mensaje={c.portalNuevo === true ? 'Vuelve a depender del interruptor general de Ajustes.' : 'Verá el portal nuevo aunque el interruptor general siga apagado. Úsalo con familias de confianza, de una en una.'}
               info="Activa o quita el portal nuevo solo para esta familia, sin tocar al resto." />
@@ -37,18 +37,18 @@ export default function CuentaPersona({ ficha, puedeCuentas, puedeAtender, puede
         )}
         {puedeCuentas && ficha.tipo === 'compita' && (
           <>
-            <AccionCuenta peligro={!c.bloqueado} texto={c.bloqueado ? 'Desbloquear' : 'Bloquear'} url="/api/admin/bloquear-compita" cuerpo={{ compita_id: ficha.id, bloquear: !c.bloqueado }}
+            <AccionCuenta tamano="chico" peligro={!c.bloqueado} texto={c.bloqueado ? 'Desbloquear' : 'Bloquear'} url="/api/admin/bloquear-compita" cuerpo={{ compita_id: ficha.id, bloquear: !c.bloqueado }}
               titulo={c.bloqueado ? `Desbloquear a ${nombre}` : `Bloquear a ${nombre}`}
               mensaje={c.bloqueado ? 'Vuelve a estar disponible. Habrá que verificarlo y reasignarle familias.' : 'Sale del listado, pierde su vínculo de Telegram y se le quitan las familias asignadas. No se borra nada y se puede desbloquear.'}
               info={c.bloqueado ? 'Lo saca del bloqueo. Hay que volver a verificarlo.' : 'Lo saca del listado y le quita sus familias. No borra nada y se puede revertir.'} />
             {ficha.perfil && <EditarPerfil id={ficha.id} nombre={nombre} perfil={ficha.perfil} />}
             {!c.bloqueado && (
               <>
-                {(c.verificado || cmcPermiteActivar(ficha.cmc)) && <AccionCuenta texto={c.verificado ? 'Quitar verificación' : 'Verificar'} url="/api/admin/toggle-verificado" cuerpo={{ compita_id: ficha.id, verificado: !c.verificado }}
+                {(c.verificado || cmcPermiteActivar(ficha.cmc)) && <AccionCuenta tamano="chico" texto={c.verificado ? 'Quitar verificación' : 'Verificar'} url="/api/admin/toggle-verificado" cuerpo={{ compita_id: ficha.id, verificado: !c.verificado }}
                   titulo={c.verificado ? `Quitar la verificación de ${nombre}` : `Verificar a ${nombre}`}
                   mensaje={c.verificado ? 'Deja de aparecer como verificado y no recibirá solicitudes nuevas.' : 'Aparecerá como verificado y podrá recibir solicitudes. Hazlo solo tras revisar su entrevista y antecedentes. Exige su perfil público lleno (descripción y al menos un servicio).'}
                   info="Marca si el compita pasó la verificación. Solo un compita verificado y activo recibe solicitudes. No se puede verificar si no llenó su perfil público." />}
-                {(c.activo || cmcPermiteActivar(ficha.cmc)) && <AccionCuenta texto={c.activo ? 'Desactivar' : 'Activar'} url="/api/admin/toggle-estado" cuerpo={{ compita_id: ficha.id, estado: c.activo ? 'inactivo' : 'activo' }}
+                {(c.activo || cmcPermiteActivar(ficha.cmc)) && <AccionCuenta tamano="chico" texto={c.activo ? 'Desactivar' : 'Activar'} url="/api/admin/toggle-estado" cuerpo={{ compita_id: ficha.id, estado: c.activo ? 'inactivo' : 'activo' }}
                   titulo={c.activo ? `Desactivar a ${nombre}` : `Activar a ${nombre}`}
                   mensaje={c.activo ? 'Deja de recibir solicitudes nuevas. Lo que ya tiene en curso sigue.' : 'Vuelve a recibir solicitudes nuevas.'}
                   info="Pausa o reanuda la llegada de solicitudes nuevas a este compita." />}
@@ -57,7 +57,7 @@ export default function CuentaPersona({ ficha, puedeCuentas, puedeAtender, puede
           </>
         )}
         {puedeEliminar && (
-          <AccionCuenta peligro escribir="ELIMINAR" texto="Eliminar cuenta" url={ficha.tipo === 'cliente' ? '/api/admin/eliminar-cliente' : '/api/admin/eliminar-compita'} metodo="DELETE"
+          <AccionCuenta tamano="chico" peligro escribir="ELIMINAR" texto="Eliminar cuenta" url={ficha.tipo === 'cliente' ? '/api/admin/eliminar-cliente' : '/api/admin/eliminar-compita'} metodo="DELETE"
             cuerpo={ficha.tipo === 'cliente' ? { usuario_id: ficha.id } : { compita_id: ficha.id }}
             titulo={`Eliminar la cuenta de ${nombre}`}
             mensaje={ficha.tipo === 'cliente'
@@ -94,7 +94,7 @@ function AsignarCompita({ clienteId, actual, opciones }: { clienteId: string; ac
         <option value="">Sin compita</option>
         {opciones.map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
       </select>
-      <Boton tamano="compacto" variante="secundario" cargando={cargando} disabled={elegido === (actual ?? '')} info="Asigna este compita a la familia (o se lo quita si eliges 'Sin compita'). Cambia a quién escribe la familia, así que úsalo con cuidado." onClick={guardar}>Asignar</Boton>
+      <Boton tamano="chico" variante="secundario" cargando={cargando} disabled={elegido === (actual ?? '')} info="Asigna este compita a la familia (o se lo quita si eliges 'Sin compita'). Cambia a quién escribe la familia, así que úsalo con cuidado." onClick={guardar}>Asignar</Boton>
       {error && <p role="alert" className="w-full text-xs font-bold text-rojo-oscuro">{error}</p>}
     </div>
   )
@@ -104,7 +104,7 @@ function EditarPerfil({ id, nombre, perfil }: { id: string; nombre: string; perf
   const [abierto, setAbierto] = useState(false)
   return (
     <>
-      <Boton tamano="compacto" variante="secundario" info="Corrige el perfil público del compita: zona, descripción, servicios, video y foto." onClick={() => setAbierto(true)}>Editar perfil</Boton>
+      <Boton tamano="chico" variante="secundario" info="Corrige el perfil público del compita: zona, descripción, servicios, video y foto." onClick={() => setAbierto(true)}>Editar perfil</Boton>
       {abierto && (
         <DialogoPanel titulo={`Perfil de ${nombre}`} onCerrar={() => setAbierto(false)}>
           <div className="mt-3"><FormCompita modo="editar" id={id} inicial={perfil} onListo={() => setAbierto(false)} /></div>

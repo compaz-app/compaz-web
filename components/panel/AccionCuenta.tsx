@@ -9,7 +9,8 @@ import DialogoPanel from '@/components/panel/DialogoPanel'
  * Un botón de cuenta (bloquear, verificar, activar...) que pide confirmar antes de actuar. Llama a una ruta de /api/admin, que vuelve a comprobar
  * el permiso en el servidor: esconder el botón no protege nada. Al terminar refresca la ficha.
  */
-export default function AccionCuenta({ texto, info, titulo, mensaje, url, metodo = 'POST', cuerpo, peligro = false, escribir, opcion }: {
+export default function AccionCuenta({ texto, info, titulo, mensaje, url, metodo = 'POST', cuerpo, peligro = false, escribir, opcion, tamano = 'compacto' }: {
+  tamano?: 'compacto' | 'chico'
   texto: string; info: string; titulo: string; mensaje: string; url: string; metodo?: 'POST' | 'PATCH' | 'DELETE'; cuerpo: Record<string, unknown>; peligro?: boolean
   /** Palabra que hay que escribir para poder confirmar (acciones que no se pueden deshacer). */ escribir?: string
   /** Casilla que se suma al cuerpo de la petición (por ejemplo, si la persona pidió borrar sus datos). */ opcion?: { clave: string; texto: string }
@@ -33,7 +34,7 @@ export default function AccionCuenta({ texto, info, titulo, mensaje, url, metodo
 
   return (
     <>
-      <Boton tamano="compacto" variante={peligro ? 'peligro' : 'secundario'} info={info} onClick={() => setAbierto(true)}>{texto}</Boton>
+      <Boton tamano={tamano} variante={peligro ? 'peligro' : 'secundario'} info={info} onClick={() => setAbierto(true)}>{texto}</Boton>
       {abierto && (
         <DialogoPanel titulo={titulo} onCerrar={() => setAbierto(false)}>
           <p className="mt-2 text-sm text-texto-medio">{mensaje}</p>
