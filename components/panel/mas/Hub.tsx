@@ -20,6 +20,12 @@ export default function Hub({ actor, enlace, confianzaHref = null }: { actor: Ac
           <span className="mt-1 block text-sm text-texto-medio">Centro de Mando Compitaz: selección, verificación y habilitación de Compitas.</span>
         </Link>
       )}
+      {hub.some((h) => h.id === 'avisos') && (
+        <Link prefetch={false} href="/panel/ver-como" className="block rounded-xl border border-borde bg-blanco p-3 hover:bg-lavanda-sutil">
+          <span className="flex items-center gap-2 text-base font-extrabold">Ver como…<span aria-hidden className="ml-auto text-texto-sutil">›</span></span>
+          <span className="mt-1 block text-sm text-texto-medio">Busca a un cliente o a un compita y mira el sistema desde su lado, solo lectura.</span>
+        </Link>
+      )}
       <ul className="grid gap-2 sm:grid-cols-2">
         {hub.map((h) => (
           <li key={h.id}>

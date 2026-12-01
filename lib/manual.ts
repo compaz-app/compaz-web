@@ -175,6 +175,16 @@ export const ENTRADAS: EntradaManual[] = [
     permiso: 'monitorear', pantalla: 'personas', busca: ['compitas', 'clientes', 'buscar', 'ficha'],
   },
   {
+    id: 'ver-como', seccion: 'dia_a_dia', titulo: '¿Cómo veo el sistema desde el lado de un cliente o de un compita?',
+    paraQue: 'Ver como… permite mirar lo que ve una persona, solo lectura y sin teléfonos ni correos. Cada vez que abres una, queda anotado.',
+    pasos: [
+      'En Más, toca Ver como… y escribe un nombre (mínimo 2 letras).',
+      'Un cliente abre su portal en vista previa. Un compita abre su perfil con sus solicitudes y visitas recientes.',
+      'Desde ahí no se puede hacer nada por la persona; para actuar, usa su ficha en Personas.',
+    ],
+    permiso: 'monitorear', pantalla: 'personas', busca: ['ver como', 'vista previa', 'portal', 'perfil'],
+  },
+  {
     id: 'sistema-confianza', seccion: 'dia_a_dia', titulo: '¿Qué es el CMC (Sistema de Confianza) y cuándo uso la demostración?',
     paraQue: 'El CMC, Centro de Mando Compitaz, reúne cómo se selecciona, verifica y habilita a cada Compita. Tiene dos modalidades: Operación real, para leer, y Demostración, con personas ficticias.',
     pasos: [

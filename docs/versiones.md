@@ -4,6 +4,9 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.4.3-beta.1 (2026-12-01)
+Ver como…: en Más, el equipo busca a un cliente o a un compita por nombre y ve el sistema desde su lado, solo lectura. El cliente abre su portal en vista previa; el compita, su perfil con solicitudes y visitas recientes, sin teléfono ni correo. Cada apertura queda en el registro de accesos (una vez cada 30 minutos por persona).
+
 ## 1.4.2-beta.1 (2026-12-01)
 Interruptor para ocultar los perfiles de compitas de demostración. En producción había 43 compitas marcados como demostración (datos ficticios) y 42 estaban activos y verificados: todo cliente que entraba al marketplace los veía (solo había 1 compita real activo) y podía pedirles una entrevista, que nunca llegaría a una persona. Ahora el ajuste `mostrar_demos` (Más, Ajustes, grupo Seguridad y datos; reservado al administrador) controla si se enseñan: apagado por defecto (0), se ocultan en el marketplace (`/compitas` y `getCompitasActivas`), en el perfil individual (`getCompitaById`), en el formulario de solicitud (`/solicitar`) y el servidor rechaza pedirles una entrevista, contratación o mandado (409 «no está disponible por ahora»); encendido (1) todo vuelve a funcionar como antes, para una demostración. Si el ajuste no se puede leer, se ocultan. No borra ni cambia ningún dato y el equipo ve lo mismo en el panel (que ya los excluía). Antes los demos estaban además exentos de la regla de 2 horas libres; esa exención sigue, pero solo cuando se muestran. Pendiente aparte: poner la marca `__es_produccion__` en los ajustes de producción (el script de siembra de la demo se niega a correr si existe; hoy solo lo protege la revisión de la dirección). Prueba 144.
 
