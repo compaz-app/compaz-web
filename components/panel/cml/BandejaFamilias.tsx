@@ -183,7 +183,7 @@ function ConversionLead({ lead, actualizar }: { lead: LeadCml; actualizar: Actua
   </div>
 }
 
-function HistorialLead({ lead, opciones, actualizar }: { lead: LeadCml; opciones: OpcionesCml; actualizar: ActualizarCml }) {
+export function HistorialLead({ lead, opciones, actualizar }: { lead: LeadCml; opciones: OpcionesCml; actualizar: ActualizarCml }) {
   const [canal, setCanal] = useState<CanalCml | null>(null)
   const [operador, setOperador] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -193,9 +193,9 @@ function HistorialLead({ lead, opciones, actualizar }: { lead: LeadCml; opciones
   const tiempoIntento = minutosDesdeAlta(lead.ingresoExacto, primerIntento?.fecha)
   const tiempoRespuesta = minutosDesdeAlta(lead.ingresoExacto, primeraRespuesta?.fecha)
   const llamadas = contactos.filter(c => c.canal === 'Llamada').length
-  const whatsapps = contactos.length - llamadas
+  const whatsapps = contactos.filter(c => c.canal === 'WhatsApp').length
   let intento = 0
-  const actividades = contactos.map(c => ({ ...c, titulo: c.canal === 'Llamada' ? `Llamada ${++intento}` : 'WhatsApp' }))
+  const actividades = contactos.map(c => ({ ...c, titulo: c.canal === 'Llamada' ? `Llamada ${++intento}` : c.canal }))
   const operadores = opciones.responsables.filter(Boolean)
   const operadorValido = operadores.includes(operador)
 
@@ -255,7 +255,7 @@ function HistorialLead({ lead, opciones, actualizar }: { lead: LeadCml; opciones
     </dl>}
     </div>
     {lineaDeTiempo.length === 0 ? <p className="mt-2 text-xs text-slate-600">Sin acciones fechadas.</p> : <ol className="mt-2 max-h-56 space-y-2 overflow-y-auto" aria-label="Historial del más reciente al más antiguo">
-      {lineaDeTiempo.map((c, indice) => <li key={c.id} className={`rounded-md border p-2 text-xs ${indice === 0 ? 'border-teal-300 bg-teal-50' : 'border-slate-200 bg-white'}`}><div className="flex flex-wrap justify-between gap-x-2"><strong>{c.titulo}{c.detalle && ` · ${c.detalle.resultado}`}</strong><time dateTime={c.fecha}>{c.detalle ? new Date(c.fecha).toLocaleString('es-VE', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'short' }) : fechaBreve(c.fecha)}</time></div>{c.detalle && <p className="break-words text-slate-600">{c.detalle.operador}</p>}{c.detalle?.nota && <p className="mt-1 whitespace-pre-wrap break-words">{c.detalle.nota}</p>}</li>)}
+      {lineaDeTiempo.map((c, indice) => <li key={c.id} className={`rounded-md border p-2 text-xs ${indice === 0 ? 'border-teal-300 bg-teal-50' : 'border-slate-200 bg-white'}`}><div className="flex flex-wrap justify-between gap-x-2"><strong>{c.titulo}{c.detalle?.resultado && c.detalle.resultado !== c.titulo && ` · ${c.detalle.resultado}`}</strong><time dateTime={c.fecha}>{c.detalle ? new Date(c.fecha).toLocaleString('es-VE', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'short' }) : fechaBreve(c.fecha)}</time></div>{c.detalle && <p className="break-words text-slate-600">{c.detalle.operador}</p>}{c.detalle?.nota && <p className="mt-1 whitespace-pre-wrap break-words">{c.detalle.nota}</p>}</li>)}
     </ol>}
     {lead.accion && lead.fecha && <p className="mt-2 border-t border-slate-200 pt-2 text-xs text-slate-700"><strong>Programado</strong> · {lead.accion} · <time dateTime={lead.fecha}>{fechaBreve(lead.fecha)}</time></p>}
     {!canal && <div className="mt-3 flex flex-wrap gap-2">{opciones.canales.map(c => <button key={c} type="button" onClick={() => abrirContacto(c)} className="rounded-md border border-teal-700 bg-white px-2 py-1.5 text-xs font-semibold text-teal-950">Registrar {c}</button>)}</div>}
