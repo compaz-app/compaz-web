@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { GET, POST } from '@/app/api/admin/cml/route'
+import { HistorialLead } from '@/components/panel/cml/BandejaFamilias'
 import { prioridadCml } from '@/lib/cml-tipos'
 import { session } from './fake-supabase-server'
 
@@ -71,6 +74,20 @@ test('el panel usa el contrato del puente y valida el operador elegido por un ad
   assert.equal(ficha.data.email, undefined)
   assert.deepEqual(ficha.data.historial.map((actividad: { id: string }) => actividad.id), ['demo-reciente', 'demo-anterior'])
   assert.deepEqual(llamadas.at(-1), { accion: 'ficha', datos: { idLead: id } })
+
+  await t.test('la ficha muestra Otro por su canal y cuenta solo los contactos de WhatsApp', () => {
+    const contacto = { ...ficha.data.historial[0], resultado: 'Otro' }
+    const lead = { ...ficha.data, historial: [
+      { ...contacto, id: 'otro', canal: 'Otro' },
+      { ...contacto, id: 'mensaje', canal: 'WhatsApp', resultado: 'Respondió' },
+      { ...contacto, id: 'llamada', canal: 'Llamada', resultado: 'Sin respuesta' },
+    ] }
+    const html = renderToStaticMarkup(createElement(HistorialLead, { lead, opciones, actualizar: () => {} }))
+    assert.match(html, /<strong>Otro<\/strong>/)
+    assert.match(html, /<span>1 WhatsApp<\/span>/)
+    assert.match(html, /<span>1 llamada<\/span>/)
+    assert.match(html, /<strong>WhatsApp · Respondió<\/strong>/)
+  })
 
   await t.test('registra la fase y el HTTP sin incluir secretos ni mensajes arbitrarios', async () => {
     const enviar = globalThis.fetch
