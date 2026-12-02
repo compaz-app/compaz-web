@@ -110,7 +110,7 @@ Motion and imagery carry more weight than decorative detail. The page has real p
 - Real photography over illustration or stock-generic imagery
 - Warm-white sections as breathing rooms between full-bleed color blocks
 - Wave dividers as structural rhythm (use sparingly: 3 maximum per page)
-- WhatsApp as the product's interface analogue — informal, direct, trusted
+- A message from a trusted neighbor as the product's interface analogue — informal, direct, trusted (reports are read in the Compaz portal, never sent by WhatsApp)
 
 ## 2. Colors: The Venezuelan Palette
 

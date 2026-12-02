@@ -66,6 +66,9 @@ La versión vive en `lib/version.ts` (una sola fuente) y se ve en el panel. Al c
 ## 6f. Bitácora de incidentes (obligatorio, decidido 2026-11-17)
 Todo incidente en producción (caída, bloqueo, gasto anormal, dato mal guardado, estado que atrapa a un usuario) se anota en `docs/incidentes.md` el mismo día: impacto, línea de tiempo, causa raíz, cómo se detectó, arreglo, lo que no se pudo comprobar y lo pendiente. Sin buscar culpables: es lo que se le entrega a quien herede el proyecto. El detalle de cada cambio sigue en `docs/versiones.md`; la entrada de la bitácora enlaza a la versión del arreglo.
 
+## 6g. Los reportes NO van por WhatsApp (obligatorio, decidido 2026-12-01)
+Compaz no envía reportes de visita por WhatsApp. El cliente los lee en su portal (y recibe avisos por los canales del sistema). Ningún texto de la landing, del chat, de la FAQ, de los correos, del prototipo ni de la documentación (`PRODUCT.md`, `DESIGN.md`, `docs/`) debe decir ni insinuar que el reporte llega por WhatsApp. WhatsApp solo se menciona como canal de CONTACTO (hablar con el equipo, teléfono de postulación), nunca como canal de reportes. Al tocar cualquier texto sobre reportes, buscar «WhatsApp» cerca y corregirlo.
+
 ## 7. Cómo agregar o quitar a alguien del panel (recordar siempre)
 Hay dos tipos de persona y cada uno tiene su ruta:
 1. **Administrador (acceso total):** se agrega o quita SOLO en la variable `ADMIN_EMAILS` de Netlify (correos separados por coma, y también en `.env.local` para pruebas locales). Después hay que volver a desplegar para que el servidor la lea. La lista de la base (`admin_emails`, que usa el tiempo real) se copia sola en la limpieza diaria de las 3 am; para verla al instante, llamar a `POST /api/cron/limpieza` con la cabecera `x-cron-secret`. Nunca editar la tabla `admin_emails` a mano: la siguiente limpieza la deja igual a `ADMIN_EMAILS`.

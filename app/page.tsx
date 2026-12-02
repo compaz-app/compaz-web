@@ -144,13 +144,13 @@ function Hero({ onSelectRol }: { onSelectRol: (rol: string) => void }) {
             className="text-3xl md:text-5xl lg:text-6xl font-extrabold text-white leading-tight"
             style={{ fontFamily: "var(--font-display), system-ui, sans-serif", textWrap: "balance" }}
           >
-            Para que tu familiar no esté solo, aunque tú estés lejos.
+            El bienestar de tu familiar, verificado desde donde estés.
           </h1>
           <p
             className="text-base md:text-lg leading-relaxed max-w-xl"
             style={{ color: "rgba(255,255,255,0.85)", fontFamily: "var(--font-inter)" }}
           >
-            Nuestro equipo va a donde tú no puedes ir. Un <strong className="text-white">Compita verificado por nosotros</strong> acompaña a tu familiar, y tú recibes fotos y notas directamente después de cada visita.
+            Un <strong className="text-white">Compita verificado</strong> visita a tu familiar y te envía un reporte detallado después de cada visita. Sabes cómo está, aunque no puedas estar.
           </p>
         </div>
 
@@ -190,8 +190,8 @@ const actividades = [
   { Icon: Building2,       label: "Banco" },
   { Icon: Stethoscope,     label: "Acompañar al médico" },
   { Icon: UtensilsCrossed, label: "Salir a comer juntos" },
-  { Icon: Gift,            label: "Llevar un regalo de tu parte" },
-  { Icon: Smile,           label: "Celebrar su cumpleaños" },
+  { Icon: Camera,          label: "Reporte con fotos" },
+  { Icon: ShieldCheck,     label: "Verificación del hogar" },
   { Icon: Video,           label: "Videollamadas" },
   { Icon: MessageCircle,   label: "Simplemente conversar" },
 ];
@@ -202,29 +202,29 @@ const pilares = [
   {
     Icon: ShieldCheck,
     titulo: "Son nuestros, no de una app.",
-    desc: "Cada Compita pasa por un proceso de verificación riguroso. Antecedentes, identidad, redes sociales y entrevista personal con nuestro equipo.",
+    desc: "Cédula verificada, antecedentes revisados, entrevista en persona con nuestro equipo. Nunca mandamos a alguien que no conocemos.",
   },
   {
     Icon: Camera,
     titulo: "Sabes exactamente cómo estuvo.",
-    desc: "Fotos y resumen directamente después de cada visita. No solo «todo bien»: te contamos lo que pasó de verdad.",
+    desc: "Fotos, estado general y observaciones del hogar después de cada visita. Para que sepas que tu familiar está bien, con información real de alguien que estuvo ahí.",
   },
   {
     Icon: MessageCircle,
     titulo: "Hay un equipo que responde.",
-    desc: "Si algo no sale como esperabas, nos escribes directamente a nosotros. No a un bot, no a un formulario. Al equipo de Compaz.",
+    desc: "Antes, durante y después de cada visita tienes contacto directo con nosotros. No un bot, no un formulario. Personas reales que conocen el caso de tu familiar.",
   },
 ];
 
 function SeccionConfianza() {
   return (
-    <section style={{ backgroundColor: "#2D1464" }} className="py-24 px-6">
+    <section style={{ backgroundColor: "#2D1464" }} className="py-16 px-6">
       <div className="max-w-4xl mx-auto">
         <h2
-          className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-center mb-16 text-white leading-tight"
+          className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-center mb-10 text-white leading-tight"
           style={{ fontFamily: "var(--font-display)", textWrap: "balance" }}
         >
-          Tu familiar no va a recibir a un extraño. Va a recibir a alguien de nuestro equipo.
+          Tranquilidad real. No solo compañía.
         </h2>
 
         <div className="grid sm:grid-cols-3 gap-8">
@@ -265,7 +265,7 @@ function QueHaceUnCompa() {
           className="text-center text-base leading-relaxed mb-14 max-w-2xl mx-auto"
           style={{ color: "#6B5C90", fontFamily: "var(--font-inter)" }}
         >
-          Es como tener un amigo de confianza para tu familiar. Alguien que comparte tiempo con él, lo acompaña a donde necesite, y te cuenta cómo estuvo.
+          Visitas de acompañamiento con reporte incluido. Sabes cómo estuvo tu familiar después de cada visita, con fotos y observaciones del Compita.
         </p>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
@@ -306,8 +306,8 @@ const pasos = [
   },
   {
     num: "02",
-    titulo: "Encuentra a tu Compita",
-    desc: "Cuéntanos qué necesita tu familiar y te mostramos las mejores opciones disponibles en su zona. Tú eliges.",
+    titulo: "Te asignamos tu Compita",
+    desc: "Cuéntanos qué necesita tu familiar y nuestro equipo asigna el Compita más adecuado en su zona.",
   },
   {
     num: "03",
@@ -318,10 +318,10 @@ const pasos = [
 
 function ComoFunciona() {
   return (
-    <section style={{ backgroundColor: "#2D1464" }} className="py-24 px-6">
+    <section style={{ backgroundColor: "#2D1464" }} className="pt-0 pb-16 px-6">
       <div className="max-w-4xl mx-auto">
         <h2
-          className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-center mb-16 text-white leading-tight"
+          className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-center mb-10 text-white leading-tight"
           style={{ fontFamily: "var(--font-display)", textWrap: "balance" }}
         >
           Simple para ti. Significativo para ellos.
@@ -360,36 +360,24 @@ function ComoFunciona() {
 
 const faqs = [
   {
-    q: "¿Compaz es un servicio de enfermería, limpieza o cuidado asistencial?",
-    a: "No. El Compita no es enfermero, ni asistente de higiene, ni servicio de limpieza del hogar. Es un acompañante: alguien que visita a tu familiar, comparte tiempo con él, lo lleva a donde necesite y te mantiene informado. Si tu familiar requiere atención médica o asistencia personal, Compaz no reemplaza eso. Puede ser un complemento, pero no un sustituto. Si tienes dudas sobre si Compaz es lo que necesitas, escríbenos y te orientamos.",
+    q: "¿Qué hace exactamente el Compita en cada visita?",
+    a: "El Compita visita a tu familiar, comparte tiempo con él, lo acompaña a donde necesite (médico, banco, supermercado) y al terminar te envía un reporte en tu portal de Compaz con fotos y observaciones: cómo estaba el ánimo, si comió bien, si se quejó de algo, cómo encontró el hogar. Eso es el bienestar verificado que ofrece Compaz: no solo presencia, sino información real de alguien de confianza.",
   },
   {
     q: "¿Cómo sé que el Compita es confiable?",
-    a: "Antes de su primera visita, cada Compita pasa por tres filtros: verificación de identidad con cédula, revisión de antecedentes penales, y una entrevista personal con nuestro equipo. No trabajamos con personas que no conocemos. Si en algún momento no te sientes cómodo con tu Compita asignado, lo cambiamos sin costo.",
-  },
-  {
-    q: "¿El Compita trabaja por su cuenta o trabaja con ustedes?",
-    a: "Con nosotros. No somos una aplicación que conecta a desconocidos. Somos un equipo. Cada Compita fue seleccionado, entrenado y es supervisado por Compaz.",
+    a: "Antes de su primera visita, cada Compita pasa por verificación de identidad, revisión de antecedentes y entrevista personal con nuestro equipo. No trabajamos con personas que no conocemos. Si en algún momento no te sientes cómodo con tu Compita asignado, lo cambiamos sin costo.",
   },
   {
     q: "¿Qué pasa si algo sale mal durante una visita?",
     a: "Tienes nuestro contacto directo durante cada visita. Si ocurre cualquier situación, activamos nuestro protocolo de seguimiento y te mantenemos informado en todo momento. No eres un ticket de soporte: somos personas reales al otro lado.",
   },
   {
-    q: "¿Mi familiar tiene que dejar entrar al Compita solo?",
-    a: "No necesariamente. Las primeras visitas pueden hacerse con un familiar o vecino de confianza presente, hasta que tu familiar se sienta cómodo. Nosotros acompañamos ese proceso. La confianza se construye, no se exige.",
+    q: "¿Y si mi familiar no quiere recibir a un desconocido?",
+    a: "Es normal. El Compita se adapta a lo que tu familiar prefiera. Puede ser una salida al parque, un café, una caminata. No tiene que ser en casa. La confianza se construye con el tiempo, y nosotros acompañamos ese proceso.",
   },
   {
     q: "¿Puedo hablar con ustedes antes de inscribirme?",
     a: "Sí, y lo recomendamos. Escríbenos a hola@micompaz.com y cuéntanos la situación de tu familiar. Te respondemos personalmente.",
-  },
-  {
-    q: "¿El cuidado a domicilio está regulado en Venezuela?",
-    a: "Sí. La Ley Orgánica para la Atención y Desarrollo Integral de las Personas Adultas Mayores (Gaceta Oficial N° 6.641, 2021) reconoce el derecho de todo adulto mayor a recibir atención digna, incluyendo atención domiciliaria. Compaz opera dentro de ese marco: los Compitas son acompañantes verificados que respetan la autonomía y dignidad de la persona que visitan.",
-  },
-  {
-    q: "¿En qué ciudades de Venezuela operan?",
-    a: "Estamos comenzando en Caracas. Si tu familiar está en otra ciudad, inscríbete igualmente — estamos expandiendo y queremos saber dónde hay más necesidad.",
   },
 ];
 
@@ -397,7 +385,7 @@ function FAQ() {
   const [abierto, setAbierto] = useState<number | null>(null);
 
   return (
-    <section style={{ backgroundColor: "#2D1464" }} className="py-24 px-6">
+    <section style={{ backgroundColor: "#2D1464" }} className="py-16 px-6">
       <div className="max-w-4xl mx-auto">
         <h2
           className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-center mb-4 leading-tight text-white"
@@ -406,7 +394,7 @@ function FAQ() {
           ¿Tienes dudas? Es normal.
         </h2>
         <p
-          className="text-center text-base leading-relaxed mb-14 max-w-2xl mx-auto"
+          className="text-center text-base leading-relaxed mb-10 max-w-2xl mx-auto"
           style={{ color: "rgba(255,255,255,0.70)", fontFamily: "var(--font-inter)" }}
         >
           Mandar a alguien a casa de tu familiar es una decisión seria. Acá respondemos lo que más nos preguntan.
@@ -481,68 +469,32 @@ const equipo = [
 
 function Equipo() {
   return (
-    <section style={{ backgroundColor: "#FDFAF6" }} className="py-24 px-6">
-      <div className="max-w-4xl mx-auto">
-        <h2
-          className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-center mb-14 leading-tight"
-          style={{ color: "#2D1464", fontFamily: "var(--font-display)", textWrap: "balance" }}
-        >
-          El equipo detrás de Compaz
-        </h2>
-
+    <section style={{ backgroundColor: "#FDFAF6" }} className="py-16 px-6">
+      <div className="max-w-4xl mx-auto text-center">
         <p
-          className="text-center text-base leading-relaxed mb-12 max-w-2xl mx-auto"
+          className="text-base leading-relaxed mb-6 max-w-2xl mx-auto"
           style={{ color: "#6B5C90", fontFamily: "var(--font-inter)" }}
         >
-          Compaz lo fundamos venezolanos que vivimos la misma distancia que tú. Conocemos esa angustia de no saber cómo está tu mamá. Por eso construimos esto: no como un negocio genérico de cuidado, sino como algo que necesitábamos y no existía.
+          Compaz lo fundamos{" "}
+          <a
+            href="https://www.linkedin.com/in/juan-tenreiro/"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: "#2D1464", fontWeight: 700, textDecoration: "underline" }}
+          >
+            Juan Tenreiro
+          </a>{" "}
+          y{" "}
+          <a
+            href="https://www.linkedin.com/in/luis-eduardo-mendoza-rodriguez-62a17915b/"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: "#2D1464", fontWeight: 700, textDecoration: "underline" }}
+          >
+            Luis Mendoza
+          </a>
+          , venezolanos que vivimos el mismo problema que tú. No construimos esto como un negocio genérico de cuidado, sino porque lo necesitábamos y no existía.
         </p>
-
-        <div className="flex flex-col lg:flex-row gap-8 items-center">
-          {/* Bios */}
-          <div className="flex flex-col gap-6 flex-1 w-full">
-            {equipo.map((p) => (
-              <div
-                key={p.nombre}
-                className="flex flex-col sm:flex-row gap-5 items-start rounded-2xl p-6 sm:p-7"
-                style={{ backgroundColor: "white", border: "1.5px solid #E8E0D4" }}
-              >
-                <Image
-                  src={p.foto}
-                  alt={p.nombre}
-                  width={80}
-                  height={80}
-                  className="rounded-full object-cover shrink-0"
-                  style={{ width: 80, height: 80 }}
-                />
-                <div>
-                  <p
-                    className="font-extrabold text-lg mb-0.5"
-                    style={{ color: "#2D1464", fontFamily: "var(--font-display)" }}
-                  >
-                    {p.nombre}
-                  </p>
-                  <p
-                    className="text-sm font-semibold mb-3"
-                    style={{ color: "#FF6B2B", fontFamily: "var(--font-display)" }}
-                  >
-                    {p.rol}
-                  </p>
-                  <p
-                    className="text-sm leading-relaxed"
-                    style={{ color: "#6B5C90", fontFamily: "var(--font-inter)" }}
-                  >
-                    {p.bio}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Video — facade: carga iframe solo al hacer clic */}
-          <div className="shrink-0 mx-auto lg:mx-0" style={{ width: "min(280px, 100%)", maxWidth: 320 }}>
-            <YouTubeFacade videoId="FiPqYSDY5sM" />
-          </div>
-        </div>
       </div>
     </section>
   );
@@ -807,7 +759,7 @@ function Formulario({ rolInicial }: { rolInicial: string }) {
     <section
       id="formulario"
       style={{ backgroundColor: "#FFD23F" }}
-      className="py-24 px-6"
+      className="py-16 px-6"
     >
       <div className="max-w-xl mx-auto">
         <h2
@@ -816,7 +768,7 @@ function Formulario({ rolInicial }: { rolInicial: string }) {
         >
           {esCompita
             ? "Buscamos Compitas en Venezuela."
-            : "Pronto iniciaremos en Venezuela. Solo 10 familias en el piloto."}
+            : "Piloto cerrado en Caracas. Los cupos son limitados."}
         </h2>
         <p
           className="text-center text-base font-medium mb-6"
@@ -824,16 +776,9 @@ function Formulario({ rolInicial }: { rolInicial: string }) {
         >
           {esCompita
             ? "Déjanos tus datos y te contactamos para conocerte."
-            : "Queremos conocer cada caso personalmente."}
+            : "Estamos seleccionando las primeras familias. Te contactamos personalmente."}
         </p>
-        {!esCompita && (
-          <p
-            className="text-center text-lg font-semibold mb-2"
-            style={{ color: "#2D1464", fontFamily: "var(--font-display)" }}
-          >
-            La primera hora del mes es nuestro regalo.
-          </p>
-        )}
+
 
         {status === "ok" ? (
           <div
@@ -1083,11 +1028,8 @@ export default function Home() {
       <main>
         <Hero onSelectRol={setRolElegido} />
         <SeccionConfianza />
-        <QueHaceUnCompa />
-        <WaveDivider from="#FDFAF6" to="#2D1464" shape={2} />
         <ComoFunciona />
         <DashboardMockup />
-        <WaveDivider from="#2D1464" to="#FDFAF6" shape={3} />
         <Equipo />
         <WaveDivider from="#FDFAF6" to="#2D1464" shape={1} flip />
         <FAQ />

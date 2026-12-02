@@ -16,7 +16,7 @@ export default function WaveDivider({ from, to, shape, flip = false }: { from: s
         viewBox="0 0 1440 80"
         xmlns="http://www.w3.org/2000/svg"
         preserveAspectRatio="none"
-        className="w-full block h-10 sm:h-14 lg:h-16"
+        className="w-full block h-12"
         style={flip ? { transform: "scaleX(-1)" } : undefined}
         aria-hidden="true"
       >
