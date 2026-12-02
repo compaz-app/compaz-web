@@ -18,7 +18,7 @@ The page addresses both simultaneously. Copy that makes the person abroad feel u
 
 ## Product Purpose
 
-Compaz connects Venezuelan diaspora families with verified local "Compas" who visit, accompany, and care for elderly or dependent relatives left in Venezuela. After each visit, the Compa sends a WhatsApp report with photos and notes so the person abroad knows how their family is — not just imagines it.
+Compaz connects Venezuelan diaspora families with verified local "Compas" who visit, accompany, and care for elderly or dependent relatives left in Venezuela. After each visit, the Compa files a report with photos and notes, which the family reads in their Compaz portal so the person abroad knows how their family is — not just imagines it.
 
 Success looks like: a person abroad discovers Compaz through social media or word of mouth, immediately recognizes the problem it solves, and joins the waitlist within the same session. They tell another Venezuelan abroad about it within 48 hours.
 
@@ -34,7 +34,7 @@ The only service built specifically for Venezuelan diaspora families who need tr
 - **Belief ladder** — what a visitor must believe, in order, before signing up:
   1. This problem is real and no one else is solving it ("7.7 millones se fueron; su familia se quedó")
   2. Compas are real people, verified, and trustworthy (active Compa profiles with photos, ratings, visit counts)
-  3. The service actually works — a real WhatsApp report bridges the distance (the floating "Última visita" card, family testimonials)
+  3. The service actually works — a real report in the family portal bridges the distance (the floating "Última visita" card, family testimonials)
   4. Compaz is launching now and my spot is limited (waitlist framing, "recién empezamos")
 - **Proof on hand**: Four active, verified Compas with photos, ratings, and family testimonials. Founder personal origin story (Juan Tenreiro, lived the problem). Real family quotes. Press mentions and external validation (to be linked when available).
 
@@ -55,7 +55,7 @@ The only service built specifically for Venezuelan diaspora families who need tr
 2. **Trust through specificity** — vague warmth is not trustworthy. Concrete details are: "34 visitas realizadas," "Chacao, Caracas," "acompañó a mi mamá al cardiólogo." Trust is built by being specific, not by claiming to be trustworthy.
 3. **Venezuelan, not pan-Latino** — the cultural specificity is the product. The problem exists because of Venezuela's particular situation. Don't soften it for broader appeal; that specificity is what makes Compaz recognizable to its real audience.
 4. **Urgency without manipulation** — the waitlist is real, the launch is real, the scarcity is real. Communicate it honestly. No countdown timers, no "only 3 spots left" tricks. The urgency comes from the problem, not from dark patterns.
-5. **Warmth first, technology second** — the WhatsApp report, the verification process, and the scheduling are technology; the Compa's presence is the product. Design should make the human relationship feel primary and the infrastructure feel invisible.
+5. **Warmth first, technology second** — the portal report, the verification process, and the scheduling are technology; the Compa's presence is the product. Design should make the human relationship feel primary and the infrastructure feel invisible.
 
 ## Accessibility & Inclusion
 
