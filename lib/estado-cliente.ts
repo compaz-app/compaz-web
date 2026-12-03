@@ -12,6 +12,7 @@ import { nombreDeSala } from '@/lib/llamada-ruta'
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { cuposDelPlan } from '@/lib/visitas'
 import { fichaCompleta } from '@/lib/ficha'
+import { contratoRequerido, clientesQueAceptaron } from '@/lib/contratos'
 
 /** Los pasos de la barra de progreso del portal, en orden. */
 export const PASOS_PORTAL = ['Elegir', 'Entrevista', 'Decidir', 'Pagar', 'Ficha', 'Visitas'] as const
@@ -26,7 +27,7 @@ export const CODIGOS_ESTADO = [
   // 3 Pagar
   'directa_aceptada', 'pagar', 'pago_revision', 'ficha_lista_espera',
   // 4 Ficha
-  'ficha',
+  'ficha', 'contrato',
   // 5 Visitas
   'agendar_visita', 'visita_reagendada_compita', 'cita_pendiente', 'visita_programada', 'compita_llego', 'nadie_abre', 'visita_en_curso', 'compita_llamando', 'visita_interrumpida', 'visita_cancelada_equipo',
   'visita_terminada', 'agendar_otra', 'sin_plan', 'plan_agotado', 'cuenta_pausada',
@@ -71,6 +72,8 @@ export interface FotoCliente {
   /** La cuenta está en pausa por compartir contactos (tabla pausas_contacto) hasta que el equipo decida. */
   pausada: boolean
   fichaCompleta: boolean
+  /** Tiene que aceptar el contrato (no es de los exentos) y todavía no aceptó la versión vigente. Se decide después de la ficha y antes de agendar. */
+  contratoPendiente?: boolean
   /** Zona horaria del cliente (para mostrar la hora de las citas en su hora y en la de Caracas). */
   zonaHoraria: string | null
   nombre: string
@@ -102,7 +105,7 @@ const PASO: Record<CodigoEstado, number> = {
   elegir_horario: 1, horario_pedido: 1, horario_rechazado: 1, entrevista_programada: 1, entrevista_ahora: 1,
   confirmar_llamada: 2, decidir: 2, motivo_no: 2,
   directa_aceptada: 3, pagar: 3, pago_revision: 3, ficha_lista_espera: 3,
-  ficha: 4,
+  ficha: 4, contrato: 4,
   agendar_visita: 5, visita_reagendada_compita: 5, cita_pendiente: 5, visita_programada: 5, compita_llego: 5, nadie_abre: 5, visita_en_curso: 5, compita_llamando: 5, visita_interrumpida: 5, visita_cancelada_equipo: 5,
   visita_terminada: 5, agendar_otra: 5, sin_plan: 5, plan_agotado: 5, cuenta_pausada: 5,
 }
@@ -149,6 +152,7 @@ export function decidirEstado(f: FotoCliente): EstadoCliente {
   if (pre) {
     // Sin ficha completa no se puede agendar: primero la ficha.
     if (!f.fichaCompleta) return e('ficha', { visitaId: pre.id, compitaNombre: pre.compitaNombre })
+    if (f.contratoPendiente) return e('contrato', { visitaId: pre.id, compitaNombre: pre.compitaNombre })
     // El compita canceló la fecha (imprevisto): el portal lo dice, no solo el correo. Se va cuando hay una hora nueva propuesta o confirmada.
     if (f.cancelaciones.some((c) => c.visitaId === pre.id && c.por === 'compita' && ahora - new Date(c.creadaEn).getTime() < AVISO_CANCELACION_H * HORA)) return e('visita_reagendada_compita', { visitaId: pre.id, compitaNombre: pre.compitaNombre })
     return e('agendar_visita', { visitaId: pre.id, compitaNombre: pre.compitaNombre })
@@ -213,6 +217,7 @@ export function decidirEstado(f: FotoCliente): EstadoCliente {
   // 9. Con compita y plan: seguir agendando.
   if (f.compitaAsignado) {
     if (!f.fichaCompleta) return e('ficha', { compitaNombre: f.compitaAsignado.nombre })
+    if (f.contratoPendiente) return e('contrato', { compitaNombre: f.compitaAsignado.nombre })
     if (f.cupo && f.cupo.restantes <= 0) return e('plan_agotado', { compitaNombre: f.compitaAsignado.nombre })
     // Sin plan activo (por ejemplo, el equipo anuló el pago) no se ofrece agendar: se pide pagar. Antes el portal seguía diciendo «Agenda tu próxima visita».
     if (!f.cupo) return e('sin_plan', { compitaNombre: f.compitaAsignado.nombre })
@@ -253,7 +258,7 @@ async function cargarTanda(ids: string[], ahora: Date): Promise<Map<string, Foto
   if (ids.length === 0) return salida
   const admin = createAdminSupabase()
   const hace30 = new Date(ahora.getTime() - 30 * 24 * HORA).toISOString()
-  const [usR, solR, visR, cancR, pagoR, pausasR, cupos] = await Promise.all([
+  const [usR, solR, visR, cancR, pagoR, pausasR, cupos, aceptaron] = await Promise.all([
     admin.from('usuarios').select('*, compita:compitas(id, nombre)').in('id', ids),
     admin.from('solicitudes').select('id, cliente_id, estado, tipo, compita_id, slot_confirmado, slots_propuestos, seguimiento_enviado, token_respuesta, confirmacion_cliente, confirmacion_llamada_enviada, created_at, compitas(nombre)').in('cliente_id', ids).gte('created_at', hace30).order('created_at', { ascending: false }),
     admin.from('visitas').select('id, usuario_id, estado, fecha_programada, hora_inicio_programada, llegada_en, sin_acceso_en, fin, created_at, cita_propuesta_fecha, cita_propuesta_inicio, reporte_visto_en, llamada_solicitada_at, room_url, compita:compitas(nombre)').in('usuario_id', ids).in('estado', ['pre_visita', 'programada', 'confirmando_inicio', 'en_curso', 'terminada']).order('created_at', { ascending: false }).limit(ids.length === 1 ? 20 : TOPE_FILAS_BASE),
@@ -261,6 +266,7 @@ async function cargarTanda(ids: string[], ahora: Date): Promise<Map<string, Foto
     admin.from('solicitudes_pago').select('id, usuario_id').in('usuario_id', ids).eq('estado', 'pendiente'),
     admin.from('pausas_contacto').select('persona_id').eq('rol', 'cliente').eq('activa', true).in('persona_id', ids),
     cuposDelPlan(ids).catch(() => new Map<string, never>()),
+    clientesQueAceptaron(ids).catch(() => new Set<string>()),
   ])
   // Si la consulta de visitas llegó al tope, las filas pueden estar cortadas (un cliente con muchas visitas): se carga cliente por cliente (M6).
   if (ids.length > 1 && ((visR.data ?? []) as unknown[]).length >= TOPE_FILAS_BASE) {
@@ -298,6 +304,7 @@ async function cargarTanda(ids: string[], ahora: Date): Promise<Map<string, Foto
       ahora,
       pausada: pausadas.has(clienteId),
       fichaCompleta: usuario ? fichaCompleta(usuario as never) : false,
+      contratoPendiente: contratoRequerido(usuario as never) && !aceptaron.has(clienteId),
       zonaHoraria: (usuario?.zona_horaria as string | null | undefined) ?? null,
       nombre: String(usuario?.nombre ?? ''),
       compitaAsignado: usuario?.compita ?? null,

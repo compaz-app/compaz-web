@@ -5,11 +5,19 @@ import { perfilCompleto, tieneHorasMinimas, PERFIL_MINIMO } from '@/lib/compita-
 import { createAdminSupabase } from '@/lib/supabase-server'
 import type { Compita } from '@/types'
 import { escLike } from '@/lib/html'
+import { acuerdoAlDia } from '@/lib/contratos'
 
 // Campos públicos seguros para mostrar a clientes
 // telegram_chat_id excluido intencionalmente — es dato personal del trabajador
 const PUBLIC_FIELDS =
   'id, nombre, zona, estado, verificado, foto_url, descripcion, servicios, youtube_url, visitas_realizadas, horarios_disponibles, created_at, es_demo' as const
+
+/** Las columnas del acuerdo del compita solo sirven para decidir si aparece: no salen hacia el cliente. */
+const COLUMNAS_ACUERDO = ', acuerdo_exento, acuerdo_version'
+function sinAcuerdo<T extends object>(c: T): T {
+  const { acuerdo_exento: _e, acuerdo_version: _v, ...resto } = c as T & { acuerdo_exento?: unknown; acuerdo_version?: unknown }
+  return resto as T
+}
 
 /**
  * Compitas visibles en el marketplace y en el mapa.
@@ -19,7 +27,7 @@ export async function getCompitasActivas(): Promise<Compita[]> {
   const supabase = createAdminSupabase()
   const { data, error } = await supabase
     .from('compitas')
-    .select(PUBLIC_FIELDS)
+    .select(PUBLIC_FIELDS + COLUMNAS_ACUERDO)
     .eq('estado', 'activo')
     .eq('verificado', true)
     .or('telegram_chat_id.not.is.null,es_demo.eq.true')
@@ -28,7 +36,8 @@ export async function getCompitasActivas(): Promise<Compita[]> {
 
   if (error) throw new Error(error.message)
   // Sin al menos 2 horas libres por semana no hay nada que ofrecer al cliente: no aparece (los de demostración quedan exentos).
-  return ((data ?? []) as Compita[]).filter((c) => c.es_demo || tieneHorasMinimas(c.horarios_disponibles))
+  // Sin el acuerdo aceptado (versión vigente) tampoco aparece, ni siquiera una demostración.
+  return ((data ?? []) as unknown as Compita[]).filter((c) => acuerdoAlDia(c as never) && (c.es_demo || tieneHorasMinimas(c.horarios_disponibles))).map(sinAcuerdo)
 }
 
 /**
@@ -52,15 +61,17 @@ export async function getCompitaById(id: string): Promise<Compita | null> {
   const supabase = createAdminSupabase()
   const { data, error } = await supabase
     .from('compitas')
-    .select(PUBLIC_FIELDS)
+    .select(PUBLIC_FIELDS + COLUMNAS_ACUERDO)
     .eq('id', id)
     .eq('estado', 'activo')
     .eq('verificado', true)
     .not('cmc_permite', 'is', false)
     .single()
 
-  if (error) return null
-  return data as Compita
+  if (error || !data) return null
+  // Sin el acuerdo aceptado (versión vigente) el perfil tampoco se muestra.
+  if (!acuerdoAlDia(data as never)) return null
+  return sinAcuerdo(data as unknown as Compita)
 }
 
 /** El CMC no permite activar a esta Compita (no habilitada, pausada, suspendida, de baja o sin aceptar nuevos). */

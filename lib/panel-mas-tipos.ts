@@ -1,7 +1,7 @@
 // Más: las herramientas que no son del día a día (lógica PURA). Qué hay, quién lo ve y cuáles ya están construidas en el panel nuevo.
 import type { ActorVista } from '@/lib/panel-secciones'
 
-export type SubMas = 'resenas' | 'invitar' | 'postulaciones' | 'pagos' | 'avisos' | 'cobertura' | 'umbrales' | 'equipo' | 'ajustes' | 'actividad' | 'limites' | 'manual' | 'registro' | 'estado'
+export type SubMas = 'resenas' | 'invitar' | 'postulaciones' | 'pagos' | 'avisos' | 'cobertura' | 'umbrales' | 'equipo' | 'ajustes' | 'actividad' | 'limites' | 'manual' | 'registro' | 'estado' | 'contratos'
 
 export interface DefMas {
   id: SubMas; texto: string; descripcion: string
@@ -28,6 +28,7 @@ export const HUB: DefMas[] = [
   { id: 'actividad', texto: 'Actividad', descripcion: 'Todo lo que pasó en el sistema, en orden. Aquí no suena nada: se consulta cuando hace falta.', visible: con('monitorear'), listo: true },
   { id: 'limites', texto: 'Límites y esperas', descripcion: 'Lo que el sistema frena a propósito (plazos entre envíos, máximos) y por qué. Para responder "¿por qué no deja hacerlo otra vez?".', visible: con('monitorear'), listo: true },
   { id: 'manual', texto: 'Manual', descripcion: 'Cómo funciona todo el sistema y qué hacer en cada situación. Se busca con tus palabras.', visible: todos, listo: true },
+  { id: 'contratos', texto: 'Contratos', descripcion: 'Quién aceptó su contrato o su acuerdo, en qué versión y cuándo. Cada versión nueva se acepta de nuevo.', visible: con('monitorear'), listo: true },
   { id: 'registro', texto: 'Registro de accesos', descripcion: 'Quién del equipo vio un teléfono, un correo o un chat, cuándo y por qué.', visible: con('telefonos'), listo: true },
   { id: 'estado', texto: 'Estado del sistema', descripcion: 'Procesos automáticos y avisos fallidos: si algo dejó de funcionar, se ve aquí.', visible: con('monitorear'), listo: true },
 ]

@@ -15,6 +15,7 @@ import { normalizarTelefono } from '@/lib/captacion'
 import { recortarTexto } from '@/lib/panel-datos'
 import { asignarCompita } from '@/lib/usuarios'
 import { existePerfilCmcConEmail } from '@/lib/compitas'
+import { acuerdoAlDia, enlaceAcuerdoCompita } from '@/lib/contratos'
 import type { Actor } from '@/lib/permisos'
 import type { Visita, Compita, Usuario } from '@/types'
 
@@ -191,12 +192,16 @@ export async function registrarCompitaManual(body: Record<string, unknown>, acto
 
 /** Al verificar a un compita hay que avisarle (el bot le dijo que "le avisaríamos cuando estuviera verificada"). */
 export async function avisarCompitaVerificada(compitaId: string): Promise<'telegram' | 'correo' | null> {
-  const { data: c } = await createAdminSupabase().from('compitas').select('nombre, email, telegram_chat_id, estado, verificado').eq('id', compitaId).maybeSingle()
+  const { data: c } = await createAdminSupabase().from('compitas').select('nombre, email, telegram_chat_id, estado, verificado, acuerdo_exento, acuerdo_version').eq('id', compitaId).maybeSingle()
   if (!c || c.estado !== 'activo' || !c.verificado) return null
+  // Si todavía debe aceptar el acuerdo, no aparece ante las familias hasta hacerlo: el aviso se lo dice y trae el enlace.
+  const pendiente = !acuerdoAlDia(c)
+  const enlaceAcuerdo = pendiente ? enlaceAcuerdoCompita(compitaId, SITE_URL) : null
   if (c.telegram_chat_id) {
     try {
-      await sendTelegramMessage(c.telegram_chat_id,
-        `✅ <b>¡Tu cuenta fue verificada, ${esc(c.nombre)}!</b>\n\nYa apareces ante las familias. Cuando una quiera conocerte, te llegará aquí un mensaje con los horarios para elegir. Si quieres mejorar tu perfil, escribe /perfil. Para ver todo lo que puedes hacer, escribe /menu.`, TECLADO_SIN_VISITA)
+      await sendTelegramMessage(c.telegram_chat_id, enlaceAcuerdo
+        ? `✅ <b>¡Tu cuenta fue verificada, ${esc(c.nombre)}!</b>\n\nÚltimo paso: lee y acepta el acuerdo de vinculación. Apareces ante las familias en cuanto lo aceptes.\n\n<a href="${enlaceAcuerdo}">Leer y aceptar el acuerdo</a>\n\nEl enlace sirve por 7 días. Si vence, escríbenos a hola@micompaz.com y te mandamos otro.`
+        : `✅ <b>¡Tu cuenta fue verificada, ${esc(c.nombre)}!</b>\n\nYa apareces ante las familias. Cuando una quiera conocerte, te llegará aquí un mensaje con los horarios para elegir. Si quieres mejorar tu perfil, escribe /perfil. Para ver todo lo que puedes hacer, escribe /menu.`, TECLADO_SIN_VISITA)
       return 'telegram'
     } catch (e) { console.error('[verificar] Telegram a la compita falló:', e) }
   }
@@ -208,6 +213,7 @@ export async function avisarCompitaVerificada(compitaId: string): Promise<'teleg
         html: `<div style="font-family:Inter,sans-serif;max-width:600px;margin:0 auto;padding:32px">
           <h2 style="color:#2D1464;font-size:22px">¡Tu perfil fue verificado, ${esc(c.nombre.split(' ')[0])}!</h2>
           <p style="color:#4A3B6B;font-size:16px;line-height:1.6">Para aparecer ante las familias y recibir solicitudes, falta que conectes Telegram: abre el bot, pulsa <strong>Iniciar</strong>, escribe tu nombre tal como lo registraste y confirma el código que te llegará a este correo.</p>
+          ${enlaceAcuerdo ? `<p style="color:#4A3B6B;font-size:16px;line-height:1.6">También debes leer y aceptar el acuerdo de vinculación: <a href="${enlaceAcuerdo}">léelo y acéptalo aquí</a>. El enlace sirve por 7 días. Apareces ante las familias cuando lo aceptes.</p>` : ''}
           ${bot ? `<a href="https://t.me/${encodeURIComponent(bot)}" style="display:inline-block;background:#FF6B2B;color:white;padding:14px 28px;border-radius:9999px;text-decoration:none;font-weight:800;font-size:16px;margin-top:8px">Abrir el bot de Telegram →</a>` : ''}
 </div>`,
       })
@@ -271,4 +277,27 @@ export async function asignarPorEnlace(token: string): Promise<ResultadoAsignaci
     } catch (e) { console.error('Error email asignación:', e) }
   }
   return { ok: true }
+}
+
+/**
+ * Le manda al compita su enlace para leer y aceptar el acuerdo (por Telegram, o por correo si aún no conectó Telegram). Lo usa el botón de Más, Contratos,
+ * cuando el enlace venció o se perdió. Devuelve por dónde salió, o null si no tiene cómo recibirlo.
+ */
+export async function enviarEnlaceAcuerdoCompita(compitaId: string): Promise<'telegram' | 'correo' | null> {
+  const { data: c } = await createAdminSupabase().from('compitas').select('nombre, email, telegram_chat_id, estado').eq('id', compitaId).maybeSingle()
+  if (!c || c.estado === 'bloqueado') return null
+  const enlace = enlaceAcuerdoCompita(compitaId, SITE_URL)
+  if (c.telegram_chat_id) {
+    try {
+      await sendTelegramMessage(c.telegram_chat_id, `<b>${esc(c.nombre)}, falta un paso.</b>\n\nLee y acepta el acuerdo de vinculación para aparecer ante las familias y recibir solicitudes.\n\n<a href="${enlace}">Leer y aceptar el acuerdo</a>\n\nEl enlace sirve por 7 días.`)
+      return 'telegram'
+    } catch (e) { console.error('[acuerdo] Telegram al compita falló:', e) }
+  }
+  if (c.email) {
+    try {
+      await sendEmail({ to: c.email, subject: 'Falta aceptar tu acuerdo en Compaz', html: `<div style="font-family:Inter,sans-serif;max-width:600px;margin:0 auto;padding:32px"><h2 style="color:#2D1464;font-size:22px">Un último paso, ${esc(String(c.nombre).split(' ')[0])}</h2><p style="color:#4A3B6B;font-size:16px;line-height:1.6">Lee y acepta el acuerdo de vinculación para aparecer ante las familias y recibir solicitudes. El enlace sirve por 7 días.</p><p><a href="${enlace}">Leer y aceptar el acuerdo</a></p></div>` })
+      return 'correo'
+    } catch (e) { console.error('[acuerdo] correo al compita falló:', e) }
+  }
+  return null
 }

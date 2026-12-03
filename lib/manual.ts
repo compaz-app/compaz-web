@@ -22,7 +22,7 @@ export const SECCIONES: { id: SeccionManual; titulo: string; descripcion: string
 ]
 
 /** Las pantallas del panel. Cada una debe tener al menos una entrada del manual (lo comprueba una prueba). */
-export const PANTALLAS_PANEL = ['bandeja', 'seguimiento', 'personas', 'visitas', 'resenas', 'invitar', 'postulaciones', 'pagos', 'avisos', 'cobertura', 'umbrales', 'equipo', 'ajustes', 'actividad', 'limites', 'registro', 'estado', 'manual'] as const
+export const PANTALLAS_PANEL = ['bandeja', 'seguimiento', 'personas', 'visitas', 'resenas', 'invitar', 'postulaciones', 'pagos', 'avisos', 'cobertura', 'umbrales', 'equipo', 'ajustes', 'actividad', 'limites', 'registro', 'estado', 'contratos', 'manual'] as const
 export type PantallaPanel = (typeof PANTALLAS_PANEL)[number]
 
 export interface EntradaManual {
@@ -456,6 +456,17 @@ export const ENTRADAS: EntradaManual[] = [
       'Un pago nuevo entra por la confirmación de la Bandeja (Zelle o transferencia) o, mientras no esté Stripe, como pago simulado. Registrar un pago a mano no está en este panel a propósito.',
     ],
     permiso: 'pagos', pantalla: 'pagos', busca: ['zelle', 'plan', 'anular', 'registrar'],
+  },
+  {
+    id: 'cfg-contratos', seccion: 'configuracion', titulo: '¿Quién aceptó su contrato?',
+    paraQue: 'Muestra, por cliente y por compita, si aceptó el contrato o el acuerdo vigente, en qué versión y cuándo.',
+    pasos: [
+      'Abre Más, Contratos. Arriba eliges Clientes o Compitas.',
+      'Pendientes junta a quien no ha aceptado y a quien aceptó una versión anterior. Aceptados y No les toca (cuentas anteriores a los contratos) son las otras dos listas.',
+      'A un compita aprobado que no ha aceptado, toca Enviar enlace: le llega un enlace nuevo por Telegram, o por correo si aún no conectó Telegram. Sirve 7 días.',
+    ],
+    despues: 'Un compita que no ha aceptado no aparece ante las familias ni recibe solicitudes. Un cliente que no ha aceptado no puede agendar su primera visita. Cuando cambia la versión de un contrato, todos pasan a Pendientes hasta aceptar la nueva.',
+    permiso: 'monitorear', pantalla: 'contratos', busca: ['contrato', 'acuerdo', 'aceptar', 'firmar', 'enlace'],
   },
   {
     id: 'cfg-cobertura', seccion: 'configuracion', titulo: '¿Para qué sirve Cobertura y demanda?',

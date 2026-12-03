@@ -21,7 +21,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const isAdminRoute = pathname.startsWith('/admin') || pathname.startsWith('/panel')
-  const isAreaCliente = pathname.startsWith('/dashboard') || pathname.startsWith('/compitas') || pathname.startsWith('/pago')
+  const isAreaCliente = pathname.startsWith('/dashboard') || pathname.startsWith('/compitas') || pathname.startsWith('/pago') || pathname.startsWith('/contrato')
   if (!isAdminRoute && !isAreaCliente) return NextResponse.next()
 
   let response = NextResponse.next({ request })
@@ -81,5 +81,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/dashboard/:path*', '/compitas/:path*', '/pago/:path*', '/admin/:path*', '/panel/:path*'],
+  matcher: ['/', '/dashboard/:path*', '/compitas/:path*', '/pago/:path*', '/contrato/:path*', '/admin/:path*', '/panel/:path*'],
 }

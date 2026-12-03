@@ -1,6 +1,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // Compaz — Lógica de negocio para solicitudes de entrevista
 // ══════════════════════════════════════════════════════════════════════════════
+import { acuerdoAlDia } from '@/lib/contratos'
 import { registrarAccion } from '@/lib/avisos'
 import { registrarEvento } from '@/lib/eventos'
 import { createAdminSupabase } from '@/lib/supabase-server'
@@ -142,8 +143,8 @@ export async function crearSolicitud(input: CrearSolicitudInput): Promise<Solici
   // Autorización en el backend: solo Compitas activas, verificadas y con permiso del CMC
   // (cmc_permite NULL = Compita anterior al CMC). Cubre cualquier ruta que cree solicitudes.
   const { data: compita } = await supabase
-    .from('compitas').select('estado, verificado, cmc_permite').eq('id', input.compita_id).maybeSingle()
-  if (!compita || compita.estado !== 'activo' || !compita.verificado || compita.cmc_permite === false) {
+    .from('compitas').select('estado, verificado, cmc_permite, acuerdo_exento, acuerdo_version').eq('id', input.compita_id).maybeSingle()
+  if (!compita || compita.estado !== 'activo' || !compita.verificado || compita.cmc_permite === false || !acuerdoAlDia(compita)) {
     throw new Error(COMPITA_NO_DISPONIBLE)
   }
 

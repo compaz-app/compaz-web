@@ -1,4 +1,5 @@
 // POST /api/solicitudes — crea una solicitud de entrevista y notifica al compita por Telegram
+import { acuerdoAlDia } from '@/lib/contratos'
 import { NextRequest } from 'next/server'
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { getClienteActivo } from '@/lib/auth'
@@ -73,7 +74,7 @@ export async function POST(req: NextRequest) {
   const admin = createAdminSupabase()
   const [{ data: cliente }, { data: compita }] = await Promise.all([
     admin.from('usuarios').select('nombre, email, plan').eq('id', user.id).single(),
-    admin.from('compitas').select('nombre, email, telegram_chat_id, estado, verificado, cmc_permite').eq('id', compita_id).single(),
+    admin.from('compitas').select('nombre, email, telegram_chat_id, estado, verificado, cmc_permite, acuerdo_exento, acuerdo_version').eq('id', compita_id).single(),
   ])
 
   if (!compita) return err('Compita no encontrada', 404)
@@ -94,8 +95,9 @@ export async function POST(req: NextRequest) {
   if ((cliente as { plan: string | null }).plan === 'bloqueado') {
     return err('Tu cuenta ha sido suspendida. Escríbenos a hola@micompaz.com para más información.', 403)
   }
-  const disp = compita as { estado: string; verificado: boolean; cmc_permite: boolean | null }
-  if (disp.estado !== 'activo' || !disp.verificado || disp.cmc_permite === false) {
+  const disp = compita as { estado: string; verificado: boolean; cmc_permite: boolean | null; acuerdo_exento?: boolean | null; acuerdo_version?: string | null }
+  // Sin el acuerdo del compita aceptado (versión vigente) tampoco recibe solicitudes.
+  if (disp.estado !== 'activo' || !disp.verificado || disp.cmc_permite === false || !acuerdoAlDia(disp)) {
     return err('Este compita no está disponible', 400)
   }
   // Pausado por cancelaciones tardías sin justificar: no recibe solicitudes nuevas hasta que el equipo lo resuelva.

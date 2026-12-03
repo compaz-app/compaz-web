@@ -21,7 +21,7 @@ export type TipoEvento =
   | 'terminos_aceptados' | 'contacto_bloqueado' | 'llegada_registrada' | 'llegada_sin_acceso' | 'visita_sin_acceso'
   | 'salida_por_seguridad' | 'visita_alargada' | 'reporte_cliente' | 'duda_compita' | 'foto_borrada' | 'cuenta_pausada' | 'cuenta_pausa_decidida' | 'cita_propuesta' | 'cita_confirmada' | 'cita_rechazada' | 'cita_insistida' | 'ayuda_cliente'
   | 'eliminacion_solicitada' | 'eliminacion_confirmada' | 'eliminacion_cancelada' | 'cuenta_eliminada' | 'portal_nuevo_cambiado'
-  | 'consulta_dato_sensible' | 'ajuste_cambiado'
+  | 'consulta_dato_sensible' | 'ajuste_cambiado' | 'contrato_aceptado'
 
 export type ActorEvento = 'sistema' | `cliente:${string}` | `compita:${string}` | `admin:${string}`
 

@@ -1,4 +1,5 @@
 import { personaPausada } from '@/lib/pausas'
+import { falloDeContrato } from '@/lib/contratos'
 import { NextRequest } from 'next/server'
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { getClienteActivo } from '@/lib/auth'
@@ -45,6 +46,9 @@ export async function PUT(req: NextRequest) {
   if (visita.usuario_id !== user.id) return err('Sin acceso', 403)
   if (await personaPausada('cliente', user.id)) return err('Tu cuenta está en pausa: por ahora no puedes agendar visitas. El equipo se comunica contigo por correo.', 403)
   if (!['pre_visita', 'programada'].includes(visita.estado)) return err('Estado de visita inválido')
+  // Sin contrato aceptado no se pide la fecha (la pantalla ya lo lleva a aceptarlo; esta es la guardia del servidor).
+  const { data: cuenta } = await admin.from('usuarios').select('contrato_exento').eq('id', user.id).maybeSingle()
+  if (await falloDeContrato(cuenta, user.id)) return err('Antes de agendar acepta el contrato de servicio. Lo encuentras en tu portal.', 409)
   // Requisito: sin dirección y contacto en el sitio no se pide la cita (el compita nunca recibe una propuesta de un lugar desconocido).
   if (faltaDireccion(visita)) return err(MENSAJE_FALTA_DIRECCION, 409)
 

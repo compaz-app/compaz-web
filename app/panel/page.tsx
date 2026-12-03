@@ -39,6 +39,9 @@ import { consultarPostulaciones } from '@/lib/panel-postulaciones-tipos'
 import Avisos from '@/components/panel/mas/Avisos'
 import Cobertura from '@/components/panel/mas/Cobertura'
 import Equipo from '@/components/panel/mas/Equipo'
+import Contratos from '@/components/panel/mas/Contratos'
+import { listarContratos } from '@/lib/panel-contratos'
+import { leerVerContratos, leerTipoContrato } from '@/lib/panel-contratos-tipos'
 import Ajustes from '@/components/panel/mas/Ajustes'
 import { datosDeAjustes } from '@/lib/panel-ajustes'
 import { datosDeEquipo } from '@/lib/panel-equipo'
@@ -185,6 +188,8 @@ async function ContenidoPanel({ sp, actual, actor, comoActor, comoColaborador }:
         vista = <Ajustes d={await datosDeAjustes()} puedeEditar={actor.permisos.ajustes_editar === true} esAdmin={actor.rol === 'admin'} semaforo={subMas.id === 'umbrales'} />
       } else if (subMas.id === 'equipo') {
         vista = <Equipo d={await datosDeEquipo()} />
+      } else if (subMas.id === 'contratos') {
+        vista = <Contratos d={await listarContratos()} ver={leerVerContratos(un('co_ver'))} tipo={leerTipoContrato(un('co_tipo'))} enlace={enlace} puedeEnviar={actor.rol === 'admin' || actor.permisos.cuentas === true} />
       } else if (subMas.id === 'cobertura') {
         vista = <Cobertura filas={await cargarCobertura()} />
       } else if (subMas.id === 'estado') {

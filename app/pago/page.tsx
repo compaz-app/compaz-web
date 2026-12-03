@@ -282,6 +282,10 @@ function PagoContent() {
           <p style={{ color: '#E05520', fontSize: '14px', marginBottom: '12px', textAlign: 'center' }}>{error}</p>
         )}
 
+        <p className="mb-3 text-center text-sm text-morado-claro">
+          Para agendar tu primera visita aceptarás el contrato de servicio. Puedes <a href="/contrato" target="_blank" rel="noopener noreferrer" className="font-bold underline">leerlo aquí</a> antes de pagar.
+        </p>
+
         {/* Botón */}
         <button
           onClick={pagar}

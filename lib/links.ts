@@ -82,3 +82,12 @@ export function feedbackValido(visitaId: string, sig: string | null): boolean {
   if (!sig) return false
   try { return iguales(sig, tokenFeedback(visitaId)) } catch { return false }
 }
+
+/** Firma del enlace del acuerdo del compita: ata el enlace a un compita y a una fecha de vencimiento (ms). */
+export function firmaAcuerdoCompita(compitaId: string, venceMs: number): string {
+  return firmar(`acuerdo:${compitaId}:${venceMs}`)
+}
+
+export function acuerdoCompitaValido(compitaId: string, venceMs: number, sig: string): boolean {
+  try { return iguales(sig, firmaAcuerdoCompita(compitaId, venceMs)) } catch { return false }
+}
