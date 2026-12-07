@@ -6,6 +6,81 @@ Cómo se escribe cada entrada: impacto, línea de tiempo, causa raíz, detecció
 
 ---
 
+## INC-004 · 6/7-dic-2026 · El Centro de Compitas (CMC) quedó publicado sin control de acceso suficiente
+
+**Impacto.**
+- La aplicación web publicada del CMC (Apps Script, versión 30 del 16-oct) se podía abrir con cualquier cuenta de Google que conociera su enlace.
+- **Datos personales.** La lista de aspirantes (nombre, teléfono y correo) quedaba unos minutos en una caché compartida entre todos los usuarios después de que un operador la consultara, y desde la interfaz se podían pedir esos datos sin tener acceso a la hoja.
+- **Ventana de exposición:** desde el 16-oct (publicación de la v30), o desde el 14-oct para la caché compartida, hasta el 7-dic.
+- **Impacto real:**
+  - no hay evidencia confirmada de acceso indebido;
+  - tampoco puede descartarse: Google no muestra a la cuenta de operación las ejecuciones web de otras cuentas;
+  - para aprovecharlo hacía falta conocer el enlace, que no estaba publicado en ningún sitio conocido.
+- **Sin efecto** en el sitio web, Supabase, Netlify ni la API de lectura del panel.
+
+**Línea de tiempo (hora de Nueva York).**
+1. 14-oct: la versión 28 del CMC añade una caché para acelerar la lista.
+2. 16-oct: se publica la aplicación web con la versión 30, que se ejecuta con la cuenta de quien la abre y admite cualquier cuenta de Google.
+3. 6-dic, 23:45: al preparar una implementación nueva, la auditoría de control de acceso de la V2 detecta la caché compartida y la falta de control de acceso en la interfaz.
+4. 7-dic, 01:35–02:05: la auditoría integral de solo lectura confirma la vulnerabilidad en el código de la versión publicada (historial de versiones).
+5. 7-dic, 15:15: se archiva la implementación web de la versión 30, con autorización expresa.
+
+**Causa raíz.**
+- **El acceso se apoyaba solo en el permiso de la hoja.** Las funciones de escritura ya comprobaban que quien llama fuera un operador autorizado («18 · Operadores Compaz»), pero:
+  - la interfaz se servía a cualquier cuenta de Google;
+  - las lecturas no comprobaban al operador.
+- **La caché no era por usuario.** Se añadió por rendimiento y quedó compartida, así que entregaba datos sin pasar por la hoja.
+
+**Detección.**
+- Por revisión de código al preparar una publicación nueva.
+- Ninguna alarma ni ningún usuario lo reportó.
+
+**Medida ejecutada (7-dic, 15:15).**
+- Se archivó la implementación web de la versión 30. Era la única aplicación web activa del proyecto.
+- **Sin cambios:** el código, el historial de versiones, las implementaciones de biblioteca (copias de seguridad), los disparadores, las hojas, los permisos ni los registros.
+
+**Evidencia de cierre.**
+1. El enlace de la versión 30 ya no abre la aplicación («no se puede abrir el archivo»), incluso con la cuenta de operación que antes sí entraba.
+2. No queda ninguna aplicación web activa; las 6 implementaciones restantes son de biblioteca.
+3. El código del proyecto no cambió: los 10 archivos coinciden con el estado autorizado del 6-dic.
+4. Las 15 huellas de compatibilidad de la API de lectura coinciden (15/15).
+5. Los 6 disparadores conservan su configuración y siguieron ejecutándose sin errores después del archivado.
+
+**Estado.**
+- **Exposición cerrada** mediante la desactivación de la implementación.
+- **Corrección permanente pendiente de pruebas.** El código actual tampoco tiene todavía control de acceso en la interfaz ni en las lecturas; hoy solo lo pueden abrir los editores del proyecto en modo de prueba.
+- **No se debe publicar ninguna aplicación web nueva** hasta que esa corrección esté probada.
+
+**Qué no se pudo comprobar.**
+1. Si alguna cuenta ajena abrió la aplicación durante la ventana de exposición.
+2. Los valores de las credenciales guardadas en el proyecto: solo se verificó que existen, no si cambiaron.
+
+**Pendiente (responsables).**
+1. **Corrección permanente en la copia de pruebas aislada** (desarrollo del CMC; aprueba Luis):
+   - comprobar el operador en el servidor antes de devolver datos o leer la caché;
+   - caché separada por usuario;
+   - interfaz restringida a operadores;
+   - denegar por defecto si no se puede comprobar la identidad o la hoja de operadores;
+   - que la comprobación no escriba en la hoja de operadores.
+2. **Pruebas completas** (desarrollo del CMC): regresión, acceso autorizado y no autorizado, caché poblada, error de identidad, huellas de la API y disparadores.
+3. **Publicación** (aprueba Luis):
+   - copia de seguridad previa;
+   - aplicar en producción;
+   - aplicación web nueva solo desde una versión con el control;
+   - reversión archivando la implementación, nunca volviendo a una versión sin control.
+4. **Reducir otras superficies** (desarrollo del CMC; aprueba Luis):
+   - cachés compartidas de otras funciones del CMC;
+   - funciones públicas de simulación que usan conexiones externas;
+   - revisión de las credenciales guardadas en el proyecto.
+5. **Decidir si hay que avisar a las personas afectadas** (Luis). No hay evidencia de acceso, pero el riesgo existió.
+
+**Qué se aprendió.**
+- Una caché añadida por rendimiento cambia quién puede ver los datos: debe ser por usuario o ir detrás de un control de acceso.
+- Una aplicación web abierta a «cualquier cuenta de Google» necesita su propio control de operadores. El permiso de la hoja no basta.
+- Las copias de prueba y las publicaciones deben tener un único responsable a la vez: durante la corrección, una segunda sesión de trabajo recibió por error las mismas instrucciones y modificó la copia de pruebas (no producción).
+
+---
+
 ## INC-003 · 24/25-nov-2026 · Producción dejó de actualizarse un día: la compilación de main fallaba
 
 **Impacto.** El despliegue de producción de `main@0da369e` (1.4.1-beta.1) falló el 24-nov a las 22:17 (hora de Netlify). Producción se quedó en `main@cf6e0f8` (1.4.0) hasta que se publicó `main@3c1b16e`, el 25-nov a las 17:19 (hora de Netlify). Durante ese tiempo no hubo caída: el sitio publicado siguió funcionando, pero ninguno de los 38 cambios de 1.3.14 a 1.3.48 estaba en vivo. Cualquier rama que integrara main heredaba el fallo; así se detectó en el PR #26.
