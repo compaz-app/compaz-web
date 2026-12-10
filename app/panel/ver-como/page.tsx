@@ -9,7 +9,7 @@ import InfoBoton from '@/components/ui/InfoBoton'
 const GRUPOS: { titulo: string; enlaces: { texto: string; href: string }[] }[] = [
   { titulo: 'Compita', enlaces: [
     { texto: 'Planilla de inscripción', href: '/panel/ver-como/inscripcion' },
-    { texto: 'Ejemplo del perfil', href: '/compita/perfil/preview' },
+    { texto: 'Mi perfil (después de registrarse)', href: '/compita/perfil/preview' },
   ] },
   { titulo: 'Público', enlaces: [
     { texto: 'Inicio', href: '/' },
