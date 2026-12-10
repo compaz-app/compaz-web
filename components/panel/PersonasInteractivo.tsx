@@ -1,15 +1,19 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import BarraLote from '@/components/panel/BarraLote'
 import { TablaClientes, TablaCompitas, type DatosClientes, type DatosCompitas } from '@/components/panel/Personas'
 import { datosClientes, datosCompitas, direccionCon, esMovimientoDeLista, leerParamsLista } from '@/lib/panel-personas-cliente'
 import type { FilaCliente, FilaCompita } from '@/lib/panel-personas-tipos'
 
 // Personas sin viajes al servidor: ordenar, filtrar, buscar y cambiar de página se resuelve aquí con la lista que ya llegó. Abrir una ficha sí va al
 // servidor (necesita sus datos). La dirección se mantiene al día con replaceState, así refrescar restaura el mismo estado.
-export default function PersonasInteractivo({ lista, compitas, clientes, qsInicial }: {
-  lista: 'compitas' | 'clientes'; compitas?: FilaCompita[]; clientes?: FilaCliente[]; qsInicial: string
+export default function PersonasInteractivo({ lista, compitas, clientes, qsInicial, puedeEliminar = false }: {
+  lista: 'compitas' | 'clientes'; compitas?: FilaCompita[]; clientes?: FilaCliente[]; qsInicial: string; /** Solo el administrador: casillas y barra para eliminar en lote. */ puedeEliminar?: boolean
 }) {
+  const [elegidos, setElegidos] = useState<string[]>([])
+  // Al cambiar de lista (compitas, clientes) la selección no se arrastra.
+  useEffect(() => { setElegidos([]) }, [lista])
   const [qs, setQs] = useState(qsInicial)
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Si el servidor entrega otra dirección (por ejemplo al abrir o cerrar una ficha), manda la del servidor.
@@ -40,11 +44,20 @@ export default function PersonasInteractivo({ lista, compitas, clientes, qsInici
 
   const alBuscar = (q: string) => ir(direccionCon(qs, { q: q.trim() ? q : null, pag: null }))
 
+  const seleccion = puedeEliminar ? {
+    elegidos,
+    alternar: (id: string) => setElegidos((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id])),
+    todos: (ids: string[]) => setElegidos((e) => (ids.every((i) => e.includes(i)) ? e.filter((x) => !ids.includes(x)) : [...new Set([...e, ...ids])])),
+  } : undefined
+  const nombres: Record<string, string> = {}
+  for (const f of [...(compitas ?? []), ...(clientes ?? [])]) nombres[f.id] = f.nombre
+
   return (
     <div onClick={alClic}>
       {lista === 'compitas'
-        ? <TablaCompitas d={d as DatosCompitas} enlace={enlace} params={{}} alBuscar={alBuscar} />
-        : <TablaClientes d={d as DatosClientes} enlace={enlace} params={{}} alBuscar={alBuscar} />}
+        ? <TablaCompitas d={d as DatosCompitas} enlace={enlace} params={{}} alBuscar={alBuscar} seleccion={seleccion} />
+        : <TablaClientes d={d as DatosClientes} enlace={enlace} params={{}} alBuscar={alBuscar} seleccion={seleccion} />}
+      {puedeEliminar && <BarraLote tipo={lista === 'compitas' ? 'compita' : 'cliente'} elegidos={elegidos} nombres={nombres} alLimpiar={() => setElegidos([])} />}
     </div>
   )
 }

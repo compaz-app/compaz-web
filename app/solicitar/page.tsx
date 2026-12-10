@@ -6,6 +6,7 @@ import { requireAuth, getClienteActivo, getUsuario } from '@/lib/auth'
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { getAjuste } from '@/lib/ajustes'
 import { compitaEnPausa } from '@/lib/cancelaciones'
+import { mostrarDemos } from '@/lib/compitas'
 import { parBloqueado } from '@/lib/bloqueos-compita'
 import { personaPausada } from '@/lib/pausas'
 import { fotoClienteVigente } from '@/lib/fotos-privadas'
@@ -22,9 +23,9 @@ export default async function SolicitarPage({ searchParams }: { searchParams: Pr
   if (!compitaId) redirect('/compitas')
 
   const { data: c } = await createAdminSupabase()
-    .from('compitas').select('id, nombre, estado, verificado, telegram_chat_id').eq('id', compitaId).maybeSingle()
+    .from('compitas').select('id, nombre, estado, verificado, es_demo, telegram_chat_id').eq('id', compitaId).maybeSingle()
   // Solo se puede pedir a un compita activo, verificado y alcanzable por Telegram (igual que el listado).
-  if (!c || c.estado !== 'activo' || !c.verificado || !c.telegram_chat_id || await compitaEnPausa(c.id as string) || await parBloqueado(c.id as string, clienteActivo.id) || await personaPausada('compita', c.id as string)) redirect('/compitas')
+  if (!c || c.estado !== 'activo' || !c.verificado || !c.telegram_chat_id || (c.es_demo && !(await mostrarDemos())) || await compitaEnPausa(c.id as string) || await parBloqueado(c.id as string, clienteActivo.id) || await personaPausada('compita', c.id as string)) redirect('/compitas')
 
   const [usuario, precioMandado, antifraude] = await Promise.all([
     getUsuario(), getAjuste('precio_mandado'), getAjuste('antifraude_cliente'),

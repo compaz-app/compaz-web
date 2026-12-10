@@ -1,6 +1,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // Compaz — Lógica de negocio para compitas
 // ══════════════════════════════════════════════════════════════════════════════
+import { getAjuste } from '@/lib/ajustes'
 import { perfilCompleto, tieneHorasMinimas, PERFIL_MINIMO } from '@/lib/compita-perfil'
 import { createAdminSupabase } from '@/lib/supabase-server'
 import type { Compita } from '@/types'
@@ -23,6 +24,11 @@ function sinAcuerdo<T extends object>(c: T): T {
  * Compitas visibles en el marketplace y en el mapa.
  * Activas y verificadas con Telegram, MÁS las demos activas y verificadas.
  */
+/** ¿Se enseñan a los clientes los perfiles de demostración? Apagado por defecto. Si no se puede leer el ajuste, se ocultan (nunca se enseña un perfil falso por error). */
+export async function mostrarDemos(): Promise<boolean> {
+  try { return Number(await getAjuste('mostrar_demos')) === 1 } catch { return false }
+}
+
 export async function getCompitasActivas(): Promise<Compita[]> {
   const supabase = createAdminSupabase()
   const { data, error } = await supabase
@@ -37,7 +43,8 @@ export async function getCompitasActivas(): Promise<Compita[]> {
   if (error) throw new Error(error.message)
   // Sin al menos 2 horas libres por semana no hay nada que ofrecer al cliente: no aparece (los de demostración quedan exentos).
   // Sin el acuerdo aceptado (versión vigente) tampoco aparece, ni siquiera una demostración.
-  return ((data ?? []) as unknown as Compita[]).filter((c) => acuerdoAlDia(c as never) && (c.es_demo || tieneHorasMinimas(c.horarios_disponibles))).map(sinAcuerdo)
+  const demos = await mostrarDemos()
+  return ((data ?? []) as unknown as Compita[]).filter((c) => acuerdoAlDia(c as never) && (c.es_demo ? demos : tieneHorasMinimas(c.horarios_disponibles))).map(sinAcuerdo)
 }
 
 /**
@@ -69,6 +76,7 @@ export async function getCompitaById(id: string): Promise<Compita | null> {
     .single()
 
   if (error || !data) return null
+  if ((data as unknown as Compita).es_demo && !(await mostrarDemos())) return null // un perfil de demostración no se enseña a los clientes
   // Sin el acuerdo aceptado (versión vigente) el perfil tampoco se muestra.
   if (!acuerdoAlDia(data as never)) return null
   return sinAcuerdo(data as unknown as Compita)

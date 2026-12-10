@@ -45,6 +45,17 @@ export default function FichaPersona({ ficha, cerrarHref, pideMotivo, puedeConta
       if (canal === 'correo') window.location.href = `mailto:${j.data.valor}`
     } catch (e) { setFallo(e instanceof Error ? e.message : 'No se pudo mostrar el dato') } finally { setCargando(null) }
   }
+  // Administrador: el contacto sale al abrir la ficha, sin botón (una sola anotación en Actividad).
+  const [todos, setTodos] = useState<{ correo: string | null; telefono: string | null } | null>(null)
+  useEffect(() => {
+    if (pideMotivo || !puedeContacto) return
+    let vivo = true
+    fetch('/api/admin/contacto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: ficha.tipo, id: ficha.id, canal: 'todos' }) })
+      .then((r) => r.json().then((j: { ok: boolean; data?: { correo: string | null; telefono: string | null }; error?: string }) => ({ r, j })))
+      .then(({ r, j }) => { if (!vivo) return; if (!r.ok || !j.ok || !j.data) setFallo(j.error ?? 'No se pudo mostrar el contacto'); else setTodos(j.data) })
+      .catch(() => { if (vivo) setFallo('No se pudo mostrar el contacto') })
+    return () => { vivo = false }
+  }, [pideMotivo, puedeContacto, ficha.tipo, ficha.id])
   async function guardarNota() {
     setGuardando(true); setFalloNota(null)
     try {
@@ -67,6 +78,14 @@ export default function FichaPersona({ ficha, cerrarHref, pideMotivo, puedeConta
       <aside role="dialog" aria-label={`Ficha de ${ficha.nombre}`} className="relative h-full w-full max-w-md space-y-5 overflow-y-auto bg-blanco p-5 shadow-2xl">
         <EncabezadoLateral etiqueta={ficha.tipo === 'cliente' ? 'Cliente' : 'Compita'} titulo={ficha.nombre || 'Sin nombre'} detalle={ficha.zona || 'Sin zona'} cerrarHref={cerrarHref} />
 
+        {ficha.cuenta && (
+          <div className="flex flex-wrap gap-2 text-xs font-bold">
+            {ficha.cuenta.bloqueado && <span className="rounded-full bg-rojo-claro px-3 py-1 text-rojo-oscuro">Bloqueado</span>}
+            {ficha.tipo === 'compita' && !ficha.cuenta.bloqueado && <span className={`rounded-full px-3 py-1 ${ficha.cuenta.activo ? 'bg-verde-claro text-verde-oscuro' : 'bg-fondo-claro text-texto-medio'}`}>{ficha.cuenta.activo ? 'Activo' : 'Inactivo'}</span>}
+            {ficha.tipo === 'compita' && !ficha.cuenta.bloqueado && <span className={`rounded-full px-3 py-1 ${ficha.cuenta.verificado ? 'bg-verde-claro text-verde-oscuro' : 'bg-amarillo-claro text-ambar-oscuro'}`}>{ficha.cuenta.verificado ? 'Verificado' : 'Sin verificar'}</span>}
+          </div>
+        )}
+
         {(ficha.etapa || (chatHref && ficha.compita)) && (
           <div className="flex flex-wrap items-center gap-2">
             {ficha.etapa && <span className="rounded-full bg-amarillo-claro px-3 py-1 text-xs font-bold text-ambar-oscuro">Paso: {ficha.etapa}{ficha.compita ? ` · con ${ficha.compita}` : ''}</span>}
@@ -83,25 +102,32 @@ export default function FichaPersona({ ficha, cerrarHref, pideMotivo, puedeConta
 
         {puedeNotas && ficha.bloqueos && <BloqueosPersona tipo={ficha.tipo} bloqueos={ficha.bloqueos} />}
 
-        <CuentaPersona ficha={ficha} puedeCuentas={puedeCuentas} puedeAtender={puedeNotas} puedeEliminar={puedeEliminar} />
-
         {puedeContacto && canales.length > 0 && (
           <section className="space-y-2">
             <div className="flex items-center gap-1"><TituloBloque>Contacto</TituloBloque><InfoBoton que="Qué es Contacto" texto={INFO_CONTACTO} /></div>
             {fallo && <Aviso tamano="compacto" tono="peligro">{fallo}</Aviso>}
+            {!pideMotivo ? (
+              <ul className="divide-y divide-borde rounded-xl border border-borde text-sm">
+                {!todos && !fallo && <li className="px-3 py-2 text-texto-sutil">Cargando…</li>}
+                {todos?.correo && <li className="flex items-center justify-between gap-3 px-3 py-1.5"><span className="text-texto-medio">Correo</span><a href={`mailto:${todos.correo}`} className="min-w-0 font-bold text-morado-profundo [overflow-wrap:anywhere]">{todos.correo}</a></li>}
+                {todos?.telefono && <li className="flex items-center justify-between gap-3 px-3 py-1.5"><span className="text-texto-medio">Teléfono</span><span className="flex items-center gap-2"><a href={`tel:${todos.telefono}`} className="whitespace-nowrap font-bold text-morado-profundo">{todos.telefono}</a><Boton tamano="chico" variante="secundario" navegacion href={`https://wa.me/${digitosWhatsapp(todos.telefono)}`} info="Abre WhatsApp para escribirle.">WhatsApp</Boton></span></li>}
+              </ul>
+            ) : (
             <ul className="divide-y divide-borde rounded-xl border border-borde">
               {canales.map((c) => (
                 <li key={c} className="flex min-h-12 items-center justify-between gap-3 px-3 py-1.5">
                   <span className="text-sm text-texto-medio">{TEXTO_CANAL[c]}</span>
                   {valores[c] && c !== 'whatsapp'
                     ? <b className="min-w-0 text-sm [overflow-wrap:anywhere]">{valores[c]}</b>
-                    : <Boton tamano="compacto" variante="secundario" info={infoCanal(c)} cargando={cargando === c} onClick={() => quiere(c)}>{textoCanal[c]}</Boton>}
+                    : <Boton tamano="chico" variante="secundario" info={infoCanal(c)} cargando={cargando === c} onClick={() => quiere(c)}>{textoCanal[c]}</Boton>}
                 </li>
               ))}
             </ul>
+            )}
           </section>
         )}
 
+        <CuentaPersona ficha={ficha} puedeCuentas={puedeCuentas} puedeAtender={puedeNotas} puedeEliminar={puedeEliminar} />
         {ficha.tipo === 'compita' && !pideMotivo && <VerificacionCompita compitaId={ficha.id} />}
 
         {ficha.detalle && (
@@ -109,7 +135,7 @@ export default function FichaPersona({ ficha, cerrarHref, pideMotivo, puedeConta
             <div className="flex items-center gap-1"><TituloBloque>{ficha.tipo === 'compita' ? 'Todo de este compita' : 'Todo de este cliente'}</TituloBloque><InfoBoton que="Para qué sirve" texto={ficha.tipo === 'compita' ? 'Lo que necesitas para revisar su calidad: cómo lo ve la familia, calificaciones y reseñas, solicitudes y visitas. Solo lectura, sin teléfono ni correo.' : 'Lo que necesitas para revisar a este cliente: su ficha, plan, solicitudes, visitas y reseñas. Solo lectura. La condición y las notas de salud del familiar las ve solo un administrador.'} /></div>
             {ficha.tipo === 'compita' && (
               <div className="flex items-center gap-1">
-                <Boton tamano="compacto" variante="secundario" navegacion href={`/panel/perfil-publico/${ficha.id}`} info="Abre su perfil público tal como lo ve la familia, con lo que llenó. Sirve para revisar su calidad aunque todavía no esté verificado.">Ver perfil público</Boton>
+                <Boton tamano="chico" variante="secundario" navegacion href={`/panel/perfil-publico/${ficha.id}`} info="Abre su perfil público tal como lo ve la familia, con lo que llenó. Sirve para revisar su calidad aunque todavía no esté verificado.">Ver perfil público</Boton>
               </div>
             )}
             {ficha.tipo === 'cliente' && !pideMotivo && (

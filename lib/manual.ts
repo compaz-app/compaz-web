@@ -22,7 +22,7 @@ export const SECCIONES: { id: SeccionManual; titulo: string; descripcion: string
 ]
 
 /** Las pantallas del panel. Cada una debe tener al menos una entrada del manual (lo comprueba una prueba). */
-export const PANTALLAS_PANEL = ['bandeja', 'seguimiento', 'personas', 'visitas', 'resenas', 'invitar', 'postulaciones', 'pagos', 'avisos', 'cobertura', 'umbrales', 'equipo', 'ajustes', 'actividad', 'limites', 'registro', 'estado', 'contratos', 'manual'] as const
+export const PANTALLAS_PANEL = ['bandeja', 'seguimiento', 'personas', 'confianza', 'visitas', 'resenas', 'invitar', 'postulaciones', 'pagos', 'avisos', 'cobertura', 'umbrales', 'equipo', 'ajustes', 'actividad', 'limites', 'registro', 'estado', 'contratos', 'manual'] as const
 export type PantallaPanel = (typeof PANTALLAS_PANEL)[number]
 
 export interface EntradaManual {
@@ -169,10 +169,35 @@ export const ENTRADAS: EntradaManual[] = [
       'Toca a la persona para abrir su ficha: paso o estado, cancelaciones, línea de tiempo y notas internas.',
       'Con el permiso de cuentas, la ficha trae «Todo de este compita» o «Todo de este cliente»: perfil, calificaciones, solicitudes y visitas, y «Ver perfil público» para verlo como lo ve la familia. Es solo lectura, sin teléfono ni correo; la salud del familiar solo la ve un administrador.',
       'Si el compita viene del CMC (el Centro de Mando de selección), la ficha muestra su ID COM-, si el CMC lo permite y lo que le falta para recibir solicitudes. Lo que dice el CMC no se cambia desde aquí: si no lo permite, no se puede verificar ni activar hasta que el CMC lo habilite.',
-      'Para ver un correo o teléfono, toca el botón en Contacto. Si no eres administrador te pide un motivo, y queda anotado en Actividad con tu nombre.',
+      'El administrador ve el correo y el teléfono al abrir la ficha, y queda anotado una vez cada 30 minutos. Un colaborador toca el botón en Contacto, da un motivo y queda anotado en Actividad con su nombre.',
       'Las notas internas las ve solo el equipo. Cada una guarda quién la escribió y cuándo, y no se puede editar ni borrar.',
     ],
     permiso: 'monitorear', pantalla: 'personas', busca: ['compitas', 'clientes', 'buscar', 'ficha'],
+  },
+  {
+    id: 'ver-como', seccion: 'dia_a_dia', titulo: '¿Cómo veo el sistema desde el lado de un cliente o de un compita?',
+    paraQue: 'Ver como… permite mirar lo que ve una persona, solo lectura y sin teléfonos ni correos. Cada vez que abres una, queda anotado.',
+    pasos: [
+      'En Más, toca Ver como… y escribe un nombre (mínimo 2 letras).',
+      'Un cliente abre su portal en vista previa. Un compita abre su perfil con sus solicitudes y visitas recientes.',
+      'Desde ahí no se puede hacer nada por la persona; para actuar, usa su ficha en Personas.',
+    ],
+    permiso: 'monitorear', pantalla: 'personas', busca: ['ver como', 'vista previa', 'portal', 'perfil'],
+  },
+  {
+    id: 'sistema-confianza', seccion: 'dia_a_dia', titulo: '¿Qué es el CMC (Sistema de Confianza) y cuándo uso la demostración?',
+    paraQue: 'El CMC, Centro de Mando Compitaz, reúne cómo se selecciona, verifica y habilita a cada Compita. Tiene dos modalidades: Operación real, para leer, y Demostración, con personas ficticias.',
+    pasos: [
+      'Entra a CMC en el menú (en el teléfono, desde Más).',
+      'En Operación real ves las postulaciones, las Compitas que el CMC habilitó y si ya están en el catálogo. Los perfiles de prueba, repetidos y demos no cuentan en las cifras.',
+      'Toca una Compita para abrir su ficha de siempre. Las entrevistas, verificaciones y el onboarding reales se siguen registrando en el Centro Compitas V2.',
+      'Si eres administrador y la conexión con el CMC está activa, Operación real muestra a todos los aspirantes del CMC por etapa, con búsqueda y filtros. Los colaboradores siguen viendo la vista de habilitadas.',
+      'Al abrir un aspirante ves su ficha del CMC: requisitos de habilitación, preentrevista, entrevistas, verificaciones, onboarding, disponibilidad, alertas e historial. Es solo lectura: para decidir, usa Abrir la V2.',
+      'Para enseñar el proceso, elige Demostración: abre un aspirante ficticio, regístrale la entrevista, las verificaciones y el onboarding, y habilítalo. Las reglas son las mismas del CMC: si falta algo, el botón Habilitar sale apagado y dice qué falta.',
+      'Al terminar, toca Reiniciar demostración para volver al escenario inicial.',
+    ],
+    despues: 'La demostración se guarda solo en tu navegador: no envía correos, mensajes de Telegram, solicitudes ni pagos, y no toca la base. Mientras está abierta, el panel esconde tu correo y los puntos rojos. Si Requiere atención marca un perfil de prueba visible en el catálogo, desactívalo desde su ficha al terminar la prueba.',
+    permiso: 'monitorear', pantalla: 'confianza', busca: ['confianza', 'sistema de confianza', 'centro de mando', 'cmc', 'habilitar', 'verificacion', 'entrevista', 'onboarding', 'demo', 'inversionistas', 'presentacion'],
   },
   {
     id: 'chats', seccion: 'dia_a_dia', titulo: '¿Cómo veo el chat entre un cliente y su compita?',
@@ -365,7 +390,7 @@ export const ENTRADAS: EntradaManual[] = [
       'Elige la acción. Bloquear a un cliente le impide entrar; bloquear a un compita lo saca del listado y le desvincula Telegram.',
       'La acción queda anotada con tu nombre.',
     ],
-    despues: 'Eliminar la cuenta (solo el administrador, escribiendo ELIMINAR) cierra el acceso para siempre y conserva todo el historial con el nombre y la marca "(cuenta eliminada)". Si la persona pidió que se borren sus datos, marca esa casilla y se anonimiza: se borran nombre, contacto, ficha, fotos y mensajes, y quedan solo pagos y visitas sin datos que la identifiquen. Una visita en curso o, en un compita, visitas abiertas, impiden eliminar.',
+    despues: 'Eliminar la cuenta (solo el administrador, con una confirmación). Para varias a la vez (máximo 25 del mismo tipo), el administrador marca las casillas en Personas y toca Eliminar: cada una se elimina con las mismas reglas y al final se dice cuáles no se pudieron y por qué cierra el acceso para siempre y conserva todo el historial con el nombre y la marca "(cuenta eliminada)". Si la persona pidió que se borren sus datos, marca esa casilla y se anonimiza: se borran nombre, contacto, ficha, fotos y mensajes, y quedan solo pagos y visitas sin datos que la identifiquen. Una visita en curso o, en un compita, visitas abiertas, impiden eliminar.',
     permiso: 'cuentas', pantalla: 'personas', busca: ['bloqueo', 'suspender', 'eliminar'],
   },
   {

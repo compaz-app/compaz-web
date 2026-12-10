@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { validarPerfil } from '@/lib/validar'
 import { getCompitasActivas } from '@/lib/compitas'
+import { limpiarCacheAjustes } from '@/lib/ajustes'
 import { POST as webhook } from '@/app/api/telegram-webhook/route'
 import { tarjetaDelEstado } from '@/lib/portal-estados'
 
@@ -31,13 +32,14 @@ describe('al registrarse y al editar', () => {
 })
 
 describe('quién aparece', () => {
-  test('el marketplace solo lista a quien tiene al menos 2 horas libres (los de demostración quedan exentos)', async () => {
+  test('el marketplace solo lista a quien tiene al menos 2 horas libres; los de demostración quedan exentos de las horas, pero solo se ven si el ajuste los muestra', async () => {
     mkCompita({ nombre: 'Con horas', horarios_disponibles: DOS_HORAS })
     mkCompita({ nombre: 'Con una hora', horarios_disponibles: UNA_HORA })
     mkCompita({ nombre: 'Sin horas', horarios_disponibles: [] })
     mkCompita({ nombre: 'Demo', horarios_disponibles: [], es_demo: true })
-    const nombres = (await getCompitasActivas()).map((c) => c.nombre).sort()
-    assert.deepEqual(nombres, ['Con horas', 'Demo'])
+    assert.deepEqual((await getCompitasActivas()).map((c) => c.nombre).sort(), ['Con horas'], 'con los demos ocultos (lo normal)')
+    db.seed('ajustes', { clave: 'mostrar_demos', valor: 1, actualizado_por: 'pruebas' }); limpiarCacheAjustes()
+    assert.deepEqual((await getCompitasActivas()).map((c) => c.nombre).sort(), ['Con horas', 'Demo'])
   })
   test('Telegram no se activa sin las horas: el mensaje dice qué falta', async () => {
     mkCompita({ nombre: 'Ana Gómez', email: 'ana@mail.test', telegram_chat_id: null, verificado: false, horarios_disponibles: [] })
