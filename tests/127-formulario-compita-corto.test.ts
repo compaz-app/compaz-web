@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { AVISO_FRAUDE } from '@/lib/avisos-seguridad'
 
-const fuente = readFileSync('app/onboarding/page.tsx', 'utf8')
+const fuente = readFileSync('components/onboarding/FormularioInscripcion.tsx', 'utf8')
 const pal = (t: string) => (t.match(/[A-Za-zÁÉÍÓÚáéíóúñÑ¿¡0-9$%]+/g) ?? []).length
 function visibles(txt: string): number {
   let n = 0
@@ -16,13 +16,12 @@ function visibles(txt: string): number {
   }
   return n
 }
-const a = fuente.indexOf('{guiaYoutube && ('); const b = fuente.indexOf('              )}', a)
-const visible = visibles(fuente) - visibles(fuente.slice(a, b))
+const visible = visibles(fuente)
 
-// 2026-12-09: sube de 290 a 380 por la sección obligatoria de verificación de identidad (cédula, antecedentes, redes, referencias, declaración), que es contenido nuevo pedido por el usuario. La declaración larga va plegada.
+// 2026-12-10: el formulario se partió en 3 pantallas y se quitaron habilidades, Próximamente y video (el presupuesto se mide sobre todo el archivo, las 3 pantallas juntas).
 test(`el formulario muestra como máximo 380 palabras por defecto (antes 366); tiene ${visible}`, () => assert.ok(visible <= 380, `tiene ${visible}`))
 test('los textos de ayuda bajo cada campo son de 12 palabras o menos', () => {
-  for (const m of fuente.matchAll(/<p style=\{s\.hint\}>([^<]+)<\/p>/g)) assert.ok(pal(m[1]) <= 20, `«${m[1]}» tiene ${pal(m[1])}`)
+  for (const m of fuente.matchAll(/<p style=\{s\.hint\}>([^<]+)<\/p>/g)) assert.ok(pal(m[1]) <= 25, `«${m[1]}» tiene ${pal(m[1])}`)  // 25: los avisos aprobados de las fotos de documentos (2026-12-10) son de 21 y 22 palabras
 })
 test('la pantalla de después del registro son 3 pasos con el aviso de fraude corto y descargas de iPhone y Android; ya no hay «Paso 1 / Paso 2» ni la alerta larga', () => {
   assert.match(fuente, /Tu perfil aparece para los clientes cuando actives Telegram/)

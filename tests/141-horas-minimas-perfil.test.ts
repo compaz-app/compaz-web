@@ -66,7 +66,7 @@ describe('cuando no queda ninguna hora', () => {
 
 describe('las pantallas lo dicen', () => {
   test('el registro y la edición avisan del mínimo antes de guardar', () => {
-    for (const f of ['app/compita/perfil/EditarPerfil.tsx', 'app/onboarding/page.tsx']) assert.match(readFileSync(f, 'utf8'), /al menos 2 horas por semana/, f)
+    for (const f of ['app/compita/perfil/EditarPerfil.tsx', 'components/onboarding/FormularioInscripcion.tsx']) assert.match(readFileSync(f, 'utf8'), /al menos 2 horas por semana/, f)
     assert.match(readFileSync('app/compita/perfil/EditarPerfil.tsx', 'utf8'), /mínimo de 2 horas \(6 bloques\)/)
   })
 })

@@ -40,8 +40,9 @@ describe('emojis solo en Telegram y estrellas', () => {
 })
 
 describe('perfil del compita', () => {
-  test('el registro y el perfil tienen la sección "Cuidador de mascotas" (Próximamente), sin campos que se envíen', () => {
-    for (const f of ['app/onboarding/page.tsx', 'app/compita/perfil/EditarPerfil.tsx']) assert.match(readFileSync(f, 'utf8'), /<SeccionCuidadorMascotas /, f)
+  test('el perfil tiene la sección "Cuidador de mascotas" (Próximamente), sin campos que se envíen; el registro ya no la lleva (2026-12-10)', () => {
+    assert.match(readFileSync('app/compita/perfil/EditarPerfil.tsx', 'utf8'), /<SeccionCuidadorMascotas /)
+    assert.doesNotMatch(readFileSync('components/onboarding/FormularioInscripcion.tsx', 'utf8'), /<SeccionCuidadorMascotas /)
     const c = readFileSync('components/ui/Proximamente.tsx', 'utf8')
     assert.match(c, /Cuidado de mascotas/); assert.doesNotMatch(c, /Más adelante te preguntaremos/); assert.doesNotMatch(c, /<input[^>]*disabled/)   // las casillas funcionan: guardan el interés
   })

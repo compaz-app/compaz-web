@@ -5,7 +5,7 @@
 export type ClaveEspera =
   | 'recordatorio_reciente' | 'recordatorio_limite' | 'pago_insistencia' | 'solicitudes_dia' | 'solicitud_mismo_compita'
   | 'codigo_fallos' | 'codigo_conexion' | 'acceso_conexion' | 'acceso_correo' | 'reconexion_llamada'
-  | 'chat_limite' | 'postulacion_conexion' | 'postulacion_correo' | 'ayuda_cliente' | 'eliminar_cuenta_enlace' | 'insistir_aviso' | 'enlace_llamada_equipo' | 'panel_consultas'
+  | 'chat_limite' | 'postulacion_conexion' | 'postulacion_correo' | 'ayuda_cliente' | 'eliminar_cuenta_enlace' | 'insistir_aviso' | 'enlace_llamada_equipo' | 'panel_consultas' | 'documentos_subidas'
 
 export interface Espera {
   clave: ClaveEspera
@@ -50,6 +50,7 @@ export const CATALOGO: Record<ClaveEspera, { quien: 'compita' | 'cliente' | 'equ
   insistir_aviso: { quien: 'equipo', limita: 'Insistir con un aviso desde la Bandeja: uno cada 30 minutos y un máximo de 3 por aviso', porQue: 'Mandar el mismo aviso muchas veces llena el Telegram o el correo de la persona y deja de leerse. Si ya insististe y sigue sin responder, conviene escribirle tú directamente o ofrecerle al cliente otro compita.' },
   enlace_llamada_equipo: { quien: 'equipo', limita: 'Reenviar el enlace de la llamada de una solicitud: uno cada 5 minutos', porQue: 'Cada envío manda dos correos y un Telegram a la familia y al compita; repetirlo seguido solo los satura y puede confundirlos.' },
   panel_consultas: { quien: 'equipo', limita: 'Consultas automáticas del panel (los puntos rojos): un máximo de 30 por minuto por persona y ruta', porQue: 'Es un freno de seguridad: si una pantalla abierta se descontrola y consulta sin parar, el servidor la frena para no gastar recursos ni tumbar el sitio. Una pantalla normal consulta unas 3 veces por minuto.' },
+  documentos_subidas: { quien: 'compita', limita: 'Subir documentos al registrarse: un máximo de 10 por hora por invitación', porQue: 'Así el registro no se usa para guardar archivos y los documentos de identidad no se acumulan sin control. Con 10 intentos sobra para tomar bien la cédula y el certificado.' },
   reconexion_llamada: { quien: 'cliente', limita: 'Reconectar la sala de la entrevista: una cada 2 minutos', porQue: 'Cada reconexión crea una sala nueva de videollamada; limitarlas evita salas duplicadas y gastos innecesarios.' },
 }
 
@@ -109,6 +110,7 @@ export function explicarEspera(clave: ClaveEspera, p: ParamsEspera = {}): Espera
     acceso_correo: [`Ya te enviamos un correo ${hace}.`, `Úsalo, o pide otro en ${faltaTxt}.`],
     enlace_llamada_equipo: [`Ya reenviaste el enlace de esta llamada ${hace}.`, `Podrás reenviarlo ${cuando}.`],
     panel_consultas: [`Esta pantalla hizo demasiadas consultas seguidas (${p.usados ?? 'muchas'}).`, 'Se reanuda sola en un minuto.'],
+    documentos_subidas: ['Subiste muchos archivos en la última hora.', `Espera ${faltaTxt} y vuelve a intentar.`],
     reconexion_llamada: [`Acabas de reconectar la sala ${hace}.`, `Entra con el mismo enlace o espera ${faltaTxt}.`],
     ayuda_cliente: [`Ya avisamos al equipo ${hace}.`, `Te escribimos por correo. Podrás avisar de nuevo ${cuando}.`],
     eliminar_cuenta_enlace: [`Ya te enviamos el enlace ${hace}.`, `Revisa tu correo o pide otro en ${faltaTxt}.`],

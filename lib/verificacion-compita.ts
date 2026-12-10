@@ -74,7 +74,7 @@ export function validarVerificacion(body: Record<string, unknown>, carpeta: stri
     if (r === null) return { ok: false, error: `El enlace de ${red === 'x' ? 'X' : red === 'instagram' ? 'Instagram' : 'Facebook'} no es válido. Copia el enlace de tu perfil.` }
     if (r) redes[red] = r
   }
-  if (!Object.keys(redes).length) return { ok: false, error: 'Agrega el enlace de al menos una red social (Instagram, Facebook o X).' }
+  // Las redes NO son obligatorias (decidido 2026-12-10): ayudan a la aprobación, pero no bloquean el registro. Si se escribe un enlace, debe ser de esas redes.
 
   const refs = body.referencias
   if (!Array.isArray(refs) || refs.length !== 2) return { ok: false, error: 'Necesitamos 2 referencias laborales recientes.' }

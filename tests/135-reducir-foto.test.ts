@@ -27,7 +27,7 @@ describe('reducir la foto en el teléfono', () => {
   })
 
   test('todos los formularios que suben fotos la reducen antes de enviarla', () => {
-    for (const f of ['app/compita/perfil/EditarPerfil.tsx', 'app/onboarding/page.tsx', 'components/panel/FormCompita.tsx', 'app/solicitar/SolicitarForm.tsx']) {
+    for (const f of ['app/compita/perfil/EditarPerfil.tsx', 'components/onboarding/FormularioInscripcion.tsx', 'components/panel/FormCompita.tsx', 'app/solicitar/SolicitarForm.tsx']) {
       const s = readFileSync(f, 'utf8')
       assert.match(s, /reducirFoto\(/, `${f} no reduce la foto`)
       assert.doesNotMatch(s, /append\('foto', (file|fotoFile|foto)\)/, `${f} sigue enviando la original`)

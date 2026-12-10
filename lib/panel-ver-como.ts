@@ -10,15 +10,17 @@ export function limpiarBusqueda(q: unknown): string {
 }
 
 export const MAX_RESULTADOS_VER_COMO = 20
+export const RECIENTES_POR_LADO = 8
 
 export async function buscarPersonas(q: string): Promise<ResultadoVerComo[]> {
-  if (!q) return []
+  // Sin texto: los más recientes de cada lado, para entrar sin saber ningún nombre.
   const db = createAdminSupabase()
   const patron = `%${q}%`
-  const [{ data: cl }, { data: co }] = await Promise.all([
-    db.from('usuarios').select('id, nombre, zona, plan, eliminada_en').is('eliminada_en', null).ilike('nombre', patron).order('nombre').limit(MAX_RESULTADOS_VER_COMO),
-    db.from('compitas').select('id, nombre, apellido, zona, estado, verificado, es_demo').or(`nombre.ilike.${patron},apellido.ilike.${patron}`).order('nombre').limit(MAX_RESULTADOS_VER_COMO),
-  ])
+  const consultaCl = db.from('usuarios').select('id, nombre, zona, plan, eliminada_en').is('eliminada_en', null)
+  const consultaCo = db.from('compitas').select('id, nombre, apellido, zona, estado, verificado, es_demo')
+  const [{ data: cl }, { data: co }] = await Promise.all(q
+    ? [consultaCl.ilike('nombre', patron).order('nombre').limit(MAX_RESULTADOS_VER_COMO), consultaCo.or(`nombre.ilike.${patron},apellido.ilike.${patron}`).order('nombre').limit(MAX_RESULTADOS_VER_COMO)]
+    : [consultaCl.order('created_at', { ascending: false }).limit(RECIENTES_POR_LADO), consultaCo.order('created_at', { ascending: false }).limit(RECIENTES_POR_LADO)])
   const clientes: ResultadoVerComo[] = ((cl ?? []) as { id: string; nombre: string | null; zona: string | null; plan: string | null }[]).map((c) => ({
     tipo: 'cliente', id: c.id, nombre: c.nombre || 'Sin nombre', zona: c.zona ?? null, demo: false, detalle: c.plan ? `Plan ${c.plan}` : 'Sin plan',
   }))
@@ -26,7 +28,7 @@ export async function buscarPersonas(q: string): Promise<ResultadoVerComo[]> {
     tipo: 'compita', id: c.id, nombre: [c.nombre, c.apellido].filter(Boolean).join(' ') || 'Sin nombre', zona: c.zona ?? null, demo: !!c.es_demo,
     detalle: `${c.estado === 'activo' ? 'Activo' : 'Inactivo'}, ${c.verificado ? 'verificado' : 'sin verificar'}`,
   }))
-  return [...clientes, ...compitas].slice(0, MAX_RESULTADOS_VER_COMO)
+  return [...clientes, ...compitas].slice(0, q ? MAX_RESULTADOS_VER_COMO : RECIENTES_POR_LADO * 2)
 }
 
 export interface VistaCompita {

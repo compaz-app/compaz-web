@@ -24,6 +24,7 @@ export async function catalogoEsperas(): Promise<FilaLimite[]> {
     chat_limite: '10 mensajes por hora y 50 por día por conexión',
     postulacion_conexion: '50 postulaciones por hora por conexión',
     postulacion_correo: 'Una por correo',
+    documentos_subidas: '10 archivos por hora por invitación',
     insistir_aviso: 'Uno cada 30 minutos y 3 por aviso',
     enlace_llamada_equipo: 'Uno cada 5 minutos por solicitud',
     panel_consultas: `Máximo ${TOPE_CONSULTAS_PANEL.max} por minuto por persona y ruta`,

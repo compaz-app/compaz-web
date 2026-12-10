@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { reducirFoto } from '@/lib/reducir-foto'
 import { ZONAS_MUNICIPIOS as ZONAS } from '@/lib/venezuela'
+import { colors } from '@/lib/design'
 import { OpcionesProximamenteCompita, SeccionCuidadorMascotas } from '@/components/ui/Proximamente'
 
 // ── Servicios ─────────────────────────────────────────────────────────────────
@@ -432,6 +433,16 @@ export default function EditarPerfil({ token, inicial, foco }: Props) {
             <li>Sube el video a YouTube como «No listado» <span style={{ color: '#6B5C90', fontWeight: 400 }}>(solo quien tenga el link puede verlo)</span> y pega el enlace aquí</li>
           </ul>
         </div>
+        <details style={{ background: colors.blanco, borderRadius: '12px', marginBottom: '14px', padding: '12px 16px' }}>
+          <summary style={{ cursor: 'pointer', fontSize: '13px', fontWeight: 700, color: colors.textoOscuro }}>¿Cómo subo el video a YouTube como «No listado»?</summary>
+          <ol style={{ fontSize: '13px', color: colors.textoMedio, paddingLeft: '18px', lineHeight: '1.9', margin: '8px 0 0' }}>
+            <li>Abre YouTube en tu teléfono y toca el <strong>+</strong> abajo al centro.</li>
+            <li>Selecciona <strong>«Subir un video»</strong> y elige el archivo que grabaste.</li>
+            <li>En <strong>«Visibilidad»</strong>, elige <strong>«No listado»</strong>: solo quien tenga el link puede verlo y no aparece en búsquedas.</li>
+            <li>Toca <strong>«Subir»</strong> y espera a que termine.</li>
+            <li>Copia el link del video y pégalo en el campo de abajo.</li>
+          </ol>
+        </details>
         <input value={youtubeUrl} onChange={e => setYoutubeUrl(e.target.value)}
           style={s.input} placeholder="https://youtube.com/watch?v=..." type="url" />
       </div>

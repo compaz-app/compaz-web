@@ -39,7 +39,9 @@ export default function VerificacionCompita({ compitaId }: { compitaId: string }
             {datos.antecedentes_url && <a className="font-bold text-morado-profundo underline" href={datos.antecedentes_url} target="_blank" rel="noopener noreferrer">Antecedentes penales</a>}
           </p>
           <p className="flex flex-wrap gap-3">
-            {Object.entries(datos.redes).map(([k, v]) => v ? <a key={k} className="font-bold text-morado-profundo underline" href={v} target="_blank" rel="noopener noreferrer">{k === 'x' ? 'X' : k === 'instagram' ? 'Instagram' : 'Facebook'}</a> : null)}
+            {Object.values(datos.redes).some(Boolean)
+              ? Object.entries(datos.redes).map(([k, v]) => v ? <a key={k} className="font-bold text-morado-profundo underline" href={v} target="_blank" rel="noopener noreferrer">{k === 'x' ? 'X' : k === 'instagram' ? 'Instagram' : 'Facebook'}</a> : null)
+              : <span className="text-texto-sutil">Sin redes</span>}
           </p>
           <ul className="space-y-1">
             {datos.referencias.map((r, i) => <li key={i}>Referencia {i + 1}: <b>{r.nombre}</b>, {r.cargo}, {r.telefono}</li>)}

@@ -428,13 +428,14 @@ describe('líneas de servicio futuras: se muestran como "Próximamente" y nada d
     assert.match(SERVICIOS_PROXIMOS.find((s) => s.id === 'voluntariado')!.descripcion, /no cobra ni paga nada/)       // Compaz es solo el puente
     assert.ok(SERVICIOS_PROXIMOS.find((s) => s.id === 'mascotas')!.paraCompitas!.length < 90)          // solo de qué trata, sin detalles
   })
-  test('están colocados donde irán: portal, pago, registro y perfil del compita y panel', () => {
+  test('están colocados donde irán: portal, pago, perfil del compita y panel', () => {
     const esta = (f: string, re: RegExp) => assert.match(leer(f, 'utf8'), re, f)
     assert.doesNotMatch(leer('app/page.tsx', 'utf8'), /SeccionProximamente/, 'la página principal no lleva Próximamente (decidido 2026-11-12)')
     esta('app/portal/page.tsx', /TarjetasProximamente grande=\{false\} ids=\{\['voluntariado', 'mascotas'\]\}/)
     esta('components/portal/SeccionPlan.tsx', /ids=\{\['donar_horas'\]\}/)
     esta('app/pago/page.tsx', /donar_horas/)
-    esta('app/onboarding/page.tsx', /<OpcionesProximamenteCompita /)
+    // 2026-12-10: el registro ya NO lleva los servicios Próximamente (decidido al aligerar la planilla); quedan en el perfil, después de registrarse.
+    assert.doesNotMatch(leer('components/onboarding/FormularioInscripcion.tsx', 'utf8'), /OpcionesProximamenteCompita|SeccionCuidadorMascotas/, 'el registro es corto: sin Próximamente')
     esta('app/compita/perfil/EditarPerfil.tsx', /<OpcionesProximamenteCompita /)
     esta('components/panel/mas/Hub.tsx', /TarjetasProximamente/)
   })
