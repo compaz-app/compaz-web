@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, Suspense } from 'react'
+import { DECLARACION_TEXTO, DECLARACION_PROVISIONAL } from '@/lib/declaracion-compita'
 import { useSearchParams } from 'next/navigation'
 import { ZONAS_MUNICIPIOS as ZONAS } from '@/lib/venezuela'
 import { colors } from '@/lib/design'
@@ -158,6 +159,16 @@ function OnboardingForm() {
     return `${String(h).padStart(2, '0')}:00`
   })
 
+  // Verificación de identidad. A propósito NO se guarda en el borrador del navegador: son datos sensibles.
+  const [ver, setVer] = useState({
+    cedula_tipo: 'V', cedula_numero: '', instagram: '', facebook: '', x: '', acepta: false,
+    refs: [{ nombre: '', telefono: '', cargo: '' }, { nombre: '', telefono: '', cargo: '' }],
+  })
+  const [verDeclaracion, setVerDeclaracion] = useState(false)
+  const cedulaRef = useRef<HTMLInputElement>(null)
+  const antecedentesRef = useRef<HTMLInputElement>(null)
+  const [archivosVer, setArchivosVer] = useState({ cedula: '', antecedentes: '' })
+
   const [horarios, setHorarios] = useState<HorarioItem[]>([])
   const [horarioDia, setHorarioDia] = useState('')
   const [horarioInicio, setHorarioInicio] = useState('08:00')
@@ -271,6 +282,14 @@ function OnboardingForm() {
     if (zonas.length === 0) faltantes.push('zona de cobertura')
     if (!form.descripcion) faltantes.push('descripción')
     if (form.servicios.length === 0) faltantes.push('al menos un servicio')
+    if (!corrigiendo) {
+      if (!/^\d{6,9}$/.test(ver.cedula_numero.replace(/[.\s]/g, ''))) faltantes.push('número de cédula (6 a 9 números)')
+      if (!cedulaRef.current?.files?.[0]) faltantes.push('foto de la cédula')
+      if (!antecedentesRef.current?.files?.[0]) faltantes.push('certificado de antecedentes penales')
+      if (!ver.instagram.trim() && !ver.facebook.trim() && !ver.x.trim()) faltantes.push('al menos una red social')
+      if (ver.refs.some((r) => !r.nombre.trim() || !r.telefono.trim() || !r.cargo.trim())) faltantes.push('las 2 referencias laborales completas')
+      if (!ver.acepta) faltantes.push('aceptar la declaración de veracidad')
+    }
     if (faltantes.length > 0) {
       setErrorForm(`Faltan campos: ${faltantes.join(', ')}`)
       return
@@ -293,10 +312,27 @@ function OnboardingForm() {
         if (uploadData.url) foto_url = uploadData.url
       }
 
+      // Documentos privados: se suben aparte y el registro solo recibe sus rutas.
+      const rutas = { cedula: '', antecedentes: '' }
+      if (!corrigiendo) {
+        for (const tipo of ['cedula', 'antecedentes'] as const) {
+          const f = (tipo === 'cedula' ? cedulaRef : antecedentesRef).current?.files?.[0]
+          if (!f) continue
+          const dfd = new FormData()
+          dfd.append('archivo', f.type.startsWith('image/') ? await reducirFoto(f) : f)
+          dfd.append('tipo', tipo)
+          dfd.append('token', token)
+          const r = await fetch('/api/onboarding/upload-documento', { method: 'POST', body: dfd })
+          const d = await r.json().catch(() => null) as { data?: { ruta?: string }; error?: string } | null
+          if (!r.ok || !d?.data?.ruta) { setErrorForm(d?.error ?? `No se pudo subir ${tipo === 'cedula' ? 'la cédula' : 'el certificado'}. Intenta de nuevo.`); return }
+          rutas[tipo] = d.data.ruta
+        }
+      }
+
       const res = await fetch(corrigiendo ? '/api/onboarding/corregir' : '/api/onboarding/registrar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre: form.nombre, email: form.email, telefono: form.telefono, descripcion: form.descripcion, servicios: form.servicios, habilidades: form.habilidades, intereses_futuros: form.intereses_futuros, youtube_url: form.youtube_url, zona, foto_url, token, horarios_disponibles: horarios, ...(corrigiendo ? { edit_token: editToken } : {}) }),
+        body: JSON.stringify({ nombre: form.nombre, email: form.email, telefono: form.telefono, descripcion: form.descripcion, servicios: form.servicios, habilidades: form.habilidades, intereses_futuros: form.intereses_futuros, youtube_url: form.youtube_url, zona, foto_url, token, horarios_disponibles: horarios, ...(corrigiendo ? { edit_token: editToken } : { cedula_tipo: ver.cedula_tipo, cedula_numero: ver.cedula_numero, cedula_foto_ruta: rutas.cedula, antecedentes_ruta: rutas.antecedentes, redes: { instagram: ver.instagram, facebook: ver.facebook, x: ver.x }, referencias: ver.refs, acepta_declaracion: ver.acepta }) }),
       })
 
       if (res.ok) {
@@ -377,7 +413,7 @@ function OnboardingForm() {
       <div style={{ maxWidth: '640px', margin: '0 auto', padding: '40px 20px 100px' }}>
         <h1 style={s.h1}>Bienvenido a Compaz</h1>
         <p style={{ color: '#6B5C90', marginBottom: tieneBorrador ? '12px' : '32px', lineHeight: '1.6' }}>
-          Completa tu perfil para recibir solicitudes.
+          Completa tu perfil para recibir solicitudes. Mientras más datos llenes, más posibilidades tienes de ser habilitado en la plataforma.
         </p>
         {tieneBorrador && (
           <div style={{ background: '#EDE8FF', border: '2px solid rgba(45,20,100,0.2)', borderRadius: '12px', padding: '10px 16px', marginBottom: '32px', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', color: '#2D1464', fontWeight: 600 }}>
@@ -720,6 +756,87 @@ function OnboardingForm() {
               type="url"
             />
           </div>
+
+          {!corrigiendo && (
+            <div style={{ background: colors.fondoLavanda, border: '2px solid rgba(45,20,100,0.12)', borderRadius: '16px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <div>
+                <p style={{ ...s.label, fontSize: '16px', marginBottom: '4px' }}>Verificación de identidad</p>
+                <p style={s.hint}>Solo el equipo de Compaz los ve. Nunca salen en tu perfil.</p>
+              </div>
+
+              <div>
+                <label style={s.label}>Número de cédula *</label>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <select value={ver.cedula_tipo} onChange={(e) => setVer({ ...ver, cedula_tipo: e.target.value })} style={{ ...s.input, width: '72px', flexShrink: 0 }} aria-label="Tipo de cédula">
+                    <option value="V">V</option>
+                    <option value="E">E</option>
+                  </select>
+                  <input value={ver.cedula_numero} inputMode="numeric" maxLength={11} placeholder="12345678" autoComplete="off"
+                    onChange={(e) => setVer({ ...ver, cedula_numero: e.target.value.replace(/[^\d.]/g, '') })} style={{ ...s.input, flex: 1, minWidth: 0 }} />
+                </div>
+              </div>
+
+              <div>
+                <label style={s.label}>Foto de tu cédula *</label>
+                <p style={s.hint}>Por el lado de tu foto, legible y completa.</p>
+                <button type="button" onClick={() => cedulaRef.current?.click()} style={{ ...s.input, textAlign: 'left', cursor: 'pointer', background: 'white' }}>
+                  {archivosVer.cedula || 'Subir foto'}
+                </button>
+                <input ref={cedulaRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => setArchivosVer((a) => ({ ...a, cedula: e.target.files?.[0]?.name ?? '' }))} />
+              </div>
+
+              <div>
+                <label style={s.label}>Certificado de antecedentes penales *</label>
+                <p style={s.hint}>Foto o PDF del certificado vigente.</p>
+                <button type="button" onClick={() => antecedentesRef.current?.click()} style={{ ...s.input, textAlign: 'left', cursor: 'pointer', background: 'white' }}>
+                  {archivosVer.antecedentes || 'Subir foto o PDF'}
+                </button>
+                <input ref={antecedentesRef} type="file" accept="image/*,application/pdf" style={{ display: 'none' }} onChange={(e) => setArchivosVer((a) => ({ ...a, antecedentes: e.target.files?.[0]?.name ?? '' }))} />
+              </div>
+
+              <div>
+                <label style={s.label}>Tus redes sociales *</label>
+                <p style={s.hint}>Pega el enlace de tu perfil. Con una basta.</p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <input value={ver.instagram} onChange={(e) => setVer({ ...ver, instagram: e.target.value })} style={s.input} placeholder="Instagram: instagram.com/tu_usuario" autoComplete="off" />
+                  <input value={ver.facebook} onChange={(e) => setVer({ ...ver, facebook: e.target.value })} style={s.input} placeholder="Facebook: facebook.com/tu.usuario" autoComplete="off" />
+                  <input value={ver.x} onChange={(e) => setVer({ ...ver, x: e.target.value })} style={s.input} placeholder="X: x.com/tu_usuario" autoComplete="off" />
+                </div>
+              </div>
+
+              <div>
+                <label style={s.label}>2 referencias laborales recientes *</label>
+                <p style={s.hint}>Personas con quienes trabajaste hace poco. Las llamaremos.</p>
+                {ver.refs.map((r, i) => (
+                  <div key={i} style={{ background: 'white', borderRadius: '12px', padding: '12px', marginBottom: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <p style={{ fontSize: '12px', fontWeight: 700, color: colors.textoMedio, margin: 0 }}>Referencia {i + 1}</p>
+                    <input value={r.nombre} placeholder="Nombre de la persona" autoComplete="off" style={s.input}
+                      onChange={(e) => setVer({ ...ver, refs: ver.refs.map((x, j) => j === i ? { ...x, nombre: e.target.value } : x) })} />
+                    <input value={r.telefono} placeholder="Teléfono, ej. 0412 123 4567" type="tel" autoComplete="off" style={s.input}
+                      onChange={(e) => setVer({ ...ver, refs: ver.refs.map((x, j) => j === i ? { ...x, telefono: e.target.value } : x) })} />
+                    <input value={r.cargo} placeholder="Su cargo" autoComplete="off" style={s.input}
+                      onChange={(e) => setVer({ ...ver, refs: ver.refs.map((x, j) => j === i ? { ...x, cargo: e.target.value } : x) })} />
+                  </div>
+                ))}
+              </div>
+
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', background: 'white', borderRadius: '12px', padding: '14px', cursor: 'pointer' }}>
+                <input type="checkbox" checked={ver.acepta} onChange={(e) => setVer({ ...ver, acepta: e.target.checked })} style={{ width: '20px', height: '20px', marginTop: '2px', flexShrink: 0, accentColor: colors.moradoMedio }} />
+                <span style={{ fontSize: '13px', color: colors.textoOscuro, lineHeight: 1.6 }}>
+                  Declaro que todos mis datos y documentos son verdaderos y acepto las consecuencias legales si no lo son.{' '}
+                  <button type="button" onClick={(e) => { e.preventDefault(); setVerDeclaracion((v) => !v) }} style={{ background: 'none', border: 'none', padding: 0, color: colors.naranjaOscuro, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', fontSize: '13px' }}>
+                    {verDeclaracion ? 'Ocultar' : 'Leer completa'}
+                  </button>
+                  {verDeclaracion && (
+                    <span style={{ display: 'block', marginTop: '8px', color: colors.textoMedio }}>
+                      {DECLARACION_TEXTO}
+                      {DECLARACION_PROVISIONAL && <span style={{ display: 'block', color: colors.textoSutil, fontSize: '12px', marginTop: '6px' }}>Texto provisional, pendiente de revisión legal.</span>}
+                    </span>
+                  )}
+                </span>
+              </label>
+            </div>
+          )}
 
           {!loading && (form.servicios.length === 0 || zonas.length === 0) && (
             <div style={{ background: '#FFF3CD', border: '1px solid #FFCC00', borderRadius: '10px', padding: '12px 16px', fontSize: '13px', color: '#7A5800', lineHeight: '1.6' }}>

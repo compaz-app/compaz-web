@@ -1,5 +1,5 @@
 /* eslint-disable */
-import { db, net, session, limpiar, req, tgText, ultimoTg, tgPara, emailsA, ahoraMas, mkCompita, mkCliente, mkSolicitud, mkVisita, avisosAdmin } from './harness'
+import { db, net, session, limpiar, req, tgText, ultimoTg, tgPara, emailsA, ahoraMas, mkCompita, mkCliente, mkSolicitud, mkVisita, avisosAdmin, verif } from './harness'
 import { beforeEach, test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { GET as perfilGet, PUT as perfilPut } from '@/app/api/compita/perfil/route'
@@ -70,7 +70,7 @@ describe('Capa de datos', () => {
 
 describe('Onboarding de compita (invitación del admin)', () => {
   const invitacion = () => db.seed('onboarding_tokens', { token: 'tok-inv', expires_at: ahoraMas(60 * 24) })
-  const cuerpo = (o: any = {}) => ({ token: 'tok-inv', nombre: 'Rosa <b>Díaz', email: 'rosa@mail.test', telefono: '0412 123 4567', zona: 'Zulia', descripcion: 'Cuidadora con 10 años', servicios: ['Compañía'], horarios_disponibles: [{ dia: 'lunes', inicio: '09:00', fin: '12:00' }], ...o })
+  const cuerpo = (o: any = {}) => ({ token: 'tok-inv', ...verif('tok-inv'), nombre: 'Rosa <b>Díaz', email: 'rosa@mail.test', telefono: '0412 123 4567', zona: 'Zulia', descripcion: 'Cuidadora con 10 años', servicios: ['Compañía'], horarios_disponibles: [{ dia: 'lunes', inicio: '09:00', fin: '12:00' }], ...o })
 
   test('registro OK: queda activa SIN verificar; el token es de un solo uso; el nombre con HTML se escapa en el correo', async () => {
     invitacion()

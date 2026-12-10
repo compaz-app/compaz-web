@@ -9,6 +9,7 @@ import { alertaAdmin } from '@/lib/alertas-admin'
 import { normalizarTelefono } from '@/lib/captacion'
 import { generarTokenPerfil } from '@/lib/compita-tokens'
 import { existePerfilCmcConEmail } from '@/lib/compitas'
+import { validarVerificacion, carpetaPendiente, existeCedula, guardarVerificacion } from '@/lib/verificacion-compita'
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null)
@@ -45,6 +46,13 @@ export async function POST(req: NextRequest) {
     return err('Ya tienes un perfil en Compaz. Revisa tu correo: ahí están los pasos para conectar Telegram.', 409)
   }
 
+  // Verificación de identidad (cédula, antecedentes, redes, referencias, declaración). El administrador puede registrar sin ella.
+  let verificacion: ReturnType<typeof validarVerificacion> | null = null
+  if (!esAdmin) {
+    verificacion = validarVerificacion(body as Record<string, unknown>, carpetaPendiente(token!))
+    if (!verificacion.ok) return err(verificacion.error)
+  }
+
   const admin = createAdminSupabase()
 
   if (!esAdmin) {
@@ -57,6 +65,9 @@ export async function POST(req: NextRequest) {
     if (!tkn || tkn.usado || new Date(tkn.expires_at) < new Date()) {
       return err('Token inválido o expirado')
     }
+
+    // Una cédula, una persona (se comprueba antes de gastar la invitación)
+    if (verificacion?.ok && await existeCedula(verificacion.datos.cedula)) return err('Esa cédula ya está registrada en Compaz. Si crees que es un error, escríbenos a hola@micompaz.com.', 409)
 
     // Marcar como usado atómicamente antes de insertar (evita TOCTOU race condition)
     const { data: claimed } = await admin
@@ -91,6 +102,17 @@ export async function POST(req: NextRequest) {
     if (!esAdmin && token) await admin.from('onboarding_tokens').update({ usado: false }).eq('token', token)
     await alertaAdmin('tarea', `🚨 <b>Error en registro de onboarding</b>\n\n<b>Nombre:</b> ${nombre ?? '—'}\n<b>Email:</b> ${email ?? '—'}\n<b>Error DB:</b> ${error.message ?? JSON.stringify(error)}`)
     return serverError(error ?? new Error('No se pudo crear el compita'))
+  }
+
+  if (verificacion?.ok) {
+    const g = await guardarVerificacion(String(creada.id), verificacion.datos)
+    if (!g.ok) {
+      // Sin verificación no se deja el registro a medias: se borra y se libera la invitación para que pueda reintentar.
+      await admin.from('compitas').delete().eq('id', creada.id)
+      if (token) await admin.from('onboarding_tokens').update({ usado: false }).eq('token', token)
+      await alertaAdmin('tarea', `🚨 <b>Error guardando la verificación del compita</b>\n\n<b>Nombre:</b> ${nombre ?? '—'}\n<b>Error DB:</b> ${g.error}`)
+      return serverError(new Error(g.error))
+    }
   }
 
   // Email de bienvenida con instrucciones de Telegram

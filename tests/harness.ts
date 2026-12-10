@@ -199,3 +199,17 @@ export async function despacharDiferidos(): Promise<void> {
   for (const a of db.rows('avisos')) if (a.estado === 'pendiente' && a.canal === 'correo') a.programado_para = new Date(Date.now() - 1000).toISOString()
   await procesarCorreosDiferidos()
 }
+
+/** Datos de verificación de identidad que ahora exige el registro del compita (cédula única por token, rutas propias del token). */
+export function verif(token: string) {
+  const { createHash } = require('crypto')
+  const hex = createHash('sha256').update(token).digest('hex')
+  const carpeta = `pendientes/${hex.slice(0, 32)}`
+  const n = 10000000 + (parseInt(hex.slice(0, 7), 16) % 80000000)
+  return {
+    cedula_tipo: 'V', cedula_numero: String(n), cedula_foto_ruta: `${carpeta}/cedula-1.webp`, antecedentes_ruta: `${carpeta}/antecedentes-1.pdf`,
+    redes: { instagram: 'instagram.com/rosa_diaz', facebook: '', x: '' },
+    referencias: [{ nombre: 'Luis Pérez', telefono: '0412 123 4567', cargo: 'Gerente' }, { nombre: 'Marta Ruiz', telefono: '0414 765 4321', cargo: 'Enfermera jefe' }],
+    acepta_declaracion: true,
+  }
+}

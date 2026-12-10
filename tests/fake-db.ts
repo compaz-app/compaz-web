@@ -22,6 +22,7 @@ const REL: Record<string, Record<string, string>> = {
 const REL_INVERSA: Record<string, Record<string, string>> = {}
 
 const DEFAULTS: Record<string, () => Row> = {
+  compita_verificacion: () => ({ redes: {}, referencias: [], creado_en: nowIso() }),
   compitas: () => ({ id: randomUUID(), codigo: null, es_demo: false, cmc_permite: null, cmc_estado: null, cmc_actualizado_en: null, cmc_bienvenida_enviada_en: null, estado: 'activo', verificado: false, visitas_realizadas: 0, total_ratings: 0, rating_promedio: null, telegram_chat_id: null, email: null, foto_url: null, youtube_url: null, servicios: [], horarios_disponibles: [], created_at: nowIso() }),
   usuarios: () => ({ plan: null, plan_contratado: null, plan_inicio: null, compita_id: null, familiar_nombre: null, familiar_edad: null, familiar_condicion: null, familiar_notas: null, zona: null, created_at: nowIso() }),
   contratos_aceptados: () => ({ persona_tipo: 'cliente', persona_id: null, version: '', texto_hash: '', texto: {}, anexos: {}, aceptado_en: nowIso(), ip: null, navegador: null, sesion: null }),
@@ -118,6 +119,7 @@ export class FakeDB {
     if (t !== 'telegram_estados' && row.id && others.some((r) => r.id === row.id)) return dupError(`${t}_pkey`)
     if (t === 'compitas' && row.telegram_chat_id && others.some((r) => r.telegram_chat_id === row.telegram_chat_id)) return dupError('compitas_telegram_chat_id_key')
     if (t === 'compitas' && row.codigo && others.some((r) => r.codigo === row.codigo)) return dupError('compitas_codigo_key')
+    if (t === 'compita_verificacion' && row.cedula && others.some((r) => r.cedula === row.cedula)) return dupError('compita_verificacion_cedula_uq')
     if (t === 'usuarios' && row.email && others.some((r) => r.email === row.email)) return dupError('usuarios_email_key')
     // Índices de la migración 20261009
     if (t === 'visitas' && ['confirmando_inicio', 'en_curso'].includes(row.estado) && others.some((r) => r.compita_id === row.compita_id && ['confirmando_inicio', 'en_curso'].includes(r.estado))) return dupError('visitas_una_en_curso_por_compita')

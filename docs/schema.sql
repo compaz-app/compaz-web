@@ -303,3 +303,7 @@ alter table telegram_estados enable row level security;
 --   eventos       · historial inmutable común a todos los módulos (solo inserción)
 -- Acceso: ninguno para anon/authenticated; el servidor escribe solo mediante funciones security definer.
 -- ══════════════════════════════════════════════════════════════════════════════
+
+-- Verificación de identidad del compita (migración 20261209_verificacion_compita.sql). Tabla aparte, solo el servidor la lee (RLS sin políticas).
+-- create table compita_verificacion (compita_id uuid pk -> compitas, cedula text unique, cedula_foto_ruta, antecedentes_ruta, redes jsonb, referencias jsonb, declaracion_version, declaracion_aceptada_en)
+-- Bucket privado documentos-compitas: foto de la cédula y certificado de antecedentes.

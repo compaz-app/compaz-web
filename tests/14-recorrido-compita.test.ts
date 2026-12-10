@@ -1,6 +1,6 @@
 /* eslint-disable */
 // Recorrido de la compita de punta a punta, buscando callejones sin salida.
-import { db, net, session, limpiar, req, tgText, ultimoTg, tgPara, emailsA, cron, hoyVEstr, mkCliente, mkVisita, confirmarLlegada } from './harness'
+import { db, net, session, limpiar, req, tgText, ultimoTg, tgPara, emailsA, cron, hoyVEstr, mkCliente, mkVisita, confirmarLlegada, verif } from './harness'
 import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { POST as generarInvite } from '@/app/api/admin/generar-invite/route'
@@ -17,7 +17,7 @@ async function registrarCompita(email: string | null = 'rosa@mail.test') {
   admin()
   const token = (await (await (generarInvite as any)()).json()).data.token
   session.user = null
-  await registrar(req('/api/onboarding/registrar', { json: { token, nombre: 'Rosa Díaz', email, telefono: '0412 123 4567', zona: 'Zulia', descripcion: 'Cuidadora', servicios: ['Compañía'], horarios_disponibles: [{ dia: 'lunes', inicio: '09:00', fin: '12:00' }] } }))
+  await registrar(req('/api/onboarding/registrar', { json: { token, ...verif(token), nombre: 'Rosa Díaz', email, telefono: '0412 123 4567', zona: 'Zulia', descripcion: 'Cuidadora', servicios: ['Compañía'], horarios_disponibles: [{ dia: 'lunes', inicio: '09:00', fin: '12:00' }] } }))
   return db.rows('compitas').at(-1)!
 }
 

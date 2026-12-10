@@ -19,7 +19,8 @@ function visibles(txt: string): number {
 const a = fuente.indexOf('{guiaYoutube && ('); const b = fuente.indexOf('              )}', a)
 const visible = visibles(fuente) - visibles(fuente.slice(a, b))
 
-test(`el formulario muestra como máximo 290 palabras por defecto (antes 366); tiene ${visible}`, () => assert.ok(visible <= 290, `tiene ${visible}`))
+// 2026-12-09: sube de 290 a 380 por la sección obligatoria de verificación de identidad (cédula, antecedentes, redes, referencias, declaración), que es contenido nuevo pedido por el usuario. La declaración larga va plegada.
+test(`el formulario muestra como máximo 380 palabras por defecto (antes 366); tiene ${visible}`, () => assert.ok(visible <= 380, `tiene ${visible}`))
 test('los textos de ayuda bajo cada campo son de 12 palabras o menos', () => {
   for (const m of fuente.matchAll(/<p style=\{s\.hint\}>([^<]+)<\/p>/g)) assert.ok(pal(m[1]) <= 20, `«${m[1]}» tiene ${pal(m[1])}`)
 })

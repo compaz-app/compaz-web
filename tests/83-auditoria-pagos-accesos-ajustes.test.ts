@@ -1,6 +1,6 @@
 /* eslint-disable */
 // Auditoría: D-01 (pagos), S-04 (accesos fallan cerrado), S-05 (línea de tiempo sin accesos) y S-06 (ajustes reservados y lote todo o nada).
-import { db, net, limpiar, session, req, mkCliente, mkCompita } from './harness'
+import { db, net, limpiar, session, req, mkCliente, mkCompita, verif } from './harness'
 import { beforeEach, test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { registrarPago, anularPago } from '@/lib/pagos'
@@ -380,14 +380,14 @@ describe('onboarding: corregir los datos (el correo mal escrito) antes de conect
   async function registrada() {
     session.user = { id: 'adm', email: 'admin@compaz.test' } as any
     const inv = await (await (generarInvitacion as any)()).json(); session.user = null as any
-    const r = await registrarCompita(req('/api/onboarding/registrar', { json: { token: inv.data.token, ...datos() } }))
+    const r = await registrarCompita(req('/api/onboarding/registrar', { json: { token: inv.data.token, ...verif(inv.data.token), ...datos() } }))
     assert.equal(r.status, 200); const j = await r.json(); assert.ok(j.data.edit_token); return { editToken: j.data.edit_token as string, id: db.rows('compitas')[0].id as string }
   }
   test('el registro devuelve un enlace de corrección y un correo mal escrito se rechaza desde el principio', async () => {
     const { editToken } = await registrada(); assert.ok(editToken.length > 20)
     session.user = { id: 'adm', email: 'admin@compaz.test' } as any
     const inv = await (await (generarInvitacion as any)()).json(); session.user = null as any
-    const mal = await registrarCompita(req('/api/onboarding/registrar', { json: { token: inv.data.token, ...datos({ email: 'lucia@gmail.coin' }) } }))
+    const mal = await registrarCompita(req('/api/onboarding/registrar', { json: { token: inv.data.token, ...verif(inv.data.token), ...datos({ email: 'lucia@gmail.coin' }) } }))
     assert.equal(mal.status, 400); assert.match((await mal.json()).error, /¿Quisiste decir lucia@gmail\.com\?/)
   })
   test('corregir el correo guarda el nuevo, manda la bienvenida al correo nuevo y entrega otro enlace', async () => {

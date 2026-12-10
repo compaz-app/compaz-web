@@ -10,6 +10,7 @@ import InfoBoton from '@/components/ui/InfoBoton'
 import MotivoDialog from '@/components/panel/MotivoDialog'
 import CuentaPersona from '@/components/panel/CuentaPersona'
 import EstadoCmc from '@/components/panel/EstadoCmc'
+import VerificacionCompita from '@/components/panel/VerificacionCompita'
 import { INFO_CONTACTO, MAX_NOTA, cuandoLinea, digitosWhatsapp, type CanalContacto, type FichaPersona as Ficha, type NotaPersona } from '@/lib/panel-personas-tipos'
 
 const TEXTO_CANAL: Record<CanalContacto, string> = { correo: 'Correo', telefono: 'Teléfono', whatsapp: 'WhatsApp' }
@@ -100,6 +101,8 @@ export default function FichaPersona({ ficha, cerrarHref, pideMotivo, puedeConta
             </ul>
           </section>
         )}
+
+        {ficha.tipo === 'compita' && !pideMotivo && <VerificacionCompita compitaId={ficha.id} />}
 
         {ficha.detalle && (
           <section className="space-y-2">
