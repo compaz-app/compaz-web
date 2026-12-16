@@ -1,5 +1,5 @@
 -- Seguridad: funciones SECURITY DEFINER que cualquiera con la llave pública de Supabase podía ejecutar por /rest/v1/rpc/ (aviso del analizador de Supabase, 2026-12-16).
--- NO aplicada todavía: revisar antes. Seguro de repetir. Solo quita permisos y fija el search_path; no cambia datos ni lógica.
+-- Aplicada a compaz-prod el 2026-12-16. Seguro de repetir. Solo quita permisos y fija el search_path; no cambia datos ni lógica.
 --
 -- 1) Funciones que solo usan los disparadores (triggers). Un disparador no necesita que quien dispara tenga permiso de ejecución, así que se cierran para todos.
 --    handle_new_user: crea la fila de `usuarios` cuando Supabase Auth crea un usuario (disparador on_auth_user_created).
