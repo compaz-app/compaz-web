@@ -102,17 +102,17 @@ export async function sendInvitacionPlanillaCmc(email: string, nombre: string, e
   })
 }
 
-/** Se le pide al compita volver a subir UN documento (2026-12-19). Texto amable armado en lib/revision-verificacion.ts. Sin emojis: es un correo. */
-export async function sendPedirDocumento(email: string, t: { saludo: string; detalle: string; cierre: string }, enlace: string): Promise<void> {
+/** Se le pide al compita volver a subir UN documento (2026-12-19). El texto lo armó y pudo editar el equipo; el enlace lleva a «Mi perfil». Sin emojis: es un correo. */
+export async function sendPedirDocumento(email: string, t: { mensaje: string; pie: string }, enlace: string): Promise<void> {
+  const parrafos = t.mensaje.split(/\n{2,}/).map((p) => `<p style="font-size: 16px; color: #1A0A3C;">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('')
   await sendEmail({
     to: email,
     subject: 'Un detalle con tu documento en Compaz',
     html: `
       <div style="font-family: Inter, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px;">
-        <p style="font-size: 16px; color: #1A0A3C;">${escapeHtml(t.saludo)}</p>
-        <p style="font-size: 16px; color: #1A0A3C;">${escapeHtml(t.detalle)}</p>
-        <p style="text-align: center; padding: 12px 0;"><a href="${enlace}" style="background: #FF6B2B; color: #FFFFFF; padding: 14px 28px; border-radius: 12px; text-decoration: none; font-weight: 700;">Subir de nuevo</a></p>
-        <p style="font-size: 14px; color: #6B5C90;">${escapeHtml(t.cierre)} El enlace es personal y vale 7 días.</p>
+        ${parrafos}
+        <p style="text-align: center; padding: 12px 0;"><a href="${enlace}" style="background: #FF6B2B; color: #FFFFFF; padding: 14px 28px; border-radius: 12px; text-decoration: none; font-weight: 700;">Abrir mi perfil</a></p>
+        <p style="font-size: 14px; color: #6B5C90;">${escapeHtml(t.pie)}</p>
         <p style="font-size: 13px; color: #6B5C90;">${AVISO_FRAUDE}</p>
       </div>
     `,

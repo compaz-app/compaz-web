@@ -5,7 +5,7 @@ import Boton from '@/components/ui/base/Boton'
 import Aviso from '@/components/ui/base/Aviso'
 import { TituloBloque } from '@/components/panel/ui'
 import {
-  MOTIVOS, MOTIVOS_IDS, NOTA_MAX, NOMBRE_PARTE, PARTES, resumenRevision,
+  MENSAJE_MAX, MOTIVOS, MOTIVOS_IDS, NOTA_MAX, NOMBRE_PARTE, PARTES, resumenRevision,
   type ParteVerificacion, type Revision, type MotivoRevision,
 } from '@/lib/revision-parte'
 
@@ -33,6 +33,7 @@ export default function VerificacionCompita({ compitaId }: { compitaId: string }
   const [motivo, setMotivo] = useState<MotivoRevision>('borroso')
   const [nota, setNota] = useState('')
   const [enlace, setEnlace] = useState<{ doc: ParteVerificacion; url: string } | null>(null)
+  const [pedido, setPedido] = useState<{ doc: 'cedula' | 'antecedentes'; nombre: string; mensaje: string; pie: string; correo: boolean; telegram: boolean } | null>(null)
 
   const cargar = useCallback(async () => {
     setCargando(true); setVacio(null)
@@ -61,12 +62,24 @@ export default function VerificacionCompita({ compitaId }: { compitaId: string }
     await cargar()
   }
 
-  async function pedir(doc: 'cedula' | 'antecedentes') {
-    const r = await llamar('/api/admin/pedir-documento', { documento: doc }, `${doc}:pedir`) as { enlace?: string; correo?: boolean; telegram?: boolean } | null
+  // Paso 1: ver el mensaje que se enviaría (no envía nada). Paso 2: «Enviar este mensaje», con el texto tal como el equipo lo dejó.
+  async function abrirPedido(doc: 'cedula' | 'antecedentes') {
+    setOcupado(`${doc}:pedir`); setFallo(null); setAviso(null); setEnlace(null)
+    try {
+      const r = await fetch(`/api/admin/pedir-documento?compita_id=${encodeURIComponent(compitaId)}&documento=${doc}`)
+      const j = await r.json().catch(() => null) as { data?: { nombre: string; mensaje: string; pie: string; correo: boolean; telegram: boolean }; error?: string } | null
+      if (!r.ok || !j?.data) { setFallo(j?.error ?? 'No se pudo preparar el mensaje.'); return }
+      setPedido({ doc, ...j.data })
+    } catch { setFallo('No se pudo preparar el mensaje. Revisa la conexión.') } finally { setOcupado(null) }
+  }
+
+  async function enviarPedido() {
+    if (!pedido) return
+    const r = await llamar('/api/admin/pedir-documento', { documento: pedido.doc, mensaje: pedido.mensaje }, `${pedido.doc}:enviar`) as { enlace?: string; correo?: boolean; telegram?: boolean } | null
     if (!r?.enlace) return
-    setEnlace({ doc, url: r.enlace })
+    setEnlace({ doc: pedido.doc, url: r.enlace }); setPedido(null)
     const donde = [r.correo ? 'correo' : null, r.telegram ? 'Telegram' : null].filter(Boolean).join(' y ')
-    setAviso(donde ? `Le avisamos por ${donde}. También puedes copiar el enlace y mandárselo tú.` : 'No pudimos avisarle (sin correo ni Telegram). Copia el enlace y mándaselo tú.')
+    setAviso(donde ? `Mensaje enviado por ${donde}. Cuando suba el documento te llega una tarea en la Bandeja. También puedes copiar el enlace y mandárselo tú.` : 'No se pudo enviar (no tiene correo ni Telegram). Copia el enlace y mándaselo tú.')
   }
 
   if (cargando && !datos) return <section className="space-y-2"><TituloBloque>Verificación de identidad</TituloBloque><p className="text-sm text-texto-sutil">Cargando...</p></section>
@@ -124,8 +137,26 @@ export default function VerificacionCompita({ compitaId }: { compitaId: string }
                 <div className="flex flex-wrap gap-2">
                   {p?.estado !== 'aprobado' && <Boton tamano="chico" variante="secundario" cargando={ocupado === `${parte}:aprobado`} onClick={() => marcar(parte, 'aprobado')} info={esDoc ? 'Marca este documento como revisado y bueno. Para verificar al compita hacen falta la cédula y los antecedentes aprobados.' : 'Marca esto como revisado. No frena la verificación.'}>{esDoc ? 'Aprobar' : 'Marcar revisadas'}</Boton>}
                   {esDoc && p?.estado !== 'problema' && <Boton tamano="chico" variante="secundario" onClick={() => { setConProblema(parte); setMotivo('borroso'); setNota('') }} info="Úsalo si no se lee, está cortado, vencido o no coincide. Eliges el motivo y puedes pedirle al compita que lo suba de nuevo, sin rehacer toda la planilla.">Hay un problema</Boton>}
-                  {esDoc && p?.estado === 'problema' && <Boton tamano="chico" variante="primario" cargando={ocupado === `${parte}:pedir`} onClick={() => pedir(parte)} info="Le llega al compita un mensaje amable con un enlace de un solo uso para subir solo este documento. Lo ya aprobado queda aprobado.">Pedir otro documento</Boton>}
+                  {esDoc && p?.estado === 'problema' && <Boton tamano="chico" variante="primario" cargando={ocupado === `${parte}:pedir`} onClick={() => abrirPedido(parte)} info="Te muestra el mensaje que se le enviaría al compita, para que lo leas y lo edites. No se envía hasta que confirmes. Lo ya aprobado queda aprobado.">Pedir otro documento</Boton>}
                   {p && <Boton tamano="chico" variante="fantasma" cargando={ocupado === `${parte}:pendiente`} onClick={() => marcar(parte, 'pendiente')} info="Quita la marca y vuelve a dejar esta parte como pendiente.">Dejar pendiente</Boton>}
+                </div>
+              )}
+              {pedido?.doc === parte && (
+                <div className="space-y-2 rounded-lg border-2 border-morado-medio bg-blanco p-3">
+                  <p className="text-sm font-bold text-morado-profundo">Revisa el mensaje antes de enviarlo a {pedido.nombre}</p>
+                  <p className="text-xs text-texto-medio">
+                    {pedido.telegram || pedido.correo
+                      ? `Saldrá por ${[pedido.telegram ? 'Telegram' : null, pedido.correo ? 'correo' : null].filter(Boolean).join(' y ')}.`
+                      : 'No tiene Telegram ni correo: al confirmar solo se genera el enlace para que se lo mandes tú.'}
+                  </p>
+                  <label className="block text-xs font-bold text-texto-medio">Mensaje (puedes editarlo)
+                    <textarea value={pedido.mensaje} maxLength={MENSAJE_MAX} rows={6} onChange={(e) => setPedido({ ...pedido, mensaje: e.target.value })} className="mt-1 block w-full rounded-lg border border-borde bg-blanco px-2 py-1.5 text-sm font-normal" />
+                  </label>
+                  <p className="rounded-lg bg-fondo-claro px-2 py-1.5 text-xs text-texto-medio">Después del mensaje se agrega solo, sin poder editarlo, el enlace a su «Mi perfil» y esta línea: {pedido.pie}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Boton tamano="chico" variante="primario" cargando={ocupado === `${parte}:enviar`} onClick={enviarPedido} info="Envía el mensaje tal como está en el recuadro. Desde ese momento el compita puede subir el documento nuevo desde su perfil.">Enviar este mensaje</Boton>
+                    <Boton tamano="chico" variante="secundario" onClick={() => setPedido(null)} info="Cierra esto sin enviar nada.">Cancelar</Boton>
+                  </div>
                 </div>
               )}
               {enlace?.doc === parte && (

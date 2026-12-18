@@ -2,14 +2,16 @@
 // Revisión de la verificación por partes (decidido 2026-12-19): la cédula puede estar aprobada y los antecedentes con problema (borrosos).
 // Verificar exige cédula y antecedentes aprobados; «Pedir otro documento» manda un enlace de un solo uso por correo y Telegram.
 import { db, session, limpiar, req, mkCompita, emailsA, tgPara, conVerificacion } from './harness'
+import { avisosAdmin } from './harness'
 import { beforeEach, test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { POST as revisar } from '@/app/api/admin/revisar-verificacion/route'
-import { POST as pedir } from '@/app/api/admin/pedir-documento/route'
 import { GET as leerVerificacionRuta } from '@/app/api/admin/verificacion-compita/route'
 import { POST as toggleVerificado } from '@/app/api/admin/toggle-verificado/route'
-import { GET as estadoEnlace } from '@/app/api/verificacion/reenviar/route'
-import { leerEnlaceReenvio, reemplazarDocumento, documentosFaltantes, resumenRevision, textoPedirDocumento } from '@/lib/revision-verificacion'
+import { GET as previaRuta, POST as pedirRuta } from '@/app/api/admin/pedir-documento/route'
+import { POST as subirDocumento } from '@/app/api/compita/perfil/documento/route'
+import { generarTokenPerfil } from '@/lib/compita-tokens'
+import { documentosFaltantes, resumenRevision, textoPedirDocumento, documentosPorCorregir, PIE_PEDIR_DOCUMENTO } from '@/lib/revision-verificacion'
 
 beforeEach(() => limpiar())
 const adm = () => { session.user = { id: 'adm', email: 'admin@compaz.test' } }
@@ -65,55 +67,111 @@ describe('revisión de la verificación por partes', () => {
   })
 })
 
-describe('pedir otro documento', () => {
-  const ped = (id: string, documento: string) => pedir(req('/api/admin/pedir-documento', { json: { compita_id: id, documento } }))
+describe('pedir otro documento: confirmar, editar y enviar', () => {
+  const previa = (id: string, doc: string) => previaRuta(req(`/api/admin/pedir-documento?compita_id=${id}&documento=${doc}`))
+  const enviar = (id: string, doc: string, mensaje?: string) => pedirRuta(req('/api/admin/pedir-documento', { json: { compita_id: id, documento: doc, ...(mensaje !== undefined ? { mensaje } : {}) } }))
+  const conProblema = async () => { const c = nuevo(); adm(); await rev(c.id, 'cedula', 'aprobado'); await rev(c.id, 'antecedentes', 'problema', { motivo: 'borroso', nota: 'No se ve tu nombre.' }); return c }
 
-  test('exige que antes esté marcado con problema', async () => {
+  test('exige que antes esté marcado con problema (vista previa y envío)', async () => {
     const c = nuevo(); adm()
-    const r = await ped(c.id, 'antecedentes'); assert.equal(r.status, 409); assert.match((await r.json()).error, /con problema/)
+    assert.equal((await previa(c.id, 'antecedentes')).status, 409)
+    const r = await enviar(c.id, 'antecedentes'); assert.equal(r.status, 409); assert.match((await r.json()).error, /con problema/)
   })
 
-  test('avisa por correo y Telegram con el texto amable y un enlace de un solo uso', async () => {
-    const c = nuevo(); adm()
-    await rev(c.id, 'cedula', 'aprobado'); await rev(c.id, 'antecedentes', 'problema', { motivo: 'borroso', nota: 'No se ve tu nombre.' })
-    const r = await ped(c.id, 'antecedentes'); assert.equal(r.status, 200)
+  test('la vista previa muestra el mensaje y por dónde saldría, y NO envía nada', async () => {
+    const c = await conProblema()
+    const j = (await (await previa(c.id, 'antecedentes')).json()).data
+    assert.match(j.mensaje, /Hola, Carlos Lira/); assert.match(j.mensaje, /Tu cédula quedó lista/); assert.match(j.mensaje, /salió borrosa/); assert.match(j.mensaje, /No se ve tu nombre/)
+    assert.match(j.mensaje, /:$/, 'termina en dos puntos porque lo sigue el enlace'); assert.equal(j.pie, PIE_PEDIR_DOCUMENTO)
+    assert.equal(j.correo, true); assert.equal(j.telegram, true)
+    assert.equal(emailsA('carlos@mail.test').length, 0); assert.equal(tgPara(c.telegram_chat_id).length, 0)
+  })
+
+  test('envía el mensaje EDITADO por correo y Telegram, con el enlace a Mi perfil y el pie fijo', async () => {
+    const c = await conProblema()
+    const editado = 'Hola Carlos, tus antecedentes salieron borrosos. ¿Los subes otra vez, por favor? Gracias:'
+    const r = await enviar(c.id, 'antecedentes', editado); assert.equal(r.status, 200)
     const j = (await r.json()).data
-    assert.match(j.enlace, /\/documento\?token=[0-9a-f]{40}$/); assert.equal(j.correo, true); assert.equal(j.telegram, true)
-    const mail = emailsA('carlos@mail.test')[0]
-    assert.match(String(mail.html), /Tu cédula quedó lista/); assert.match(String(mail.html), /salió borrosa/); assert.match(String(mail.html), /No se ve tu nombre/)
-    const tg = tgPara(c.telegram_chat_id)[0]; assert.match(tg.text, /documento\?token=/); assert.match(tg.text, /Hola, Carlos Lira/)
-    assert.doesNotMatch(String(mail.html), /Invalid|undefined/)
+    assert.match(j.enlace, /\/compita\/perfil\?token=[0-9a-f-]{36}$/); assert.equal(j.correo, true); assert.equal(j.telegram, true)
+    const mail = String(emailsA('carlos@mail.test')[0].html)
+    assert.match(mail, /¿Los subes otra vez, por favor\?/); assert.match(mail, /Abrir mi perfil/); assert.match(mail, /escribe \/perfil/); assert.doesNotMatch(mail, /Tu cédula quedó lista/, 'va el texto editado, no el propuesto')
+    const tg = tgPara(c.telegram_chat_id)[0].text
+    assert.ok(tg.startsWith(editado)); assert.ok(tg.includes(j.enlace)); assert.ok(tg.endsWith(PIE_PEDIR_DOCUMENTO))
   })
 
-  test('un enlace nuevo anula el anterior', async () => {
-    const c = nuevo(); adm(); await rev(c.id, 'cedula', 'problema', { motivo: 'cortado' })
-    const t1 = (await (await ped(c.id, 'cedula')).json()).data.enlace.split('token=')[1]
-    const t2 = (await (await ped(c.id, 'cedula')).json()).data.enlace.split('token=')[1]
-    assert.equal(await leerEnlaceReenvio(t1), null); assert.ok(await leerEnlaceReenvio(t2))
+  test('sin mensaje enviado usa el propuesto; uno muy corto o muy largo se rechaza', async () => {
+    const c = await conProblema()
+    assert.equal((await enviar(c.id, 'antecedentes', 'corto')).status, 400)
+    assert.equal((await enviar(c.id, 'antecedentes', 'x'.repeat(801))).status, 400)
+    assert.equal(emailsA('carlos@mail.test').length, 0)
+    assert.equal((await enviar(c.id, 'antecedentes')).status, 200)
+    assert.match(String(emailsA('carlos@mail.test')[0].html), /Tu cédula quedó lista/)
   })
 
-  test('subir el documento nuevo reemplaza la ruta, deja esa parte pendiente, conserva la otra y gasta el enlace', async () => {
-    const c = nuevo(); adm()
-    await rev(c.id, 'cedula', 'aprobado'); await rev(c.id, 'antecedentes', 'problema', { motivo: 'borroso' })
-    const t = (await (await ped(c.id, 'antecedentes')).json()).data.enlace.split('token=')[1]
-    const e = await leerEnlaceReenvio(t); assert.ok(e); assert.equal(e!.documento, 'antecedentes'); assert.equal(e!.nombre, 'Carlos Lira')
-    assert.equal((await (await estadoEnlace(req(`/api/verificacion/reenviar?token=${t}`))).json()).data.valido, true)
-    await reemplazarDocumento(t, e!, 'reenvios/x/antecedentes-2.pdf')
-    const f = fila(c.id); assert.equal(f.antecedentes_ruta, 'reenvios/x/antecedentes-2.pdf')
+  test('el texto se escapa: un « < » en el mensaje no rompe Telegram ni el correo', async () => {
+    const c = await conProblema()
+    assert.equal((await enviar(c.id, 'antecedentes', 'Hola Carlos <b>mira</b> & sube tus antecedentes de nuevo:')).status, 200)
+    assert.doesNotMatch(String(emailsA('carlos@mail.test')[0].html), /<b>mira<\/b>/)
+  })
+
+  test('sin sesión de administrador, 401', async () => {
+    const c = await conProblema(); session.user = null as any
+    assert.equal((await enviar(c.id, 'antecedentes', 'Un mensaje suficientemente largo para enviar:')).status, 401)
+    assert.equal((await previa(c.id, 'antecedentes')).status, 401)
+  })
+})
+
+describe('el compita sube el documento desde «Mi perfil»', () => {
+  const pdf = () => new File([Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF')], 'antecedentes.pdf', { type: 'application/pdf' })
+  const subir = async (token: string, tipo = 'antecedentes', archivo: File = pdf()) => {
+    const fd = new FormData(); fd.append('token', token); fd.append('tipo', tipo); fd.append('archivo', archivo)
+    return subirDocumento(new Request('http://localhost/api/compita/perfil/documento', { method: 'POST', body: fd }) as any)
+  }
+  const preparar = async () => { const c = nuevo(); adm(); await rev(c.id, 'cedula', 'aprobado'); await rev(c.id, 'antecedentes', 'problema', { motivo: 'ilegible' }); return c }
+
+  test('lo que el compita ve en su perfil: el documento con problema y el motivo', async () => {
+    const c = await preparar()
+    assert.deepEqual(await documentosPorCorregir(c.id), [{ documento: 'antecedentes', motivo: 'no se alcanza a leer', nota: null }])
+  })
+
+  test('sube el archivo: reemplaza la ruta, deja esa parte pendiente, conserva la otra y NO gasta el enlace del perfil', async () => {
+    const c = await preparar(); const token = await generarTokenPerfil(c.id)
+    const r = await subir(token); assert.equal(r.status, 200)
+    const f = fila(c.id)
+    assert.match(f.antecedentes_ruta, new RegExp(`^reenvios/${c.id}/antecedentes-\\d+\\.pdf$`))
     assert.equal(f.revision.antecedentes, undefined); assert.equal(f.revision.cedula.estado, 'aprobado')
-    assert.equal(await leerEnlaceReenvio(t), null)
-    assert.equal((await (await estadoEnlace(req(`/api/verificacion/reenviar?token=${t}`))).json()).data.valido, false)
+    assert.deepEqual(await documentosPorCorregir(c.id), [])
+    assert.equal(db.rows('compita_edit_tokens').find((t: any) => t.token === token)?.usado, false, 'el token sigue sirviendo para guardar el perfil')
   })
 
-  test('un enlace vencido o inventado no sirve', async () => {
-    const c = nuevo(); adm(); await rev(c.id, 'cedula', 'problema', { motivo: 'vencido' })
-    const t = (await (await ped(c.id, 'cedula')).json()).data.enlace.split('token=')[1]
-    db.rows('reenvio_documento_tokens')[0].expires_at = new Date(Date.now() - 1000).toISOString()
-    assert.equal(await leerEnlaceReenvio(t), null); assert.equal(await leerEnlaceReenvio('inventado'), null)
+  test('avisa al equipo con una tarea en la Bandeja', async () => {
+    const c = await preparar(); await subir(await generarTokenPerfil(c.id))
+    const act = db.rows('actividad_admin').filter((a: any) => a.entidad_id === c.id && a.categoria === 'verificacion')
+    assert.equal(act.length, 1); assert.equal(act[0].nivel, 'tarea'); assert.match(act[0].resumen, /volvió a subir/); assert.match(act[0].resumen, /antecedentes/)
   })
 
-  test('el texto no menciona al otro documento si no está aprobado', () => {
+  test('un enlace vencido, inventado o sin token no sirve (401)', async () => {
+    const c = await preparar()
+    assert.equal((await subir('inventado')).status, 401); assert.equal((await subir('')).status, 401)
+    const t = await generarTokenPerfil(c.id); db.rows('compita_edit_tokens').find((x: any) => x.token === t)!.expires_at = new Date(Date.now() - 1000).toISOString()
+    assert.equal((await subir(t)).status, 401)
+  })
+
+  test('solo acepta un documento marcado con problema: la cédula aprobada no se puede reemplazar desde el perfil', async () => {
+    const c = await preparar(); const t = await generarTokenPerfil(c.id)
+    const foto = new File([Buffer.from('no importa')], 'c.jpg', { type: 'image/jpeg' })
+    const r = await subir(t, 'cedula', foto); assert.equal(r.status, 409)
+    assert.equal(fila(c.id).cedula_foto_ruta, 'x/cedula.webp')
+  })
+
+  test('un archivo que no es PDF ni imagen se rechaza y no cambia nada', async () => {
+    const c = await preparar(); const t = await generarTokenPerfil(c.id)
+    const r = await subir(t, 'antecedentes', new File([Buffer.from('hola')], 'a.txt', { type: 'text/plain' })); assert.equal(r.status, 400)
+    assert.equal(fila(c.id).revision.antecedentes.estado, 'problema')
+  })
+
+  test('el texto propuesto no menciona al otro documento si no está aprobado', () => {
     const t = textoPedirDocumento({ nombre: 'Ana', documento: 'cedula', motivo: 'cortado', rev: {} })
-    assert.doesNotMatch(t.detalle, /quedó lista/); assert.match(t.detalle, /aparece cortado/)
+    assert.doesNotMatch(t, /quedó lista/); assert.match(t, /aparece cortado/)
   })
 })

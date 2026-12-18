@@ -1,17 +1,16 @@
 // Revisión de la verificación de un compita por partes (decidido 2026-12-19): la cédula puede estar bien y los antecedentes salir borrosos.
 // Cada parte se aprueba o se marca «con problema» (con un motivo de una lista); si el problema es un documento, se le pide al compita solo ese documento.
 // Verificar al compita exige cédula y antecedentes aprobados. Redes y referencias se marcan como revisadas pero no frenan.
-import { randomBytes } from 'crypto'
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { sendPedirDocumento } from '@/lib/resend'
 import { sendTelegramMessage } from '@/lib/telegram'
+import { generarTokenPerfil } from '@/lib/compita-tokens'
+import { alertaAdmin } from '@/lib/alertas-admin'
 import {
-  DOCUMENTOS, MOTIVOS_IDS, NOTA_MAX, esDocumento, textoPedirDocumento,
+  DOCUMENTOS, MOTIVOS, MOTIVOS_IDS, NOTA_MAX, MENSAJE_MIN, MENSAJE_MAX, PIE_PEDIR_DOCUMENTO, NOMBRE_PARTE, esDocumento, textoPedirDocumento,
   type DocumentoVerificacion, type EstadoParte, type MotivoRevision, type ParteVerificacion, type Revision,
 } from '@/lib/revision-parte'
 export * from '@/lib/revision-parte'
-
-const VIGENCIA_DIAS = 7
 
 /** Aprueba una parte, la marca con problema (con motivo) o la devuelve a pendiente (`estado: null`). */
 export async function revisarParte(
@@ -43,49 +42,18 @@ export async function revisarParte(
   return { ok: true, revision }
 }
 
-/** Crea el enlace de un solo uso (7 días) para subir de nuevo un documento. Anula los anteriores sin usar del mismo documento. */
-export async function crearEnlaceReenvio(compitaId: string, documento: DocumentoVerificacion): Promise<string> {
-  const db = createAdminSupabase()
-  await db.from('reenvio_documento_tokens').update({ usado: true }).eq('compita_id', compitaId).eq('documento', documento).eq('usado', false)
-  const token = randomBytes(20).toString('hex')
-  const { error } = await db.from('reenvio_documento_tokens').insert({
-    token, compita_id: compitaId, documento, usado: false, expires_at: new Date(Date.now() + VIGENCIA_DIAS * 86_400_000).toISOString(),
-  })
-  if (error) throw new Error(error.message)
-  return `${process.env.NEXT_PUBLIC_SITE_URL}/documento?token=${token}`
+/** Documentos que el equipo marcó con problema: es lo que el compita ve arriba de «Mi perfil» para corregir. */
+export async function documentosPorCorregir(compitaId: string): Promise<{ documento: DocumentoVerificacion; motivo: string; nota: string | null }[]> {
+  const { data } = await createAdminSupabase().from('compita_verificacion').select('revision').eq('compita_id', compitaId).maybeSingle()
+  const rev = ((data?.revision ?? {}) as Revision)
+  return DOCUMENTOS.filter((d) => rev[d]?.estado === 'problema').map((d) => ({
+    documento: d, motivo: rev[d]!.motivo ? MOTIVOS[rev[d]!.motivo!].frase : MOTIVOS.otro.frase, nota: rev[d]!.nota ?? null,
+  }))
 }
 
-export interface EnlaceReenvio { compita_id: string; documento: DocumentoVerificacion; nombre: string }
-/** Datos del enlace si sigue vigente; null si no existe, ya se usó o venció. */
-export async function leerEnlaceReenvio(token: string): Promise<EnlaceReenvio | null> {
-  if (!token || token.length > 100) return null
-  const db = createAdminSupabase()
-  const { data } = await db.from('reenvio_documento_tokens').select('compita_id, documento, expires_at, usado').eq('token', token).maybeSingle()
-  if (!data || data.usado || new Date(data.expires_at) < new Date()) return null
-  const { data: c } = await db.from('compitas').select('nombre').eq('id', data.compita_id).maybeSingle()
-  return { compita_id: data.compita_id, documento: data.documento as DocumentoVerificacion, nombre: String(c?.nombre ?? '') }
-}
-
-/** El compita subió el documento nuevo: se reemplaza la ruta, la parte vuelve a pendiente y el enlace se gasta. */
-export async function reemplazarDocumento(token: string, enlace: EnlaceReenvio, ruta: string): Promise<void> {
-  const db = createAdminSupabase()
-  const { data: v, error: e1 } = await db.from('compita_verificacion').select('revision').eq('compita_id', enlace.compita_id).maybeSingle()
-  if (e1) throw new Error(e1.message)
-  if (!v) throw new Error('Sin verificación')
-  const revision: Revision = { ...((v.revision ?? {}) as Revision) }
-  delete revision[enlace.documento]
-  const campo = enlace.documento === 'cedula' ? 'cedula_foto_ruta' : 'antecedentes_ruta'
-  const { error } = await db.from('compita_verificacion').update({ [campo]: ruta, revision }).eq('compita_id', enlace.compita_id)
-  if (error) throw new Error(error.message)
-  await db.from('reenvio_documento_tokens').update({ usado: true }).eq('token', token)
-}
-
-/**
- * «Pedir otro documento»: exige que esa parte esté marcada con problema, crea el enlace y avisa por correo y por Telegram (lo que tenga).
- * Devuelve el enlace para que el equipo también pueda copiarlo y mandarlo por otro canal.
- */
-export async function pedirDocumento(compitaId: string, documento: DocumentoVerificacion): Promise<
-  { ok: true; enlace: string; correo: boolean; telegram: boolean } | { ok: false; status: number; error: string }
+/** Vista previa para el equipo antes de enviar: el mensaje que se propone (editable) y por dónde saldría. No envía nada. */
+export async function previaPedirDocumento(compitaId: string, documento: DocumentoVerificacion): Promise<
+  { ok: true; nombre: string; mensaje: string; pie: string; correo: boolean; telegram: boolean } | { ok: false; status: number; error: string }
 > {
   const db = createAdminSupabase()
   const { data: v } = await db.from('compita_verificacion').select('revision').eq('compita_id', compitaId).maybeSingle()
@@ -95,14 +63,52 @@ export async function pedirDocumento(compitaId: string, documento: DocumentoVeri
   if (parte?.estado !== 'problema') return { ok: false, status: 409, error: 'Primero marca este documento con problema y elige el motivo.' }
   const { data: c } = await db.from('compitas').select('nombre, email, telegram_chat_id').eq('id', compitaId).maybeSingle()
   if (!c) return { ok: false, status: 404, error: 'No se encontró al compita.' }
+  const nombre = String(c.nombre ?? '')
+  return { ok: true, nombre, mensaje: textoPedirDocumento({ nombre, documento, motivo: parte.motivo, nota: parte.nota, rev }), pie: PIE_PEDIR_DOCUMENTO, correo: !!c.email, telegram: !!c.telegram_chat_id }
+}
 
-  const enlace = await crearEnlaceReenvio(compitaId, documento)
-  const t = textoPedirDocumento({ nombre: String(c.nombre ?? ''), documento, motivo: parte.motivo, nota: parte.nota, rev })
+/**
+ * «Enviar este mensaje»: el equipo ya vio y pudo editar el texto. Exige que el documento siga con problema, le crea al compita su enlace a «Mi perfil»
+ * (el de siempre, 24 horas) y le manda el mensaje por Telegram y correo (lo que tenga). Devuelve el enlace para copiarlo y mandarlo por otro canal.
+ */
+export async function pedirDocumento(compitaId: string, documento: DocumentoVerificacion, mensajeEditado: unknown): Promise<
+  { ok: true; enlace: string; correo: boolean; telegram: boolean } | { ok: false; status: number; error: string }
+> {
+  const previa = await previaPedirDocumento(compitaId, documento)
+  if (!previa.ok) return previa
+  const mensaje = (typeof mensajeEditado === 'string' ? mensajeEditado : previa.mensaje).replace(/\r\n/g, '\n').trim()
+  if (mensaje.length < MENSAJE_MIN) return { ok: false, status: 400, error: `El mensaje es muy corto: escribe al menos ${MENSAJE_MIN} letras.` }
+  if (mensaje.length > MENSAJE_MAX) return { ok: false, status: 400, error: `El mensaje es muy largo: máximo ${MENSAJE_MAX} letras.` }
+
+  const db = createAdminSupabase()
+  const { data: c } = await db.from('compitas').select('email, telegram_chat_id').eq('id', compitaId).maybeSingle()
+  const enlace = `${process.env.NEXT_PUBLIC_SITE_URL}/compita/perfil?token=${await generarTokenPerfil(compitaId)}`
   let correo = false, telegram = false
-  if (c.email) { try { await sendPedirDocumento(String(c.email), t, enlace); correo = true } catch (e) { console.error('[pedir-documento] correo', e) } }
-  if (c.telegram_chat_id) {
-    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    try { await sendTelegramMessage(String(c.telegram_chat_id), `${esc(t.saludo)}\n\n${esc(t.detalle)}\n\n${esc(enlace)}\n\n${esc(t.cierre)}`); telegram = true } catch (e) { console.error('[pedir-documento] telegram', e) }
+  if (c?.email) { try { await sendPedirDocumento(String(c.email), { mensaje, pie: PIE_PEDIR_DOCUMENTO }, enlace); correo = true } catch (e) { console.error('[pedir-documento] correo', e) } }
+  if (c?.telegram_chat_id) {
+    const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    try { await sendTelegramMessage(String(c.telegram_chat_id), `${esc(mensaje)}\n\n${esc(enlace)}\n\n${esc(PIE_PEDIR_DOCUMENTO)}`); telegram = true } catch (e) { console.error('[pedir-documento] telegram', e) }
   }
   return { ok: true, enlace, correo, telegram }
+}
+
+/**
+ * El compita subió el documento nuevo desde «Mi perfil»: se reemplaza la ruta, esa parte vuelve a «pendiente» (lo ya aprobado se conserva)
+ * y el equipo recibe una TAREA en la Bandeja para revisarlo.
+ */
+export async function recibirDocumento(compitaId: string, documento: DocumentoVerificacion, ruta: string): Promise<void> {
+  const db = createAdminSupabase()
+  const { data: v, error: e1 } = await db.from('compita_verificacion').select('revision').eq('compita_id', compitaId).maybeSingle()
+  if (e1) throw new Error(e1.message)
+  if (!v) throw new Error('Sin verificación')
+  const revision: Revision = { ...((v.revision ?? {}) as Revision) }
+  delete revision[documento]
+  const campo = documento === 'cedula' ? 'cedula_foto_ruta' : 'antecedentes_ruta'
+  const { error } = await db.from('compita_verificacion').update({ [campo]: ruta, revision }).eq('compita_id', compitaId)
+  if (error) throw new Error(error.message)
+  const { data: c } = await db.from('compitas').select('nombre').eq('id', compitaId).maybeSingle()
+  const nombre = String(c?.nombre ?? 'Un compita')
+  await alertaAdmin('tarea', `<b>${nombre.replace(/[&<>]/g, '')}</b> volvió a subir su documento (${NOMBRE_PARTE[documento].toLowerCase()}). Revísalo en su ficha, en Verificación de identidad.`, {
+    clave: `documento_reenviado:${compitaId}:${documento}`, categoria: 'verificacion', entidad: { tipo: 'compita', id: compitaId, nombre },
+  })
 }

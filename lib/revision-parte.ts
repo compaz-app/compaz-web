@@ -46,18 +46,19 @@ export function resumenRevision(rev: Revision | null | undefined): string {
   return `Verificación: ${DOCUMENTOS.map(txt).join(' · ')}`
 }
 
-/** Texto amable para pedir el documento otra vez. Sin emojis (el de Telegram los agrega quien lo envía). */
-export function textoPedirDocumento(o: { nombre: string; documento: DocumentoVerificacion; motivo?: MotivoRevision; nota?: string; rev: Revision }): { saludo: string; detalle: string; cierre: string } {
+/** Lo que va DESPUÉS del enlace y no se edita: cómo volver si el enlace venció y qué pasa luego. */
+export const PIE_PEDIR_DOCUMENTO = 'Si el enlace venció, escribe /perfil y te mandamos otro. Cuando lo recibamos terminamos tu revisión.'
+export const MENSAJE_MIN = 20
+export const MENSAJE_MAX = 800
+
+/** Mensaje amable para pedir el documento otra vez: es el que el equipo ve y puede editar antes de enviar. Sin emojis; termina en «:» porque lo sigue el enlace. */
+export function textoPedirDocumento(o: { nombre: string; documento: DocumentoVerificacion; motivo?: MotivoRevision; nota?: string; rev: Revision }): string {
   const otro: DocumentoVerificacion = o.documento === 'cedula' ? 'antecedentes' : 'cedula'
   const aprobadoOtro = o.rev[otro]?.estado === 'aprobado'
   const nombreOtro = otro === 'cedula' ? 'tu cédula' : 'tus antecedentes penales'
   const nombreDoc = o.documento === 'cedula' ? 'tu cédula' : 'tus antecedentes penales'
   const frase = o.motivo ? MOTIVOS[o.motivo].frase : MOTIVOS.otro.frase
   const lista = aprobadoOtro ? `${nombreOtro[0].toUpperCase()}${nombreOtro.slice(1)} quedó lista. ` : ''
-  return {
-    saludo: `Hola, ${o.nombre}. Ya revisamos tus documentos.`,
-    detalle: `${lista}Con ${nombreDoc} hay un detalle: ${frase}.${o.nota ? ` ${o.nota}` : ''} ¿Puedes subirlo de nuevo? Solo toma un minuto.`,
-    cierre: 'Cuando lo recibamos terminamos tu revisión.',
-  }
+  const nota = o.nota ? ` ${o.nota}` : ''
+  return `Hola, ${o.nombre}. Ya revisamos tus documentos. ${lista}Con ${nombreDoc} hay un detalle: ${frase}.${nota} Entra a tu perfil, sube el documento de nuevo y listo:`
 }
-

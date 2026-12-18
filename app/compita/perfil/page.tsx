@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation'
 import { validarTokenPerfil } from '@/lib/compita-tokens'
 import { getCompitaAdminById } from '@/lib/compitas'
 import EditarPerfil from './EditarPerfil'
+import DocumentosPorCorregir from './DocumentosPorCorregir'
+import { documentosPorCorregir } from '@/lib/revision-verificacion'
 
 interface Props {
   searchParams: Promise<{ token?: string; foco?: string }>
@@ -41,6 +43,7 @@ export default async function CompitaPerfilPage({ searchParams }: Props) {
 
   const compita = await getCompitaAdminById(compitaId)
   if (!compita) redirect('/')
+  const porCorregir = await documentosPorCorregir(compitaId)
 
   return (
     <main style={{ minHeight: '100vh', background: '#FDFAF6', padding: '24px 16px 64px' }}>
@@ -52,6 +55,7 @@ export default async function CompitaPerfilPage({ searchParams }: Props) {
             Edita tu información. Los cambios se publican de inmediato.
           </p>
         </div>
+        {porCorregir.length > 0 && <DocumentosPorCorregir token={token} pendientes={porCorregir} />}
         <EditarPerfil
           token={token}
           foco={foco}
