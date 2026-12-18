@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   try {
     const r = await previaEnviarPlanilla(id)
     if (!r.ok) return err(r.error, r.status)
-    return ok({ nombre: r.nombre, correo: r.correo, vigencia: r.vigencia })
+    return ok({ nombre: r.nombre, correo: r.correo, vigencia: r.vigencia, envios: r.envios })
   } catch (e) { return serverError(e) }
 }
 
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null) as { compita_id?: unknown } | null
   if (!body || !esId(body.compita_id)) return err('Falta el id del compita')
   try {
-    const r = await enviarPlanilla(body.compita_id)
+    const r = await enviarPlanilla(body.compita_id, g.actor.correo)
     if (!r.ok) return err(r.error, r.status)
     await anotarAccion(g.actor.correo, 'envió la planilla de inscripción a un compita', { tipo: 'compita', id: body.compita_id })
     return ok({ enlace: r.enlace, correo: r.correo })

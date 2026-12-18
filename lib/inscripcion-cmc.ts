@@ -15,10 +15,10 @@ export interface PrecargaCmc {
 export interface InvitacionLeida { id: string; expires_at: string; usado: boolean; compita_id: string | null }
 
 /** Crea la invitación a la planilla para un compita que ya existe (alta del CMC). Devuelve el enlace. */
-export async function crearInvitacionPlanillaCmc(compitaId: string): Promise<string> {
+export async function crearInvitacionPlanillaCmc(compitaId: string, enviadoPor: string | null = null): Promise<string> {
   const token = randomBytes(20).toString('hex')
   const { error } = await createAdminSupabase().from('onboarding_tokens').insert({
-    token, compita_id: compitaId, usado: false, expires_at: new Date(Date.now() + VIGENCIA_DIAS * 86_400_000).toISOString(),
+    token, compita_id: compitaId, usado: false, enviado_por: enviadoPor, expires_at: new Date(Date.now() + VIGENCIA_DIAS * 86_400_000).toISOString(),
   })
   if (error) throw new Error(error.message)
   return `${process.env.NEXT_PUBLIC_SITE_URL}/onboarding?token=${token}`
@@ -73,21 +73,29 @@ async function leerParaPlanilla(compitaId: string): Promise<{ ok: true; nombre: 
 }
 
 /** Vista previa de «Enviar planilla»: a quién y por dónde saldría. No envía nada. */
-export async function previaEnviarPlanilla(compitaId: string): Promise<({ ok: true; nombre: string; correo: boolean; vigencia: number }) | Bloqueo> {
+export async function previaEnviarPlanilla(compitaId: string): Promise<({ ok: true; nombre: string; correo: boolean; vigencia: number; envios: EnvioPlanilla[] }) | Bloqueo> {
   const r = await leerParaPlanilla(compitaId)
   if (!r.ok) return r
-  return { ok: true, nombre: r.nombre, correo: !!r.email, vigencia: VIGENCIA_DIAS }
+  return { ok: true, nombre: r.nombre, correo: !!r.email, vigencia: VIGENCIA_DIAS, envios: await historialPlanilla(compitaId) }
+}
+
+export interface EnvioPlanilla { fecha: string; por: string | null }
+
+/** Todas las veces que se le envió la planilla (más reciente primero). `por` null = envío automático al aprobarse en el CMC. */
+export async function historialPlanilla(compitaId: string): Promise<EnvioPlanilla[]> {
+  const { data } = await createAdminSupabase().from('onboarding_tokens').select('created_at, enviado_por').eq('compita_id', compitaId).order('created_at', { ascending: false })
+  return (data ?? []).map((t: { created_at: string; enviado_por: string | null }) => ({ fecha: t.created_at, por: t.enviado_por ?? null }))
 }
 
 /**
  * Le manda (de nuevo) la planilla a un compita que ya existe y aún no la completó. El enlace anterior sin usar se anula: queda UNO solo vivo.
  * La planilla llega con lo que ya tiene en su perfil precargado. Devuelve el enlace para copiarlo y mandarlo por otro canal.
  */
-export async function enviarPlanilla(compitaId: string): Promise<({ ok: true; enlace: string; correo: boolean }) | Bloqueo> {
+export async function enviarPlanilla(compitaId: string, enviadoPor: string): Promise<({ ok: true; enlace: string; correo: boolean }) | Bloqueo> {
   const r = await leerParaPlanilla(compitaId)
   if (!r.ok) return r
   await createAdminSupabase().from('onboarding_tokens').update({ usado: true }).eq('compita_id', compitaId).eq('usado', false)
-  const enlace = await crearInvitacionPlanillaCmc(compitaId)
+  const enlace = await crearInvitacionPlanillaCmc(compitaId, enviadoPor)
   let correo = false
   if (r.email) { try { await sendInvitacionPlanillaCmc(r.email, r.nombre, enlace); correo = true } catch { /* el equipo igual puede copiar el enlace */ } }
   return { ok: true, enlace, correo }

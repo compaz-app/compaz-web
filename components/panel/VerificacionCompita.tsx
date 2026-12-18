@@ -27,6 +27,7 @@ export default function VerificacionCompita({ compitaId }: { compitaId: string }
   const [vacio, setVacio] = useState<string | null>(null)
   const [sinPlanilla, setSinPlanilla] = useState(false)
   const [envio, setEnvio] = useState<{ nombre: string; correo: boolean; vigencia: number } | null>(null)
+  const [envios, setEnvios] = useState<{ fecha: string; por: string | null }[]>([])
   const [enlacePlanilla, setEnlacePlanilla] = useState<string | null>(null)
   const [cargando, setCargando] = useState(true)
   const [ocupado, setOcupado] = useState<string | null>(null)
@@ -38,12 +39,20 @@ export default function VerificacionCompita({ compitaId }: { compitaId: string }
   const [enlace, setEnlace] = useState<{ doc: ParteVerificacion; url: string } | null>(null)
   const [pedido, setPedido] = useState<{ doc: 'cedula' | 'antecedentes'; nombre: string; mensaje: string; pie: string; correo: boolean; telegram: boolean } | null>(null)
 
+  const cargarEnvios = useCallback(async () => {
+    try {
+      const r = await fetch(`/api/admin/enviar-planilla?compita_id=${encodeURIComponent(compitaId)}`)
+      const j = await r.json().catch(() => null) as { data?: { envios?: { fecha: string; por: string | null }[] } } | null
+      if (r.ok) setEnvios(j?.data?.envios ?? [])
+    } catch { /* el historial es informativo */ }
+  }, [compitaId])
+
   const cargar = useCallback(async () => {
     setCargando(true); setVacio(null)
     try {
       const r = await fetch(`/api/admin/verificacion-compita?id=${encodeURIComponent(compitaId)}`)
       const j = await r.json().catch(() => null) as { data?: Datos; error?: string } | null
-      if (r.ok && j?.data) setDatos(j.data); else { setDatos(null); setSinPlanilla(r.status === 404); setVacio(j?.error ?? 'No se pudo abrir la verificación.') }
+      if (r.ok && j?.data) setDatos(j.data); else { setDatos(null); setSinPlanilla(r.status === 404); setVacio(j?.error ?? 'No se pudo abrir la verificación.'); if (r.status === 404) void cargarEnvios() }
     } finally { setCargando(false) }
   }, [compitaId])
   useEffect(() => { void cargar() }, [cargar])
@@ -62,15 +71,15 @@ export default function VerificacionCompita({ compitaId }: { compitaId: string }
     setOcupado('planilla:previa'); setFallo(null); setAviso(null)
     try {
       const r = await fetch(`/api/admin/enviar-planilla?compita_id=${encodeURIComponent(compitaId)}`)
-      const j = await r.json().catch(() => null) as { data?: { nombre: string; correo: boolean; vigencia: number }; error?: string } | null
+      const j = await r.json().catch(() => null) as { data?: { nombre: string; correo: boolean; vigencia: number; envios?: { fecha: string; por: string | null }[] }; error?: string } | null
       if (!r.ok || !j?.data) { setFallo(j?.error ?? 'No se pudo preparar el envío.'); return }
-      setEnvio(j.data)
+      setEnvio(j.data); setEnvios(j.data.envios ?? [])
     } catch { setFallo('No se pudo preparar el envío. Revisa la conexión.') } finally { setOcupado(null) }
   }
   async function enviarPlanilla() {
     const r = await llamar('/api/admin/enviar-planilla', {}, 'planilla:enviar')
     if (!r) return
-    setEnvio(null); setEnlacePlanilla(String(r.enlace ?? ''))
+    setEnvio(null); setEnlacePlanilla(String(r.enlace ?? '')); void cargarEnvios()
     setAviso(r.correo ? 'Planilla enviada por correo. Le llega con sus datos ya cargados. También puedes copiar el enlace y mandárselo tú.' : 'No se pudo enviar por correo (no tiene correo o falló). Copia el enlace y mándaselo tú.')
   }
 
@@ -108,8 +117,17 @@ export default function VerificacionCompita({ compitaId }: { compitaId: string }
       <p className="text-sm text-texto-sutil">{vacio}</p>
       {fallo && <Aviso tamano="compacto" tono="peligro">{fallo}</Aviso>}
       {aviso && <Aviso tamano="compacto" tono="exito">{aviso}</Aviso>}
+      {sinPlanilla && envios.length > 0 && (
+        <div className="rounded-lg border border-borde bg-blanco p-2 text-xs text-texto-medio">
+          <p className="font-bold text-morado-profundo">Planilla ya enviada {envios.length > 1 ? `${envios.length} veces` : 'una vez'}</p>
+          <ul className="mt-1 space-y-0.5">
+            {envios.map((e, i) => <li key={i}>{new Date(e.fecha).toLocaleString('es-VE', { dateStyle: 'medium', timeStyle: 'short' })} · {e.por ? `la envió ${e.por}` : 'envío automático al aprobarse en el CMC'}</li>)}
+          </ul>
+          <p className="mt-1">Si la vuelves a enviar, el enlace anterior deja de servir. Espera a que la complete antes de reenviarla.</p>
+        </div>
+      )}
       {sinPlanilla && !envio && (
-        <Boton tamano="chico" variante="secundario" cargando={ocupado === 'planilla:previa'} onClick={abrirEnvio} info="Le manda la planilla de inscripción (datos, cédula, antecedentes, redes y referencias). Le llega con lo que ya tiene en su perfil cargado, así que solo completa lo que falta. Antes te muestra a quién va y te pide confirmar.">Enviar planilla</Boton>
+        <Boton tamano="chico" variante="secundario" cargando={ocupado === 'planilla:previa'} onClick={abrirEnvio} info="Le manda la planilla de inscripción (datos, cédula, antecedentes, redes y referencias). Le llega con lo que ya tiene en su perfil cargado, así que solo completa lo que falta. Antes te muestra a quién va y te pide confirmar.">{envios.length > 0 ? 'Volver a enviar planilla' : 'Enviar planilla'}</Boton>
       )}
       {envio && (
         <div className="space-y-2 rounded-lg border-2 border-morado-medio bg-blanco p-3">

@@ -4,6 +4,12 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.11.1-beta.1 (2026-12-19)
+
+Registro de envíos de la planilla.
+1. Cada vez que se envía la planilla queda guardado cuándo y quién la envió (envío automático del CMC = sin persona). La ficha muestra «Planilla ya enviada N veces» con ese historial, también tras refrescar, y el botón pasa a «Volver a enviar planilla». Evita que dos administradores se la manden sin saberlo.
+2. Migración `20261219_planilla_enviada_por.sql` (solo agrega la columna `onboarding_tokens.enviado_por`). SIN aplicar en producción.
+
 ## 1.11.0-beta.1 (2026-12-19)
 
 Enviar la planilla (de nuevo) a un compita del CMC que no la completó, con su perfil ya cargado.

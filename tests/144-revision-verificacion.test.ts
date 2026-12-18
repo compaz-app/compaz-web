@@ -286,6 +286,14 @@ describe('«Enviar planilla» a un compita del CMC que no la completó (2026-12-
     assert.ok(emailsA('carlos@mail.test')[0].html.includes(r.data.enlace))
   })
 
+  test('queda registro de cada envío: cuándo y quién, y sobrevive al refresco', async () => {
+    const c = sinPlanilla(); adm()
+    assert.equal((await (await previaPlanilla(req(`/api/admin/enviar-planilla?compita_id=${c.id}`))).json()).data.envios.length, 0)
+    await enviar(c.id); await enviar(c.id)
+    const e = (await (await previaPlanilla(req(`/api/admin/enviar-planilla?compita_id=${c.id}`))).json()).data.envios
+    assert.equal(e.length, 2); assert.ok(e[0].por && e[0].fecha)
+  })
+
   test('el enlace nuevo llega con TODO el perfil precargado, y reenviar anula el anterior', async () => {
     const c = sinPlanilla(); adm()
     const e1 = (await (await enviar(c.id)).json()).data.enlace
