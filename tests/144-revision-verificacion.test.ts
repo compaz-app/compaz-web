@@ -37,11 +37,12 @@ describe('revisión de la verificación por partes', () => {
     assert.equal(g.data.revision.antecedentes.estado, 'problema')
   })
 
-  test('un problema exige motivo de la lista y solo aplica a documentos', async () => {
+  test('un problema exige un motivo de la lista de ESA pieza', async () => {
     const c = nuevo(); adm()
     assert.equal((await rev(c.id, 'cedula', 'problema')).status, 400)
     assert.equal((await rev(c.id, 'cedula', 'problema', { motivo: 'inventado' })).status, 400)
-    assert.equal((await rev(c.id, 'redes', 'problema', { motivo: 'borroso' })).status, 400)
+    assert.equal((await rev(c.id, 'cedula', 'problema', { motivo: 'no_respondio' })).status, 400, 'un motivo de referencia no vale para un documento')
+    assert.equal((await rev(c.id, 'redes', 'aprobado')).status, 400, 'ya no existe «redes» como un solo bloque')
     assert.equal((await rev(c.id, 'cedula', 'problema', { motivo: 'borroso', nota: 'x'.repeat(301) })).status, 400)
     assert.deepEqual(fila(c.id).revision, {})
   })
@@ -193,5 +194,59 @@ describe('falsos rechazos (2026-12-19)', () => {
     assert.equal(c.foto_url, 'https://api.dicebear.com/9.x/avataaars/svg?seed=x')
     const nueva = await guardar('https://evil.com/rastreo.png'); assert.equal(nueva.status, 400); assert.match((await nueva.json()).error, /subirse desde el formulario/)
     assert.equal(c.foto_url, 'https://api.dicebear.com/9.x/avataaars/svg?seed=x')
+  })
+})
+
+describe('redes sociales y referencias se revisan una por una (2026-12-19)', () => {
+  const conDatos = () => {
+    const c = nuevo(); adm()
+    const f = db.rows('compita_verificacion').find((v: any) => v.compita_id === c.id)!
+    f.redes = { instagram: 'https://instagram.com/carlos', facebook: 'https://facebook.com/carlos' }
+    f.referencias = [{ nombre: 'María Pérez', telefono: '+584121112233', cargo: 'Vecina' }, { nombre: 'José Rojas', telefono: '+584161112233', cargo: 'Jefe' }]
+    return c
+  }
+
+  test('una referencia responde y la otra no: cada una queda con su estado', async () => {
+    const c = conDatos()
+    assert.equal((await rev(c.id, 'ref_1', 'aprobado')).status, 200)
+    assert.equal((await rev(c.id, 'ref_2', 'problema', { motivo: 'no_respondio', nota: 'Llamé dos veces' })).status, 200)
+    const r = fila(c.id).revision
+    assert.equal(r.ref_1.estado, 'aprobado'); assert.equal(r.ref_2.estado, 'problema'); assert.equal(r.ref_2.motivo, 'no_respondio')
+    assert.equal(resumenRevision(r, { redes: 2, referencias: 2 }), 'Verificación: cédula pendiente · antecedentes pendiente · redes 0 de 2 revisadas · referencias 1 de 2 confirmadas')
+  })
+
+  test('cada red se marca por separado: Instagram revisada, Facebook con problema', async () => {
+    const c = conDatos()
+    assert.equal((await rev(c.id, 'red_instagram', 'aprobado')).status, 200)
+    assert.equal((await rev(c.id, 'red_facebook', 'problema', { motivo: 'privada' })).status, 200)
+    const r = fila(c.id).revision
+    assert.equal(r.red_instagram.estado, 'aprobado'); assert.equal(r.red_facebook.motivo, 'privada')
+    assert.equal(r.cedula, undefined, 'no toca los documentos')
+  })
+
+  test('cada pieza solo acepta los motivos de su tipo', async () => {
+    const c = conDatos()
+    assert.equal((await rev(c.id, 'red_instagram', 'problema', { motivo: 'no_respondio' })).status, 400)
+    assert.equal((await rev(c.id, 'ref_1', 'problema', { motivo: 'privada' })).status, 400)
+    assert.equal((await rev(c.id, 'ref_1', 'problema', { motivo: 'numero_malo' })).status, 200)
+  })
+
+  test('no se puede revisar una red que el compita no puso, ni una referencia que no existe', async () => {
+    const c = conDatos()
+    assert.equal((await rev(c.id, 'red_x', 'aprobado')).status, 400)
+    assert.equal((await rev(c.id, 'ref_3', 'aprobado')).status, 400)
+    assert.equal((await rev(c.id, 'ref_9', 'aprobado')).status, 400)
+  })
+
+  test('ni las redes ni las referencias frenan la verificación: solo los dos documentos', async () => {
+    const c = conDatos(); c.descripcion = 'Perfil lleno'; c.servicios = ['Compañía']; c.horarios_disponibles = [{ dia: 'lunes', inicio: '09:00', fin: '12:00' }]
+    await rev(c.id, 'cedula', 'aprobado'); await rev(c.id, 'antecedentes', 'aprobado'); await rev(c.id, 'ref_2', 'problema', { motivo: 'no_respondio' })
+    assert.equal((await toggleVerificado(req('/api/admin/toggle-verificado', { json: { compita_id: c.id, verificado: true } }))).status, 200)
+  })
+
+  test('«dejar pendiente» deshace solo esa pieza', async () => {
+    const c = conDatos(); await rev(c.id, 'ref_1', 'aprobado'); await rev(c.id, 'ref_2', 'aprobado')
+    await rev(c.id, 'ref_1', 'pendiente')
+    const r = fila(c.id).revision; assert.equal(r.ref_1, undefined); assert.equal(r.ref_2.estado, 'aprobado')
   })
 })

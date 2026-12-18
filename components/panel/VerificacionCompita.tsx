@@ -5,8 +5,8 @@ import Boton from '@/components/ui/base/Boton'
 import Aviso from '@/components/ui/base/Aviso'
 import { TituloBloque } from '@/components/panel/ui'
 import {
-  MENSAJE_MAX, MOTIVOS, MOTIVOS_IDS, NOTA_MAX, NOMBRE_PARTE, PARTES, resumenRevision,
-  type ParteVerificacion, type Revision, type MotivoRevision,
+  MENSAJE_MAX, NOTA_MAX, NOMBRE_RED, REDES, etiquetaMotivo, motivosDe, nombreParte, resumenRevision, tipoParte,
+  type ParteVerificacion, type Revision,
 } from '@/lib/revision-parte'
 
 type Datos = {
@@ -30,7 +30,7 @@ export default function VerificacionCompita({ compitaId }: { compitaId: string }
   const [aviso, setAviso] = useState<string | null>(null)
   const [fallo, setFallo] = useState<string | null>(null)
   const [conProblema, setConProblema] = useState<ParteVerificacion | null>(null)
-  const [motivo, setMotivo] = useState<MotivoRevision>('borroso')
+  const [motivo, setMotivo] = useState('borroso')
   const [nota, setNota] = useState('')
   const [enlace, setEnlace] = useState<{ doc: ParteVerificacion; url: string } | null>(null)
   const [pedido, setPedido] = useState<{ doc: 'cedula' | 'antecedentes'; nombre: string; mensaje: string; pie: string; correo: boolean; telegram: boolean } | null>(null)
@@ -86,59 +86,73 @@ export default function VerificacionCompita({ compitaId }: { compitaId: string }
   if (!datos) return <section className="space-y-2"><TituloBloque>Verificación de identidad</TituloBloque><p className="text-sm text-texto-sutil">{vacio}</p></section>
 
   const rev = datos.revision ?? {}
-  const redes = Object.entries(datos.redes).filter(([, v]) => v)
+  const redes = REDES.filter((k) => datos.redes[k])
+  // Una fila por pieza: los 2 documentos, cada red social y cada referencia. Se revisan POR SEPARADO.
+  const filas: ParteVerificacion[] = ['cedula', 'antecedentes', ...redes.map((k) => `red_${k}` as const), ...datos.referencias.map((_, i) => `ref_${i + 1}` as const)]
+  const abrirProblema = (parte: ParteVerificacion) => { setConProblema(parte); setMotivo(motivosDe(parte)[0].id); setNota('') }
 
   function contenido(parte: ParteVerificacion) {
+    const t = tipoParte(parte)
     if (parte === 'cedula') return <>Cédula <b>{datos!.cedula}</b>{datos!.cedula_foto_url && <> · <a className={ENLACE} href={datos!.cedula_foto_url} target="_blank" rel="noopener noreferrer">Abrir foto</a></>}</>
     if (parte === 'antecedentes') return datos!.antecedentes_url ? <a className={ENLACE} href={datos!.antecedentes_url} target="_blank" rel="noopener noreferrer">Abrir certificado</a> : <span className="text-texto-sutil">Sin archivo</span>
-    if (parte === 'redes') return redes.length ? <span className="flex flex-wrap gap-x-3">{redes.map(([k, v]) => <a key={k} className={ENLACE} href={String(v)} target="_blank" rel="noopener noreferrer">{k === 'x' ? 'X' : k === 'instagram' ? 'Instagram' : 'Facebook'}</a>)}</span> : <span className="text-texto-sutil">Sin redes</span>
-    return <span>{datos!.referencias.length ? datos!.referencias.map((r, i) => <span key={i} className="block">{r.nombre}, {r.cargo}, {r.telefono}</span>) : 'Sin referencias'}</span>
+    if (t === 'red') { const url = datos!.redes[parte.slice(4) as keyof Datos['redes']]; return <a className={ENLACE} href={String(url)} target="_blank" rel="noopener noreferrer">{String(url).replace(/^https?:\/\/(www\.)?/, '')}</a> }
+    const r = datos!.referencias[Number(parte.slice(4)) - 1]
+    return <span><b>{r.nombre}</b>, {r.cargo}, <a className={ENLACE} href={`tel:${r.telefono}`}>{r.telefono}</a></span>
   }
+  const titulo = (parte: ParteVerificacion) => tipoParte(parte) === 'red' ? NOMBRE_RED[parte.slice(4) as keyof typeof NOMBRE_RED] : nombreParte(parte)
+  const etiquetaOk = (parte: ParteVerificacion) => ({ documento: 'Aprobada', red: 'Revisada', referencia: 'Confirmada' })[tipoParte(parte)]
+  const botonOk = (parte: ParteVerificacion) => ({ documento: 'Aprobar', red: 'Marcar revisada', referencia: 'Confirmada' })[tipoParte(parte)]
+  const infoOk = (parte: ParteVerificacion) => ({
+    documento: 'Marca este documento como revisado y bueno. Para verificar al compita hacen falta la cédula y los antecedentes aprobados.',
+    red: 'Marca esta red como revisada: abre, es pública y parece ser la persona. No frena la verificación.',
+    referencia: 'Marca esta referencia como confirmada: la llamaste o le escribiste y confirmó. Cada referencia se marca por separado y no frena la verificación.',
+  })[tipoParte(parte)]
 
   return (
     <section className="space-y-2">
       <TituloBloque>Verificación de identidad</TituloBloque>
-      <p className="text-sm font-semibold text-morado-profundo">{resumenRevision(rev)}</p>
+      <p className="text-sm font-semibold text-morado-profundo">{resumenRevision(rev, { redes: redes.length, referencias: datos.referencias.length })}</p>
       {fallo && <Aviso tamano="compacto" tono="peligro">{fallo}</Aviso>}
       {aviso && <Aviso tamano="compacto" tono="exito">{aviso}</Aviso>}
       <ul className="divide-y divide-borde rounded-xl border border-borde text-sm">
-        {PARTES.map((parte) => {
+        {filas.map((parte) => {
           const p = rev[parte]
-          const esDoc = parte === 'cedula' || parte === 'antecedentes'
+          const t = tipoParte(parte)
+          const esDoc = t === 'documento'
           return (
             <li key={parte} className="space-y-2 px-3 py-2">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-xs font-bold uppercase tracking-wide text-texto-sutil">{NOMBRE_PARTE[parte]}</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-texto-sutil">{titulo(parte)}</p>
                   <div className="[overflow-wrap:anywhere]">{contenido(parte)}</div>
                 </div>
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${p?.estado === 'aprobado' ? 'bg-verde-claro text-verde-oscuro' : p?.estado === 'problema' ? 'bg-rojo-claro text-rojo-oscuro' : 'bg-fondo-claro text-texto-medio'}`}>
-                  {p?.estado === 'aprobado' ? (esDoc ? 'Aprobada' : 'Revisada') : p?.estado === 'problema' ? 'Hay un problema' : 'Pendiente'}
+                  {p?.estado === 'aprobado' ? etiquetaOk(parte) : p?.estado === 'problema' ? (esDoc ? 'Hay un problema' : etiquetaMotivo(parte, p.motivo)) : 'Pendiente'}
                 </span>
               </div>
-              {p?.estado === 'problema' && <p className="text-texto-medio"><b>{p.motivo ? MOTIVOS[p.motivo].etiqueta : 'Problema'}</b>{p.nota ? `: ${p.nota}` : ''}</p>}
+              {p?.estado === 'problema' && (esDoc || p.nota) && <p className="text-texto-medio">{esDoc && <b>{etiquetaMotivo(parte, p.motivo)}</b>}{p.nota ? `${esDoc ? ': ' : ''}${p.nota}` : ''}</p>}
               {p && <p className="text-xs text-texto-sutil">{p.por} · {fecha(p.en)}</p>}
               {conProblema === parte ? (
                 <div className="space-y-2 rounded-lg border border-borde bg-fondo-claro p-2">
                   <label className="block text-xs font-bold text-texto-medio">¿Cuál es el problema?
-                    <select value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoRevision)} className="mt-1 block w-full rounded-lg border border-borde bg-blanco px-2 py-1.5 text-sm font-normal">
-                      {MOTIVOS_IDS.map((id) => <option key={id} value={id}>{MOTIVOS[id].etiqueta}</option>)}
+                    <select value={motivo} onChange={(e) => setMotivo(e.target.value)} className="mt-1 block w-full rounded-lg border border-borde bg-blanco px-2 py-1.5 text-sm font-normal">
+                      {motivosDe(parte).map((m) => <option key={m.id} value={m.id}>{m.etiqueta}</option>)}
                     </select>
                   </label>
-                  <label className="block text-xs font-bold text-texto-medio">Nota para el compita (opcional)
+                  <label className="block text-xs font-bold text-texto-medio">{esDoc ? 'Nota para el compita (opcional)' : 'Nota para el equipo (opcional)'}
                     <textarea value={nota} maxLength={NOTA_MAX} onChange={(e) => setNota(e.target.value)} rows={2} className="mt-1 block w-full rounded-lg border border-borde bg-blanco px-2 py-1.5 text-sm font-normal" />
                   </label>
                   <div className="flex flex-wrap gap-2">
-                    <Boton tamano="chico" variante="peligro" cargando={ocupado === `${parte}:problema`} onClick={() => marcar(parte, 'problema')} info="Guarda el problema. Después puedes pedirle al compita que suba otro documento.">Guardar problema</Boton>
+                    <Boton tamano="chico" variante="peligro" cargando={ocupado === `${parte}:problema`} onClick={() => marcar(parte, 'problema')} info={esDoc ? 'Guarda el problema. Después puedes pedirle al compita que suba otro documento.' : 'Guarda el problema de esta pieza. No se le avisa al compita y no frena la verificación.'}>Guardar problema</Boton>
                     <Boton tamano="chico" variante="secundario" onClick={() => setConProblema(null)} info="Cierra esto sin guardar nada.">Cancelar</Boton>
                   </div>
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-2">
-                  {p?.estado !== 'aprobado' && <Boton tamano="chico" variante="secundario" cargando={ocupado === `${parte}:aprobado`} onClick={() => marcar(parte, 'aprobado')} info={esDoc ? 'Marca este documento como revisado y bueno. Para verificar al compita hacen falta la cédula y los antecedentes aprobados.' : 'Marca esto como revisado. No frena la verificación.'}>{esDoc ? 'Aprobar' : 'Marcar revisadas'}</Boton>}
-                  {esDoc && p?.estado !== 'problema' && <Boton tamano="chico" variante="secundario" onClick={() => { setConProblema(parte); setMotivo('borroso'); setNota('') }} info="Úsalo si no se lee, está cortado, vencido o no coincide. Eliges el motivo y puedes pedirle al compita que lo suba de nuevo, sin rehacer toda la planilla.">Hay un problema</Boton>}
-                  {esDoc && p?.estado === 'problema' && <Boton tamano="chico" variante="primario" cargando={ocupado === `${parte}:pedir`} onClick={() => abrirPedido(parte)} info="Te muestra el mensaje que se le enviaría al compita, para que lo leas y lo edites. No se envía hasta que confirmes. Lo ya aprobado queda aprobado.">Pedir otro documento</Boton>}
-                  {p && <Boton tamano="chico" variante="fantasma" cargando={ocupado === `${parte}:pendiente`} onClick={() => marcar(parte, 'pendiente')} info="Quita la marca y vuelve a dejar esta parte como pendiente.">Dejar pendiente</Boton>}
+                  {p?.estado !== 'aprobado' && <Boton tamano="chico" variante="secundario" cargando={ocupado === `${parte}:aprobado`} onClick={() => marcar(parte, 'aprobado')} info={infoOk(parte)}>{botonOk(parte)}</Boton>}
+                  {p?.estado !== 'problema' && <Boton tamano="chico" variante="secundario" onClick={() => abrirProblema(parte)} info={esDoc ? 'Úsalo si no se lee, está cortado, vencido o no coincide. Eliges el motivo y puedes pedirle al compita que lo suba de nuevo, sin rehacer toda la planilla.' : t === 'red' ? 'Úsalo si la red no abre, está privada o no parece ser la persona.' : 'Úsalo si no respondió, no lo confirmó o el número no funciona. Cada referencia se marca por separado.'}>Hay un problema</Boton>}
+                  {esDoc && p?.estado === 'problema' && <Boton tamano="chico" variante="primario" cargando={ocupado === `${parte}:pedir`} onClick={() => abrirPedido(parte as 'cedula' | 'antecedentes')} info="Te muestra el mensaje que se le enviaría al compita, para que lo leas y lo edites. No se envía hasta que confirmes. Lo ya aprobado queda aprobado.">Pedir otro documento</Boton>}
+                  {p && <Boton tamano="chico" variante="fantasma" cargando={ocupado === `${parte}:pendiente`} onClick={() => marcar(parte, 'pendiente')} info="Quita la marca y vuelve a dejar esta pieza como pendiente.">Dejar pendiente</Boton>}
                 </div>
               )}
               {pedido?.doc === parte && (

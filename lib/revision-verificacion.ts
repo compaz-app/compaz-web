@@ -7,8 +7,8 @@ import { sendTelegramMessage } from '@/lib/telegram'
 import { generarTokenPerfil } from '@/lib/compita-tokens'
 import { alertaAdmin } from '@/lib/alertas-admin'
 import {
-  DOCUMENTOS, MOTIVOS, MOTIVOS_IDS, NOTA_MAX, MENSAJE_MIN, MENSAJE_MAX, PIE_PEDIR_DOCUMENTO, NOMBRE_PARTE, esDocumento, textoPedirDocumento,
-  type DocumentoVerificacion, type EstadoParte, type MotivoRevision, type ParteVerificacion, type Revision,
+  DOCUMENTOS, MOTIVOS, NOTA_MAX, MENSAJE_MIN, MENSAJE_MAX, PIE_PEDIR_DOCUMENTO, esDocumento, motivoValido, nombreParte, textoPedirDocumento,
+  type DocumentoVerificacion, type EstadoParte, type ParteVerificacion, type Revision,
 } from '@/lib/revision-parte'
 export * from '@/lib/revision-parte'
 
@@ -17,24 +17,24 @@ export async function revisarParte(
   compitaId: string, parte: ParteVerificacion, estado: EstadoParte | null,
   extra: { motivo?: unknown; nota?: unknown }, actorCorreo: string,
 ): Promise<{ ok: true; revision: Revision } | { ok: false; status: number; error: string }> {
-  if (estado === 'problema') {
-    if (!esDocumento(parte)) return { ok: false, status: 400, error: 'Solo la cédula y los antecedentes se marcan con problema: para redes o referencias, déjalas pendientes.' }
-    if (typeof extra.motivo !== 'string' || !(MOTIVOS_IDS as string[]).includes(extra.motivo)) return { ok: false, status: 400, error: 'Elige el motivo del problema.' }
-  }
+  if (estado === 'problema' && !motivoValido(parte, extra.motivo)) return { ok: false, status: 400, error: 'Elige el motivo del problema.' }
   const nota = typeof extra.nota === 'string' ? extra.nota.trim() : ''
   if (nota.length > NOTA_MAX) return { ok: false, status: 400, error: `La nota puede tener hasta ${NOTA_MAX} letras.` }
 
   const db = createAdminSupabase()
-  const { data: v, error: e1 } = await db.from('compita_verificacion').select('revision').eq('compita_id', compitaId).maybeSingle()
+  const { data: v, error: e1 } = await db.from('compita_verificacion').select('revision, redes, referencias').eq('compita_id', compitaId).maybeSingle()
   if (e1) throw new Error(e1.message)
   if (!v) return { ok: false, status: 404, error: 'Este compita no tiene verificación para revisar.' }
+  // Una red o una referencia solo se revisa si el compita la puso.
+  if (parte.startsWith('red_') && !((v.redes ?? {}) as Record<string, unknown>)[parte.slice(4)]) return { ok: false, status: 400, error: 'Este compita no puso esa red social.' }
+  if (parte.startsWith('ref_') && Number(parte.slice(4)) > ((v.referencias ?? []) as unknown[]).length) return { ok: false, status: 400, error: 'Este compita no tiene esa referencia.' }
 
   const revision: Revision = { ...((v.revision ?? {}) as Revision) }
   if (estado === null) delete revision[parte]
   else {
     revision[parte] = {
       estado, por: actorCorreo, en: new Date().toISOString(),
-      ...(estado === 'problema' ? { motivo: extra.motivo as MotivoRevision, ...(nota ? { nota } : {}) } : {}),
+      ...(estado === 'problema' ? { motivo: extra.motivo as string, ...(nota ? { nota } : {}) } : {}),
     }
   }
   const { error } = await db.from('compita_verificacion').update({ revision }).eq('compita_id', compitaId)
@@ -47,7 +47,7 @@ export async function documentosPorCorregir(compitaId: string): Promise<{ docume
   const { data } = await createAdminSupabase().from('compita_verificacion').select('revision').eq('compita_id', compitaId).maybeSingle()
   const rev = ((data?.revision ?? {}) as Revision)
   return DOCUMENTOS.filter((d) => rev[d]?.estado === 'problema').map((d) => ({
-    documento: d, motivo: rev[d]!.motivo ? MOTIVOS[rev[d]!.motivo!].frase : MOTIVOS.otro.frase, nota: rev[d]!.nota ?? null,
+    documento: d, motivo: rev[d]!.motivo ? (MOTIVOS as Record<string, { frase: string }>)[rev[d]!.motivo!]?.frase ?? MOTIVOS.otro.frase : MOTIVOS.otro.frase, nota: rev[d]!.nota ?? null,
   }))
 }
 
@@ -108,7 +108,7 @@ export async function recibirDocumento(compitaId: string, documento: DocumentoVe
   if (error) throw new Error(error.message)
   const { data: c } = await db.from('compitas').select('nombre').eq('id', compitaId).maybeSingle()
   const nombre = String(c?.nombre ?? 'Un compita')
-  await alertaAdmin('tarea', `<b>${nombre.replace(/[&<>]/g, '')}</b> volvió a subir su documento (${NOMBRE_PARTE[documento].toLowerCase()}). Revísalo en su ficha, en Verificación de identidad.`, {
+  await alertaAdmin('tarea', `<b>${nombre.replace(/[&<>]/g, '')}</b> volvió a subir su documento (${nombreParte(documento).toLowerCase()}). Revísalo en su ficha, en Verificación de identidad.`, {
     clave: `documento_reenviado:${compitaId}:${documento}`, categoria: 'verificacion', entidad: { tipo: 'compita', id: compitaId, nombre },
   })
 }
