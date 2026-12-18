@@ -129,6 +129,17 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // Aviso al equipo (2026-12-19): una tarea en la Bandeja para revisar la planilla recién entregada. Sin Telegram, para no llenar el chat.
+  // Si el aviso falla, no se cae el registro: el compita ya quedó guardado.
+  if (verificacion?.ok) {
+    try {
+      const quien = String(nombre ?? 'Un compita').replace(/[&<>]/g, '')
+      await alertaAdmin('tarea', `<b>${quien}</b> completó su planilla de inscripción${compitaCmcId ? ' (viene del CMC)' : ''}. Revísala en su ficha, en Verificación de identidad.`, {
+        clave: `planilla_completada:${creada.id}`, categoria: 'verificacion', entidad: { tipo: 'compita', id: String(creada.id), nombre: String(nombre ?? '') },
+      })
+    } catch (e) { console.error('[onboarding] no se pudo avisar al equipo de la planilla completada:', e) }
+  }
+
   // Email de bienvenida con instrucciones de Telegram
   if (email) {
     const botUsername = process.env.TELEGRAM_BOT_USERNAME ?? ''

@@ -34,6 +34,14 @@ describe('planilla para compitas del CMC', () => {
     assert.ok(emailsA('carlos@mail.test').length >= 1, 'recibe el correo de Telegram al terminar')
   })
 
+  test('al completar la planilla el equipo recibe una tarea en la Bandeja (y no se duplica)', async () => {
+    const c = cmc(); const t = await token(c)
+    assert.equal((await registrar(req('/api/onboarding/registrar', { json: cuerpo(t) }))).status, 200)
+    const act = db.rows('actividad_admin').filter((a: any) => a.entidad_id === c.id && a.categoria === 'verificacion')
+    assert.equal(act.length, 1); assert.equal(act[0].nivel, 'tarea')
+    assert.match(act[0].resumen, /completó su planilla/); assert.match(act[0].resumen, /viene del CMC/)
+  })
+
   test('sin invitación del CMC, un correo de un compita del CMC sigue rechazándose (409)', async () => {
     cmc(); db.seed('onboarding_tokens', { token: 'tok-normal', expires_at: new Date(Date.now() + 86_400_000).toISOString() })
     assert.equal((await registrar(req('/api/onboarding/registrar', { json: cuerpo('tok-normal') }))).status, 409)

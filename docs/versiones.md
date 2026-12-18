@@ -10,6 +10,7 @@ Enviar la planilla (de nuevo) a un compita del CMC que no la completó, con su p
 1. Botón «Enviar planilla» en la ficha del compita (solo administrador raíz), visible cuando aún no entregó su verificación. Primero muestra a quién va y por dónde, y pide confirmar. Manda el correo con el enlace, que vale 14 días, y lo devuelve para copiarlo y mandarlo por otro canal. Reenviar anula el enlace anterior sin usar: queda uno solo vivo. No se envía a quien ya está verificado, ya entregó la planilla o está bloqueado. Ruta: `/api/admin/enviar-planilla` (GET vista previa, POST envía).
 2. La planilla de un compita del CMC llega con TODO lo que ya tiene en su perfil precargado (teléfono, zona, «sobre ti», servicios, foto y horarios, además de nombre y correo), para que solo corrija y complete lo que falta. La foto de perfil existente se conserva si no sube otra.
 3. El mensaje de la ficha cuando no hay verificación ya no repite «no encontrado».
+4. Al completar la planilla (compita nuevo o del CMC) llega una tarea a la Bandeja para revisarla; antes el equipo no se enteraba. Sin Telegram.
 Motivo: los compitas del CMC que ya recibieron la bienvenida con la planilla vieja (Carlos Lira y otros) no volvían a recibir nada. Sin migraciones. Pruebas: `tests/143` y `tests/144`.
 
 ## 1.10.0-beta.1 (2026-12-19)
