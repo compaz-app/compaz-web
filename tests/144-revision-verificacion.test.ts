@@ -250,3 +250,14 @@ describe('redes sociales y referencias se revisan una por una (2026-12-19)', () 
     const r = fila(c.id).revision; assert.equal(r.ref_1, undefined); assert.equal(r.ref_2.estado, 'aprobado')
   })
 })
+
+import { normalizarRed } from '@/lib/verificacion-compita'
+describe('«Otra red»', () => {
+  test('acepta un sitio público cualquiera y rechaza lo raro', () => {
+    assert.equal(normalizarRed('otra', 'tiktok.com/@maria'), 'https://tiktok.com/@maria')
+    assert.equal(normalizarRed('otra', 'https://www.linkedin.com/in/maria-perez'), 'https://www.linkedin.com/in/maria-perez')
+    for (const malo of ['javascript:alert(1)', 'http://localhost/maria', 'http://192.168.0.1/maria', 'https://user:clave@tiktok.com/maria', 'https://tiktok.com:8080/maria', 'https://tiktok.com/']) assert.equal(normalizarRed('otra', malo), null, malo)
+    assert.equal(normalizarRed('otra', ''), '')
+    assert.equal(normalizarRed('instagram', 'tiktok.com/@maria'), null, 'Instagram sigue exigiendo instagram.com')
+  })
+})

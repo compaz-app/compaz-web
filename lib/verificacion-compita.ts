@@ -10,7 +10,7 @@ export { DECLARACION_VERSION, DECLARACION_TEXTO, DECLARACION_PROVISIONAL } from 
 import { DECLARACION_VERSION } from '@/lib/declaracion-compita'
 
 export type Referencia = { nombre: string; telefono: string; cargo: string }
-export type Redes = { instagram?: string; facebook?: string; x?: string }
+export type Redes = { instagram?: string; facebook?: string; x?: string; otra?: string }
 export type VerificacionLimpia = {
   cedula: string
   cedula_foto_ruta: string
@@ -24,7 +24,8 @@ export function carpetaPendiente(token: string): string {
   return `pendientes/${createHash('sha256').update(token).digest('hex').slice(0, 32)}`
 }
 
-const HOSTS: Record<keyof Redes, string[]> = {
+// «otra» (TikTok, LinkedIn, YouTube...) no tiene lista de sitios: se acepta cualquier enlace público válido (ver normalizarRed).
+const HOSTS: Record<Exclude<keyof Redes, 'otra'>, string[]> = {
   instagram: ['instagram.com', 'www.instagram.com'],
   facebook: ['facebook.com', 'www.facebook.com', 'm.facebook.com', 'fb.com', 'www.fb.com'],
   x: ['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com'],
@@ -38,7 +39,12 @@ export function normalizarRed(red: keyof Redes, valor: unknown): string | null {
   try {
     const u = new URL(v)
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return null
-    if (!HOSTS[red].includes(u.hostname.toLowerCase())) return null
+    const host = u.hostname.toLowerCase()
+    if (red === 'otra') {
+      // Cualquier red pública, pero un sitio real: con punto, sin usuario/clave en la dirección, sin puerto y que no sea una IP ni un nombre interno.
+      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) || /^\d+(\.\d+){3}$/.test(host) || host.endsWith('.local') || host.endsWith('.internal')) return null
+      if (u.username || u.password || u.port) return null
+    } else if (!HOSTS[red].includes(host)) return null
     if (u.pathname.replace(/\//g, '').length < 2) return null // sin usuario no sirve
     return `https://${u.hostname.toLowerCase()}${u.pathname}`
   } catch { return null }
@@ -70,12 +76,12 @@ export function validarVerificacion(body: Record<string, unknown>, carpeta: stri
   if (!antecedentes_ruta) return { ok: false, error: 'Falta tu certificado de antecedentes penales.' }
 
   const redes: Redes = {}
-  for (const red of ['instagram', 'facebook', 'x'] as const) {
+  for (const red of ['instagram', 'facebook', 'x', 'otra'] as const) {
     const r = normalizarRed(red, (body.redes as Record<string, unknown> | undefined)?.[red])
-    if (r === null) return { ok: false, error: `El enlace de ${red === 'x' ? 'X' : red === 'instagram' ? 'Instagram' : 'Facebook'} no es válido. Copia el enlace de tu perfil.` }
+    if (r === null) return { ok: false, error: `El enlace de ${red === 'x' ? 'X' : red === 'instagram' ? 'Instagram' : red === 'facebook' ? 'Facebook' : 'tu otra red'} no es válido. Copia el enlace de tu perfil.` }
     if (r) redes[red] = r
   }
-  // Las redes NO son obligatorias (decidido 2026-12-10): ayudan a la aprobación, pero no bloquean el registro. Si se escribe un enlace, debe ser de esas redes.
+  // Las redes NO son obligatorias (decidido 2026-12-10): ayudan a la aprobación, pero no bloquean el registro. Si se escribe un enlace, debe ser de su red (en «otra» vale cualquier sitio público).
 
   const refs = body.referencias
   if (!Array.isArray(refs) || refs.length !== 2) return { ok: false, error: 'Necesitamos 2 referencias laborales recientes.' }

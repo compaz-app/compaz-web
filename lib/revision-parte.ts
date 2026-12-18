@@ -3,7 +3,7 @@
 
 export const DOCUMENTOS = ['cedula', 'antecedentes'] as const
 export type DocumentoVerificacion = typeof DOCUMENTOS[number]
-export const REDES = ['instagram', 'facebook', 'x'] as const
+export const REDES = ['instagram', 'facebook', 'x', 'otra'] as const
 export type RedVerificacion = typeof REDES[number]
 /** Cada pieza se revisa POR SEPARADO (2026-12-19): los dos documentos, cada red social y cada referencia (ref_1, ref_2). */
 export type ParteVerificacion = DocumentoVerificacion | `red_${RedVerificacion}` | `ref_${number}`
@@ -11,7 +11,7 @@ export type TipoParte = 'documento' | 'red' | 'referencia'
 export type EstadoParte = 'aprobado' | 'problema'
 
 export const NOMBRE_DOCUMENTO: Record<DocumentoVerificacion, string> = { cedula: 'Cédula', antecedentes: 'Antecedentes penales' }
-export const NOMBRE_RED: Record<RedVerificacion, string> = { instagram: 'Instagram', facebook: 'Facebook', x: 'X' }
+export const NOMBRE_RED: Record<RedVerificacion, string> = { instagram: 'Instagram', facebook: 'Facebook', x: 'X', otra: 'Otra red' }
 
 export function tipoParte(p: string): TipoParte { return p.startsWith('red_') ? 'red' : p.startsWith('ref_') ? 'referencia' : 'documento' }
 export function nombreParte(p: string): string {
@@ -50,7 +50,7 @@ export interface ParteRevisada { estado: EstadoParte; motivo?: string; nota?: st
 export type Revision = Partial<Record<string, ParteRevisada>>
 
 export const esDocumento = (x: unknown): x is DocumentoVerificacion => typeof x === 'string' && (DOCUMENTOS as readonly string[]).includes(x)
-export const esParte = (x: unknown): x is ParteVerificacion => esDocumento(x) || (typeof x === 'string' && (/^red_(instagram|facebook|x)$/.test(x) || /^ref_[1-5]$/.test(x)))
+export const esParte = (x: unknown): x is ParteVerificacion => esDocumento(x) || (typeof x === 'string' && (/^red_(instagram|facebook|x|otra)$/.test(x) || /^ref_[1-5]$/.test(x)))
 
 /** Verificar exige cédula y antecedentes aprobados. Las redes y las referencias se revisan pero no frenan. */
 export function documentosFaltantes(rev: Revision | null | undefined): DocumentoVerificacion[] {

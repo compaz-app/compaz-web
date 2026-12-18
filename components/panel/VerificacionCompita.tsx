@@ -11,7 +11,7 @@ import {
 
 type Datos = {
   cedula: string; cedula_foto_url: string | null; antecedentes_url: string | null
-  redes: { instagram?: string; facebook?: string; x?: string }
+  redes: { instagram?: string; facebook?: string; x?: string; otra?: string }
   referencias: { nombre: string; telefono: string; cargo: string }[]
   declaracion_version: string; declaracion_aceptada_en: string
   revision: Revision

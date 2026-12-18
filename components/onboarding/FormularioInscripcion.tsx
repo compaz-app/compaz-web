@@ -128,7 +128,7 @@ function OnboardingForm({ vistaPrevia }: { vistaPrevia: boolean }) {
 
   // Verificación de identidad. A propósito NO se guarda en el borrador del navegador: son datos sensibles.
   const [ver, setVer] = useState({
-    cedula_tipo: 'V', cedula_numero: '', instagram: '', facebook: '', x: '', acepta: false,
+    cedula_tipo: 'V', cedula_numero: '', instagram: '', facebook: '', x: '', otra: '', acepta: false,
     refs: [{ nombre: '', telefono: '', cargo: '' }, { nombre: '', telefono: '', cargo: '' }],
   })
   const [verDeclaracion, setVerDeclaracion] = useState(false)
@@ -318,7 +318,7 @@ function OnboardingForm({ vistaPrevia }: { vistaPrevia: boolean }) {
             ? { edit_token: editToken }
             : {
               cedula_tipo: ver.cedula_tipo, cedula_numero: ver.cedula_numero, cedula_foto_ruta: docs.cedula?.ruta ?? '', antecedentes_ruta: docs.antecedentes?.ruta ?? '',
-              redes: { instagram: ver.instagram, facebook: ver.facebook, x: ver.x }, referencias: ver.refs, acepta_declaracion: ver.acepta,
+              redes: { instagram: ver.instagram, facebook: ver.facebook, x: ver.x, otra: ver.otra }, referencias: ver.refs, acepta_declaracion: ver.acepta,
             }),
         }),
       })
@@ -716,6 +716,7 @@ function OnboardingForm({ vistaPrevia }: { vistaPrevia: boolean }) {
                   <input value={ver.instagram} onChange={(e) => setVer({ ...ver, instagram: e.target.value })} style={s.input} placeholder="Instagram: instagram.com/tu_usuario" autoComplete="off" />
                   <input value={ver.facebook} onChange={(e) => setVer({ ...ver, facebook: e.target.value })} style={s.input} placeholder="Facebook: facebook.com/tu.usuario" autoComplete="off" />
                   <input value={ver.x} onChange={(e) => setVer({ ...ver, x: e.target.value })} style={s.input} placeholder="X: x.com/tu_usuario" autoComplete="off" />
+                  <input value={ver.otra} onChange={(e) => setVer({ ...ver, otra: e.target.value })} style={s.input} placeholder="Otra red (TikTok, LinkedIn…): enlace a tu perfil" autoComplete="off" />
                 </div>
               </div>
 
