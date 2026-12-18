@@ -261,3 +261,65 @@ describe('«Otra red»', () => {
     assert.equal(normalizarRed('instagram', 'tiktok.com/@maria'), null, 'Instagram sigue exigiendo instagram.com')
   })
 })
+
+import { GET as previaPlanilla, POST as enviarPlanillaRuta } from '@/app/api/admin/enviar-planilla/route'
+import { GET as validarToken } from '@/app/api/onboarding/validar-token/route'
+
+describe('«Enviar planilla» a un compita del CMC que no la completó (2026-12-19)', () => {
+  const sinPlanilla = () => mkCompita({ nombre: 'Carlos Lira', email: 'carlos@mail.test', estado: 'inactivo', verificado: false, telefono: null, zona: 'Distrito Capital — Libertador', descripcion: 'Estudiante de Ciencias Políticas', servicios: ['Conversación y compañía', 'Paseos'], foto_url: 'https://x.test/f.jpg', horarios_disponibles: [{ dia: 'lunes', inicio: '09:00', fin: '13:00' }] })
+  const enviar = (id: string) => enviarPlanillaRuta(req('/api/admin/enviar-planilla', { json: { compita_id: id } }))
+
+  test('sin sesión de administrador, 401', async () => {
+    const c = sinPlanilla(); session.user = null as any
+    assert.equal((await enviar(c.id)).status, 401)
+    assert.equal((await previaPlanilla(req(`/api/admin/enviar-planilla?compita_id=${c.id}`))).status, 401)
+  })
+
+  test('la vista previa no envía nada; confirmar manda el correo con el enlace y lo devuelve', async () => {
+    const c = sinPlanilla(); adm()
+    const p = await (await previaPlanilla(req(`/api/admin/enviar-planilla?compita_id=${c.id}`))).json()
+    assert.equal(p.data.nombre, 'Carlos Lira'); assert.equal(p.data.correo, true); assert.equal(p.data.vigencia, 14)
+    assert.equal(emailsA('carlos@mail.test').length, 0); assert.equal(db.rows('onboarding_tokens').length, 0)
+    const r = await (await enviar(c.id)).json()
+    assert.equal(r.data.correo, true); assert.match(r.data.enlace, /\/onboarding\?token=/)
+    assert.equal(emailsA('carlos@mail.test').length, 1)
+    assert.ok(emailsA('carlos@mail.test')[0].html.includes(r.data.enlace))
+  })
+
+  test('el enlace nuevo llega con TODO el perfil precargado, y reenviar anula el anterior', async () => {
+    const c = sinPlanilla(); adm()
+    const e1 = (await (await enviar(c.id)).json()).data.enlace
+    const e2 = (await (await enviar(c.id)).json()).data.enlace
+    const t1 = e1.split('token=')[1], t2 = e2.split('token=')[1]
+    assert.equal((await (await validarToken(req(`/api/onboarding/validar-token?token=${t1}`))).json()).valido, false, 'el anterior deja de servir')
+    const v = await (await validarToken(req(`/api/onboarding/validar-token?token=${t2}`))).json()
+    assert.equal(v.valido, true)
+    assert.equal(v.precarga.zona, 'Distrito Capital — Libertador'); assert.equal(v.precarga.descripcion, 'Estudiante de Ciencias Políticas')
+    assert.deepEqual(v.precarga.servicios, ['Conversación y compañía', 'Paseos']); assert.equal(v.precarga.foto_url, 'https://x.test/f.jpg')
+    assert.equal(v.precarga.horarios.length, 1)
+  })
+
+  test('sin correo: no falla, devuelve el enlace para copiarlo', async () => {
+    const c = sinPlanilla(); c.email = null; adm()
+    const r = await (await enviar(c.id)).json()
+    assert.equal(r.data.correo, false); assert.ok(r.data.enlace)
+  })
+
+  test('no se envía a quien ya está verificado, ya entregó su planilla o está bloqueado', async () => {
+    adm()
+    const ver = sinPlanilla(); ver.verificado = true
+    assert.equal((await enviar(ver.id)).status, 409)
+    const ya = conVerificacion(sinPlanilla(), false)
+    assert.equal((await enviar(ya.id)).status, 409)
+    const blo = sinPlanilla(); blo.estado = 'bloqueado'
+    assert.equal((await enviar(blo.id)).status, 409)
+    assert.equal((await enviar('00000000-0000-0000-0000-000000000000')).status, 404)
+    assert.equal((await enviar('no-es-un-id')).status, 400)
+  })
+
+  test('sin planilla entregada, la ficha recibe un 404 con un mensaje limpio (sin «no encontrado» repetido)', async () => {
+    const c = sinPlanilla(); adm()
+    const r = await leerVerificacionRuta(req(`/api/admin/verificacion-compita?id=${c.id}`))
+    assert.equal(r.status, 404); assert.ok(!(await r.json()).error.includes('no encontrado'))
+  })
+})

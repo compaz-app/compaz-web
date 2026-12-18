@@ -207,7 +207,17 @@ function OnboardingForm({ vistaPrevia }: { vistaPrevia: boolean }) {
       .then((d) => {
         setTokenValido(d.valido ?? false)
         // Compita del CMC: su nombre y correo ya se conocen.
-        if (d.precarga) setForm((f) => ({ ...f, nombre: f.nombre || d.precarga.nombre, email: f.email || d.precarga.email }))
+        if (d.precarga) {
+          const p = d.precarga
+          setForm((f) => ({
+            ...f, nombre: f.nombre || p.nombre, email: f.email || p.email, telefono: f.telefono || (/^\+58(412|422|414|424|416|426)\d{7}$/.test(p.telefono ?? '') ? p.telefono : ''), // solo si es un móvil venezolano válido
+            descripcion: f.descripcion || p.descripcion || '', servicios: f.servicios.length ? f.servicios : (p.servicios ?? []),
+          }))
+          // Lo que ya tenía en su perfil, para que solo corrija y complete (lo que el borrador del navegador ya trae no se pisa).
+          if (p.zona) setZonas((z) => z.length ? z : String(p.zona).split(', ').map((x: string) => x.trim()).filter(Boolean))
+          if (p.horarios?.length) setHorarios((h) => h.length ? h : p.horarios)
+          if (p.foto_url) setFotoPreview((f) => f ?? p.foto_url)
+        }
       })
       .catch(() => setTokenValido(false))
   }, [token, preview])

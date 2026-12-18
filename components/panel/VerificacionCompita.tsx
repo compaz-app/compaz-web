@@ -25,6 +25,9 @@ const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-VE')
 export default function VerificacionCompita({ compitaId }: { compitaId: string }) {
   const [datos, setDatos] = useState<Datos | null>(null)
   const [vacio, setVacio] = useState<string | null>(null)
+  const [sinPlanilla, setSinPlanilla] = useState(false)
+  const [envio, setEnvio] = useState<{ nombre: string; correo: boolean; vigencia: number } | null>(null)
+  const [enlacePlanilla, setEnlacePlanilla] = useState<string | null>(null)
   const [cargando, setCargando] = useState(true)
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -40,7 +43,7 @@ export default function VerificacionCompita({ compitaId }: { compitaId: string }
     try {
       const r = await fetch(`/api/admin/verificacion-compita?id=${encodeURIComponent(compitaId)}`)
       const j = await r.json().catch(() => null) as { data?: Datos; error?: string } | null
-      if (r.ok && j?.data) setDatos(j.data); else { setDatos(null); setVacio(j?.error ?? 'No se pudo abrir la verificación.') }
+      if (r.ok && j?.data) setDatos(j.data); else { setDatos(null); setSinPlanilla(r.status === 404); setVacio(j?.error ?? 'No se pudo abrir la verificación.') }
     } finally { setCargando(false) }
   }, [compitaId])
   useEffect(() => { void cargar() }, [cargar])
@@ -53,6 +56,22 @@ export default function VerificacionCompita({ compitaId }: { compitaId: string }
       if (!r.ok) { setFallo(j?.error ?? 'No se pudo guardar. Intenta de nuevo.'); return null }
       return j?.data ?? {}
     } catch { setFallo('No se pudo guardar. Revisa la conexión.'); return null } finally { setOcupado(null) }
+  }
+
+  async function abrirEnvio() {
+    setOcupado('planilla:previa'); setFallo(null); setAviso(null)
+    try {
+      const r = await fetch(`/api/admin/enviar-planilla?compita_id=${encodeURIComponent(compitaId)}`)
+      const j = await r.json().catch(() => null) as { data?: { nombre: string; correo: boolean; vigencia: number }; error?: string } | null
+      if (!r.ok || !j?.data) { setFallo(j?.error ?? 'No se pudo preparar el envío.'); return }
+      setEnvio(j.data)
+    } catch { setFallo('No se pudo preparar el envío. Revisa la conexión.') } finally { setOcupado(null) }
+  }
+  async function enviarPlanilla() {
+    const r = await llamar('/api/admin/enviar-planilla', {}, 'planilla:enviar')
+    if (!r) return
+    setEnvio(null); setEnlacePlanilla(String(r.enlace ?? ''))
+    setAviso(r.correo ? 'Planilla enviada por correo. Le llega con sus datos ya cargados. También puedes copiar el enlace y mandárselo tú.' : 'No se pudo enviar por correo (no tiene correo o falló). Copia el enlace y mándaselo tú.')
   }
 
   async function marcar(parte: ParteVerificacion, estado: 'aprobado' | 'problema' | 'pendiente') {
@@ -83,7 +102,33 @@ export default function VerificacionCompita({ compitaId }: { compitaId: string }
   }
 
   if (cargando && !datos) return <section className="space-y-2"><TituloBloque>Verificación de identidad</TituloBloque><p className="text-sm text-texto-sutil">Cargando...</p></section>
-  if (!datos) return <section className="space-y-2"><TituloBloque>Verificación de identidad</TituloBloque><p className="text-sm text-texto-sutil">{vacio}</p></section>
+  if (!datos) return (
+    <section className="space-y-2">
+      <TituloBloque>Verificación de identidad</TituloBloque>
+      <p className="text-sm text-texto-sutil">{vacio}</p>
+      {fallo && <Aviso tamano="compacto" tono="peligro">{fallo}</Aviso>}
+      {aviso && <Aviso tamano="compacto" tono="exito">{aviso}</Aviso>}
+      {sinPlanilla && !envio && (
+        <Boton tamano="chico" variante="secundario" cargando={ocupado === 'planilla:previa'} onClick={abrirEnvio} info="Le manda la planilla de inscripción (datos, cédula, antecedentes, redes y referencias). Le llega con lo que ya tiene en su perfil cargado, así que solo completa lo que falta. Antes te muestra a quién va y te pide confirmar.">Enviar planilla</Boton>
+      )}
+      {envio && (
+        <div className="space-y-2 rounded-lg border-2 border-morado-medio bg-blanco p-3">
+          <p className="text-sm font-bold text-morado-profundo">Enviar la planilla a {envio.nombre}</p>
+          <p className="text-xs text-texto-medio">{envio.correo ? 'Saldrá por correo.' : 'No tiene correo: al confirmar solo se genera el enlace para que se lo mandes tú.'} El enlace es personal y vale {envio.vigencia} días. Si ya tenía uno sin usar, ese deja de servir. La planilla le llega con los datos de su perfil ya cargados.</p>
+          <div className="flex flex-wrap gap-2">
+            <Boton tamano="chico" variante="primario" cargando={ocupado === 'planilla:enviar'} onClick={enviarPlanilla} info="Crea el enlace y lo manda por correo ahora mismo.">Enviar planilla</Boton>
+            <Boton tamano="chico" variante="secundario" onClick={() => setEnvio(null)} info="Cierra esto sin enviar nada.">Cancelar</Boton>
+          </div>
+        </div>
+      )}
+      {enlacePlanilla && (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-texto-medio">
+          <span className="min-w-0 [overflow-wrap:anywhere]">{enlacePlanilla}</span>
+          <Boton tamano="chico" variante="secundario" onClick={() => navigator.clipboard?.writeText(enlacePlanilla)} info="Copia el enlace para mandárselo por otro canal, por ejemplo WhatsApp.">Copiar enlace</Boton>
+        </p>
+      )}
+    </section>
+  )
 
   const rev = datos.revision ?? {}
   const redes = REDES.filter((k) => datos.redes[k])

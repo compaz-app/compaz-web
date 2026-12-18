@@ -19,7 +19,7 @@ describe('planilla para compitas del CMC', () => {
   test('la invitación valida y precarga el nombre y el correo del compita del CMC', async () => {
     const c = cmc(); const t = await token(c)
     const r = await (await validarToken(req(`/api/onboarding/validar-token?token=${t}`))).json()
-    assert.equal(r.valido, true); assert.deepEqual(r.precarga, { nombre: 'Carlos Lira', email: 'carlos@mail.test' })
+    assert.equal(r.valido, true); assert.equal(r.precarga.nombre, 'Carlos Lira'); assert.equal(r.precarga.email, 'carlos@mail.test'); assert.deepEqual(r.precarga.servicios, [])
   })
 
   test('la planilla COMPLETA el perfil existente: no crea otro, guarda la verificación y sigue inactivo', async () => {
