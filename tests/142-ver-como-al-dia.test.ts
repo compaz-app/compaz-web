@@ -22,6 +22,7 @@ const EXCEPCIONES: Record<string, string> = {
   '/panel/ver-como/compita/[id]': 'se abre desde la lista de personas',
   '/panel/perfil-publico/[id]': 'se abre desde la ficha de una persona',
   '/onboarding': 'necesita invitación; el equipo lo ve en /panel/ver-como/inscripcion',
+  '/documento': 'enlace de un solo uso para volver a subir un documento; el equipo lo ve en la ficha del compita (Pedir otro documento)',
   '/acuerdo': 'enlace con clave que recibe cada compita',
   '/contrato': 'enlace con clave que recibe cada cliente',
   '/pago': 'pantalla de un solo paso del cliente (según su plan)',

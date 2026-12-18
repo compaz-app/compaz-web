@@ -102,6 +102,23 @@ export async function sendInvitacionPlanillaCmc(email: string, nombre: string, e
   })
 }
 
+/** Se le pide al compita volver a subir UN documento (2026-12-19). Texto amable armado en lib/revision-verificacion.ts. Sin emojis: es un correo. */
+export async function sendPedirDocumento(email: string, t: { saludo: string; detalle: string; cierre: string }, enlace: string): Promise<void> {
+  await sendEmail({
+    to: email,
+    subject: 'Un detalle con tu documento en Compaz',
+    html: `
+      <div style="font-family: Inter, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px;">
+        <p style="font-size: 16px; color: #1A0A3C;">${escapeHtml(t.saludo)}</p>
+        <p style="font-size: 16px; color: #1A0A3C;">${escapeHtml(t.detalle)}</p>
+        <p style="text-align: center; padding: 12px 0;"><a href="${enlace}" style="background: #FF6B2B; color: #FFFFFF; padding: 14px 28px; border-radius: 12px; text-decoration: none; font-weight: 700;">Subir de nuevo</a></p>
+        <p style="font-size: 14px; color: #6B5C90;">${escapeHtml(t.cierre)} El enlace es personal y vale 7 días.</p>
+        <p style="font-size: 13px; color: #6B5C90;">${AVISO_FRAUDE}</p>
+      </div>
+    `,
+  })
+}
+
 /** El compita todavía no llenó su perfil público: se le manda el enlace para hacerlo (sin él, Telegram no se activa). Sin emojis: es un correo. */
 export async function sendCompletarPerfilCompita(email: string, nombre: string, enlace: string): Promise<void> {
   await sendEmail({

@@ -1,54 +1,145 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Boton from '@/components/ui/base/Boton'
+import Aviso from '@/components/ui/base/Aviso'
 import { TituloBloque } from '@/components/panel/ui'
+import {
+  MOTIVOS, MOTIVOS_IDS, NOTA_MAX, NOMBRE_PARTE, PARTES, resumenRevision,
+  type ParteVerificacion, type Revision, type MotivoRevision,
+} from '@/lib/revision-parte'
 
 type Datos = {
   cedula: string; cedula_foto_url: string | null; antecedentes_url: string | null
   redes: { instagram?: string; facebook?: string; x?: string }
   referencias: { nombre: string; telefono: string; cargo: string }[]
   declaracion_version: string; declaracion_aceptada_en: string
+  revision: Revision
 }
 
-// Verificación de identidad del compita (solo administrador). Se pide al tocar el botón: los enlaces a los documentos caducan a los 5 minutos y nunca se guardan.
+const ENLACE = 'font-bold text-morado-profundo underline'
+const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-VE')
+
+// Verificación de identidad del compita (solo administrador raíz). Cada parte se aprueba o se marca con problema por separado:
+// la cédula puede estar bien y los antecedentes salir borrosos. Los enlaces a los documentos caducan a los 5 minutos y nunca se guardan.
 export default function VerificacionCompita({ compitaId }: { compitaId: string }) {
   const [datos, setDatos] = useState<Datos | null>(null)
   const [vacio, setVacio] = useState<string | null>(null)
-  const [cargando, setCargando] = useState(false)
+  const [cargando, setCargando] = useState(true)
+  const [ocupado, setOcupado] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [fallo, setFallo] = useState<string | null>(null)
+  const [conProblema, setConProblema] = useState<ParteVerificacion | null>(null)
+  const [motivo, setMotivo] = useState<MotivoRevision>('borroso')
+  const [nota, setNota] = useState('')
+  const [enlace, setEnlace] = useState<{ doc: ParteVerificacion; url: string } | null>(null)
 
-  async function ver() {
+  const cargar = useCallback(async () => {
     setCargando(true); setVacio(null)
     try {
       const r = await fetch(`/api/admin/verificacion-compita?id=${encodeURIComponent(compitaId)}`)
       const j = await r.json().catch(() => null) as { data?: Datos; error?: string } | null
-      if (r.ok && j?.data) setDatos(j.data); else setVacio(j?.error ?? 'No se pudo abrir la verificación.')
+      if (r.ok && j?.data) setDatos(j.data); else { setDatos(null); setVacio(j?.error ?? 'No se pudo abrir la verificación.') }
     } finally { setCargando(false) }
+  }, [compitaId])
+  useEffect(() => { void cargar() }, [cargar])
+
+  async function llamar(ruta: string, cuerpo: Record<string, unknown>, clave: string) {
+    setOcupado(clave); setFallo(null); setAviso(null)
+    try {
+      const r = await fetch(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ compita_id: compitaId, ...cuerpo }) })
+      const j = await r.json().catch(() => null) as { data?: Record<string, unknown>; error?: string } | null
+      if (!r.ok) { setFallo(j?.error ?? 'No se pudo guardar. Intenta de nuevo.'); return null }
+      return j?.data ?? {}
+    } catch { setFallo('No se pudo guardar. Revisa la conexión.'); return null } finally { setOcupado(null) }
+  }
+
+  async function marcar(parte: ParteVerificacion, estado: 'aprobado' | 'problema' | 'pendiente') {
+    const r = await llamar('/api/admin/revisar-verificacion', { parte, estado, ...(estado === 'problema' ? { motivo, nota } : {}) }, `${parte}:${estado}`)
+    if (!r) return
+    setConProblema(null); setNota(''); setMotivo('borroso')
+    await cargar()
+  }
+
+  async function pedir(doc: 'cedula' | 'antecedentes') {
+    const r = await llamar('/api/admin/pedir-documento', { documento: doc }, `${doc}:pedir`) as { enlace?: string; correo?: boolean; telegram?: boolean } | null
+    if (!r?.enlace) return
+    setEnlace({ doc, url: r.enlace })
+    const donde = [r.correo ? 'correo' : null, r.telegram ? 'Telegram' : null].filter(Boolean).join(' y ')
+    setAviso(donde ? `Le avisamos por ${donde}. También puedes copiar el enlace y mandárselo tú.` : 'No pudimos avisarle (sin correo ni Telegram). Copia el enlace y mándaselo tú.')
+  }
+
+  if (cargando && !datos) return <section className="space-y-2"><TituloBloque>Verificación de identidad</TituloBloque><p className="text-sm text-texto-sutil">Cargando...</p></section>
+  if (!datos) return <section className="space-y-2"><TituloBloque>Verificación de identidad</TituloBloque><p className="text-sm text-texto-sutil">{vacio}</p></section>
+
+  const rev = datos.revision ?? {}
+  const redes = Object.entries(datos.redes).filter(([, v]) => v)
+
+  function contenido(parte: ParteVerificacion) {
+    if (parte === 'cedula') return <>Cédula <b>{datos!.cedula}</b>{datos!.cedula_foto_url && <> · <a className={ENLACE} href={datos!.cedula_foto_url} target="_blank" rel="noopener noreferrer">Abrir foto</a></>}</>
+    if (parte === 'antecedentes') return datos!.antecedentes_url ? <a className={ENLACE} href={datos!.antecedentes_url} target="_blank" rel="noopener noreferrer">Abrir certificado</a> : <span className="text-texto-sutil">Sin archivo</span>
+    if (parte === 'redes') return redes.length ? <span className="flex flex-wrap gap-x-3">{redes.map(([k, v]) => <a key={k} className={ENLACE} href={String(v)} target="_blank" rel="noopener noreferrer">{k === 'x' ? 'X' : k === 'instagram' ? 'Instagram' : 'Facebook'}</a>)}</span> : <span className="text-texto-sutil">Sin redes</span>
+    return <span>{datos!.referencias.length ? datos!.referencias.map((r, i) => <span key={i} className="block">{r.nombre}, {r.cargo}, {r.telefono}</span>) : 'Sin referencias'}</span>
   }
 
   return (
     <section className="space-y-2">
       <TituloBloque>Verificación de identidad</TituloBloque>
-      {!datos && <Boton tamano="compacto" variante="secundario" cargando={cargando} onClick={ver} info="Muestra su cédula, la foto de la cédula, los antecedentes penales, sus redes y sus 2 referencias. Los archivos se abren con un enlace que caduca a los 5 minutos. Solo para administradores.">Ver verificación</Boton>}
-      {vacio && <p className="text-sm text-texto-sutil">{vacio}</p>}
-      {datos && (
-        <div className="space-y-2 text-sm">
-          <p>Cédula <b>{datos.cedula}</b></p>
-          <p className="flex flex-wrap gap-3">
-            {datos.cedula_foto_url && <a className="font-bold text-morado-profundo underline" href={datos.cedula_foto_url} target="_blank" rel="noopener noreferrer">Foto de la cédula</a>}
-            {datos.antecedentes_url && <a className="font-bold text-morado-profundo underline" href={datos.antecedentes_url} target="_blank" rel="noopener noreferrer">Antecedentes penales</a>}
-          </p>
-          <p className="flex flex-wrap gap-3">
-            {Object.values(datos.redes).some(Boolean)
-              ? Object.entries(datos.redes).map(([k, v]) => v ? <a key={k} className="font-bold text-morado-profundo underline" href={v} target="_blank" rel="noopener noreferrer">{k === 'x' ? 'X' : k === 'instagram' ? 'Instagram' : 'Facebook'}</a> : null)
-              : <span className="text-texto-sutil">Sin redes</span>}
-          </p>
-          <ul className="space-y-1">
-            {datos.referencias.map((r, i) => <li key={i}>Referencia {i + 1}: <b>{r.nombre}</b>, {r.cargo}, {r.telefono}</li>)}
-          </ul>
-          <p className="text-texto-sutil">Declaración aceptada el {new Date(datos.declaracion_aceptada_en).toLocaleDateString('es-VE')} ({datos.declaracion_version}).</p>
-        </div>
-      )}
+      <p className="text-sm font-semibold text-morado-profundo">{resumenRevision(rev)}</p>
+      {fallo && <Aviso tamano="compacto" tono="peligro">{fallo}</Aviso>}
+      {aviso && <Aviso tamano="compacto" tono="exito">{aviso}</Aviso>}
+      <ul className="divide-y divide-borde rounded-xl border border-borde text-sm">
+        {PARTES.map((parte) => {
+          const p = rev[parte]
+          const esDoc = parte === 'cedula' || parte === 'antecedentes'
+          return (
+            <li key={parte} className="space-y-2 px-3 py-2">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold uppercase tracking-wide text-texto-sutil">{NOMBRE_PARTE[parte]}</p>
+                  <div className="[overflow-wrap:anywhere]">{contenido(parte)}</div>
+                </div>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${p?.estado === 'aprobado' ? 'bg-verde-claro text-verde-oscuro' : p?.estado === 'problema' ? 'bg-rojo-claro text-rojo-oscuro' : 'bg-fondo-claro text-texto-medio'}`}>
+                  {p?.estado === 'aprobado' ? (esDoc ? 'Aprobada' : 'Revisada') : p?.estado === 'problema' ? 'Hay un problema' : 'Pendiente'}
+                </span>
+              </div>
+              {p?.estado === 'problema' && <p className="text-texto-medio"><b>{p.motivo ? MOTIVOS[p.motivo].etiqueta : 'Problema'}</b>{p.nota ? `: ${p.nota}` : ''}</p>}
+              {p && <p className="text-xs text-texto-sutil">{p.por} · {fecha(p.en)}</p>}
+              {conProblema === parte ? (
+                <div className="space-y-2 rounded-lg border border-borde bg-fondo-claro p-2">
+                  <label className="block text-xs font-bold text-texto-medio">¿Cuál es el problema?
+                    <select value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoRevision)} className="mt-1 block w-full rounded-lg border border-borde bg-blanco px-2 py-1.5 text-sm font-normal">
+                      {MOTIVOS_IDS.map((id) => <option key={id} value={id}>{MOTIVOS[id].etiqueta}</option>)}
+                    </select>
+                  </label>
+                  <label className="block text-xs font-bold text-texto-medio">Nota para el compita (opcional)
+                    <textarea value={nota} maxLength={NOTA_MAX} onChange={(e) => setNota(e.target.value)} rows={2} className="mt-1 block w-full rounded-lg border border-borde bg-blanco px-2 py-1.5 text-sm font-normal" />
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    <Boton tamano="chico" variante="peligro" cargando={ocupado === `${parte}:problema`} onClick={() => marcar(parte, 'problema')} info="Guarda el problema. Después puedes pedirle al compita que suba otro documento.">Guardar problema</Boton>
+                    <Boton tamano="chico" variante="secundario" onClick={() => setConProblema(null)} info="Cierra esto sin guardar nada.">Cancelar</Boton>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {p?.estado !== 'aprobado' && <Boton tamano="chico" variante="secundario" cargando={ocupado === `${parte}:aprobado`} onClick={() => marcar(parte, 'aprobado')} info={esDoc ? 'Marca este documento como revisado y bueno. Para verificar al compita hacen falta la cédula y los antecedentes aprobados.' : 'Marca esto como revisado. No frena la verificación.'}>{esDoc ? 'Aprobar' : 'Marcar revisadas'}</Boton>}
+                  {esDoc && p?.estado !== 'problema' && <Boton tamano="chico" variante="secundario" onClick={() => { setConProblema(parte); setMotivo('borroso'); setNota('') }} info="Úsalo si no se lee, está cortado, vencido o no coincide. Eliges el motivo y puedes pedirle al compita que lo suba de nuevo, sin rehacer toda la planilla.">Hay un problema</Boton>}
+                  {esDoc && p?.estado === 'problema' && <Boton tamano="chico" variante="primario" cargando={ocupado === `${parte}:pedir`} onClick={() => pedir(parte)} info="Le llega al compita un mensaje amable con un enlace de un solo uso para subir solo este documento. Lo ya aprobado queda aprobado.">Pedir otro documento</Boton>}
+                  {p && <Boton tamano="chico" variante="fantasma" cargando={ocupado === `${parte}:pendiente`} onClick={() => marcar(parte, 'pendiente')} info="Quita la marca y vuelve a dejar esta parte como pendiente.">Dejar pendiente</Boton>}
+                </div>
+              )}
+              {enlace?.doc === parte && (
+                <p className="flex flex-wrap items-center gap-2 text-xs text-texto-medio">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{enlace.url}</span>
+                  <Boton tamano="chico" variante="secundario" onClick={() => navigator.clipboard?.writeText(enlace.url)} info="Copia el enlace para mandárselo por otro canal, por ejemplo WhatsApp.">Copiar enlace</Boton>
+                </p>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <p className="text-xs text-texto-sutil">Declaración aceptada el {fecha(datos.declaracion_aceptada_en)} ({datos.declaracion_version}). Los enlaces a los documentos caducan a los 5 minutos.</p>
+      <Boton tamano="chico" variante="fantasma" cargando={cargando} onClick={cargar} info="Vuelve a pedir los documentos para tener enlaces nuevos si caducaron.">Actualizar enlaces</Boton>
     </section>
   )
 }

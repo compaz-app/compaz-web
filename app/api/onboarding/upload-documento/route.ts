@@ -3,17 +3,14 @@
 // Revisa la calidad de las imágenes (borrosa, oscura, muy pequeña) y las rechaza con un mensaje que dice qué hacer; un PDF solo se comprueba que sea PDF.
 import { NextRequest } from 'next/server'
 import { createAdminSupabase } from '@/lib/supabase-server'
-import { tipoImagenReal, limpiarImagen } from '@/lib/imagen'
+import { prepararDocumento } from '@/lib/documento-subida'
 import { BUCKET_DOCUMENTOS, carpetaPendiente } from '@/lib/verificacion-compita'
-import { evaluarCalidad } from '@/lib/calidad-documento'
 import { intentosActuales, sumarIntento, vencimientoIntentos } from '@/lib/limite'
 import { explicarEspera } from '@/lib/esperas'
 import { ok, err, errEspera } from '@/lib/api'
 
-const MAX_BYTES = 8 * 1024 * 1024
 export const MAX_SUBIDAS_HORA = 10
 const VENTANA_MIN = 60
-const esPdf = (b: Uint8Array) => b.length > 5 && String.fromCharCode(...b.slice(0, 5)) === '%PDF-'
 
 export async function POST(req: NextRequest) {
   const fd = await req.formData().catch(() => null)
@@ -36,23 +33,9 @@ export async function POST(req: NextRequest) {
   }
   await sumarIntento(clave, VENTANA_MIN)
 
-  if (archivo.size > MAX_BYTES) return err('El archivo pesa demasiado. Toma la foto de nuevo o sube un PDF de menos de 8 MB.')
-
-  const buf = Buffer.from(await archivo.arrayBuffer())
-  let bytes: Uint8Array = buf
-  let contentType = 'application/pdf'
-  let ext = 'pdf'
-  if (esPdf(buf)) {
-    if (tipo === 'cedula') return err('La foto de la cédula debe ser una imagen (JPG, PNG o WebP).')
-  } else if (tipoImagenReal(buf)) {
-    const calidad = await evaluarCalidad(buf)
-    if (!calidad.ok) return err(calidad.mensaje, 422)
-    // Sin metadatos (GPS), girada y en WebP; se deja más grande que la foto de perfil para que la cédula se lea bien.
-    const limpia = await limpiarImagen(buf, { maxLado: 2400, calidad: 88 })
-    bytes = limpia.bytes; contentType = limpia.contentType; ext = limpia.ext
-  } else {
-    return err(tipo === 'cedula' ? 'Sube una imagen válida (JPG, PNG o WebP).' : 'Sube una imagen o un PDF válido.')
-  }
+  const doc = await prepararDocumento(archivo, tipo)
+  if (!doc.ok) return err(doc.mensaje, doc.status)
+  const { bytes, contentType, ext } = doc
 
   const ruta = `${carpetaPendiente(token)}/${tipo}-${Date.now()}.${ext}`
   const { error } = await admin.storage.from(BUCKET_DOCUMENTOS).upload(ruta, bytes, { contentType, upsert: false })

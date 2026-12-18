@@ -1,6 +1,6 @@
 /* eslint-disable */
 // Recorridos completos y encadenados: admin + compita + cliente + crons + Daily sobre la MISMA base de datos.
-import { db, net, session, limpiar, req, tgText, tgBtn, tgFoto, ultimoTg, tgPara, emailsA, cron, ahoraMas, hoyVEstr, firmaDaily, mkCompita, mkCliente, confirmarLlegada, avisosAdmin, confirmarPropuesta, conDireccion, despacharDiferidos, verif } from './harness'
+import { db, net, session, limpiar, req, tgText, tgBtn, tgFoto, ultimoTg, tgPara, emailsA, cron, ahoraMas, hoyVEstr, firmaDaily, mkCompita, aprobarDocumentos, mkCliente, confirmarLlegada, avisosAdmin, confirmarPropuesta, conDireccion, despacharDiferidos, verif } from './harness'
 import { beforeEach, test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { tokenRating } from '@/lib/links'
@@ -77,6 +77,7 @@ describe('RECORRIDO 1: de la invitación de la compita hasta la valoración, tod
 
     // ── 5. El admin la verifica → aparece en el mapa
     admin()
+    aprobarDocumentos(lucia.id)
     await toggleVerificado(req('/api/admin/toggle-verificado', { json: { compita_id: lucia.id, verificado: true } }))
     assert.deepEqual((await (await (cobertura as any)()).json()).data.zonas, ['Zulia'])
 

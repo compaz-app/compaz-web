@@ -18,7 +18,9 @@ async function miniatura(f: File): Promise<string | null> {
 
 export type DocumentoSubido = { ruta: string; nombre: string }
 
-export default function SubidaDocumento({ tipo, token, aceptaPdf, textoBoton, valor, onChange, simulado }: {
+export default function SubidaDocumento({ tipo, token, aceptaPdf, textoBoton, valor, onChange, simulado, endpoint = '/api/onboarding/upload-documento' }: {
+  /** Ruta que recibe el archivo. Por defecto la de la planilla; el reenvío de un documento usa la suya. */
+  endpoint?: string
   /** Vista previa del formulario (sin invitación): no se sube nada, solo se muestra cómo queda. */
   simulado?: boolean
   tipo: 'cedula' | 'antecedentes'
@@ -43,7 +45,7 @@ export default function SubidaDocumento({ tipo, token, aceptaPdf, textoBoton, va
       fd.append('archivo', esImagen ? await reducirFoto(f, { maxLado: 2400, calidad: 0.9 }) : f)
       fd.append('tipo', tipo)
       fd.append('token', token)
-      const r = await fetch('/api/onboarding/upload-documento', { method: 'POST', body: fd })
+      const r = await fetch(endpoint, { method: 'POST', body: fd })
       const j = await r.json().catch(() => null) as { data?: { ruta?: string }; error?: string; porQue?: string } | null
       if (!r.ok || !j?.data?.ruta) { setError({ texto: j?.error ?? 'No se pudo subir el archivo. Intenta de nuevo.', porQue: j?.porQue }); return }
       setVista(esImagen ? await miniatura(f) : null)

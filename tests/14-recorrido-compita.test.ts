@@ -1,6 +1,6 @@
 /* eslint-disable */
 // Recorrido de la compita de punta a punta, buscando callejones sin salida.
-import { db, net, session, limpiar, req, tgText, ultimoTg, tgPara, emailsA, cron, hoyVEstr, mkCliente, mkVisita, confirmarLlegada, verif } from './harness'
+import { db, net, session, limpiar, req, tgText, ultimoTg, tgPara, emailsA, cron, hoyVEstr, mkCliente, mkVisita, confirmarLlegada, verif, aprobarDocumentos } from './harness'
 import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { POST as generarInvite } from '@/app/api/admin/generar-invite/route'
@@ -11,7 +11,7 @@ import { POST as webhook } from '@/app/api/telegram-webhook/route'
 beforeEach(limpiar)
 const admin = () => { session.user = { id: 'adm', email: 'admin@compaz.test' } }
 const codigoDe = (to: string) => emailsA(to).at(-1)!.html.match(/>(\d{6})</)![1]
-const verificar = (id: string, v = true) => { admin(); return toggleVerificado(req('/api/admin/toggle-verificado', { json: { compita_id: id, verificado: v } })) }
+const verificar = (id: string, v = true) => { admin(); if (v) aprobarDocumentos(id); return toggleVerificado(req('/api/admin/toggle-verificado', { json: { compita_id: id, verificado: v } })) }
 
 async function registrarCompita(email: string | null = 'rosa@mail.test') {
   admin()

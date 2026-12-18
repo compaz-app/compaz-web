@@ -3,6 +3,7 @@
 import { createHash } from 'crypto'
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { normalizarTelefono } from '@/lib/captacion'
+import type { Revision } from '@/lib/revision-parte'
 
 export const BUCKET_DOCUMENTOS = 'documentos-compitas'
 export { DECLARACION_VERSION, DECLARACION_TEXTO, DECLARACION_PROVISIONAL } from '@/lib/declaracion-compita'
@@ -114,5 +115,5 @@ export async function leerVerificacion(compitaId: string) {
   const { data } = await admin.from('compita_verificacion').select('*').eq('compita_id', compitaId).maybeSingle()
   if (!data) return null
   const firmar = async (ruta: string) => (await admin.storage.from(BUCKET_DOCUMENTOS).createSignedUrl(ruta, 300)).data?.signedUrl ?? null
-  return { ...data, cedula_foto_url: await firmar(data.cedula_foto_ruta), antecedentes_url: await firmar(data.antecedentes_ruta) }
+  return { ...data, revision: (data.revision ?? {}) as Revision, cedula_foto_url: await firmar(data.cedula_foto_ruta), antecedentes_url: await firmar(data.antecedentes_ruta) }
 }

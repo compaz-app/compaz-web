@@ -138,10 +138,18 @@ export const ahoraMas = (min: number) => new Date(Date.now() + min * 60_000).toI
 export function mkCompita(o: Record<string, any> = {}) {
   return db.seed('compitas', { nombre: 'María Pérez', zona: 'Caracas', email: `maria${Math.random().toString(36).slice(2, 6)}@mail.test`, estado: 'activo', verificado: true, descripcion: 'Cuidadora con experiencia', servicios: ['Compañía'], horarios_disponibles: [{ dia: 'lunes', inicio: '09:00', fin: '12:00' }], telegram_chat_id: String(Math.floor(Math.random() * 1e9)), ...o })
 }
-/** Le da a un compita su verificación (cédula, antecedentes...). Sin ella no se puede verificar (2026-12-18). */
-export function conVerificacion<T extends Record<string, any>>(c: T): T {
-  db.seed('compita_verificacion', { compita_id: c.id, cedula: `V-${Math.floor(Math.random() * 9e7 + 1e7)}`, redes: {}, referencias: [] })
+/** Le da a un compita su verificación (cédula, antecedentes...). Sin ella no se puede verificar (2026-12-18); con `aprobada: false` queda sin revisar (2026-12-19). */
+export function conVerificacion<T extends Record<string, any>>(c: T, aprobada = true): T {
+  const en = new Date().toISOString()
+  const revision = aprobada ? { cedula: { estado: 'aprobado', por: 'pruebas', en }, antecedentes: { estado: 'aprobado', por: 'pruebas', en } } : {}
+  db.seed('compita_verificacion', { compita_id: c.id, cedula: `V-${Math.floor(Math.random() * 9e7 + 1e7)}`, cedula_foto_ruta: 'x/cedula.webp', antecedentes_ruta: 'x/antec.pdf', redes: {}, referencias: [], revision })
   return c
+}
+/** Aprueba la cédula y los antecedentes de un compita que ya tiene verificación (lo que el equipo hace en la ficha antes de verificarlo). */
+export function aprobarDocumentos(compitaId: string) {
+  const en = new Date().toISOString()
+  const fila = db.rows('compita_verificacion').find((v: any) => v.compita_id === compitaId)
+  if (fila) fila.revision = { cedula: { estado: 'aprobado', por: 'pruebas', en }, antecedentes: { estado: 'aprobado', por: 'pruebas', en } }
 }
 export function mkCliente(o: Record<string, any> = {}) {
   const id = randomUUID()

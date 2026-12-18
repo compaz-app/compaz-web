@@ -1,6 +1,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // Compaz — Lógica de negocio para compitas
 // ══════════════════════════════════════════════════════════════════════════════
+import { documentosFaltantes, type Revision } from '@/lib/revision-parte'
 import { getAjuste } from '@/lib/ajustes'
 import { perfilCompleto, tieneHorasMinimas, PERFIL_MINIMO } from '@/lib/compita-perfil'
 import { createAdminSupabase } from '@/lib/supabase-server'
@@ -134,19 +135,27 @@ export async function rechazarCompita(id: string, motivo: string, actorCorreo: s
 
 /** Sin su verificación (cédula, antecedentes, referencias y declaración) un compita NUEVO no se verifica (decidido 2026-12-18). */
 export class VerificacionPendiente extends Error {
-  constructor() {
-    super('Este compita todavía no completó su verificación (cédula, antecedentes, referencias y declaración). Debe terminar la planilla de inscripción antes de verificarlo.')
+  constructor(mensaje?: string) {
+    super(mensaje ?? 'Este compita todavía no completó su verificación (cédula, antecedentes, referencias y declaración). Debe terminar la planilla de inscripción antes de verificarlo.')
     this.name = 'VerificacionPendiente'
   }
 }
 
-/** Lanza VerificacionPendiente si el compita no tiene verificación. Uno ya verificado se deja como está. */
+/**
+ * Lanza VerificacionPendiente si el compita no tiene verificación, o si la cédula o los antecedentes no están aprobados (2026-12-19).
+ * Uno ya verificado se deja como está.
+ */
 export async function exigirVerificacion(id: string): Promise<void> {
   const db = createAdminSupabase()
   const { data: c } = await db.from('compitas').select('verificado').eq('id', id).maybeSingle()
   if (c?.verificado === true) return // ya verificado: no se le quita nada
-  const { data: v } = await db.from('compita_verificacion').select('compita_id').eq('compita_id', id).maybeSingle()
+  const { data: v } = await db.from('compita_verificacion').select('compita_id, revision').eq('compita_id', id).maybeSingle()
   if (!v) throw new VerificacionPendiente()
+  const faltan = documentosFaltantes((v.revision ?? {}) as Revision)
+  if (faltan.length > 0) {
+    const nombres = faltan.map((d) => (d === 'cedula' ? 'la cédula' : 'los antecedentes penales')).join(' y ')
+    throw new VerificacionPendiente(`Falta aprobar ${nombres} en «Verificación de identidad» antes de verificar a este compita.`)
+  }
 }
 
 /**
