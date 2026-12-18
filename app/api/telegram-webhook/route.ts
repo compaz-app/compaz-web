@@ -42,7 +42,8 @@ import { esperaTelegram } from '@/lib/esperas'
 import { personaPausada } from '@/lib/pausas'
 import { confirmarCita, rechazarCita } from '@/lib/citas'
 import { clientesReportables, reportarCliente, esMotivoReporte, MOTIVOS_REPORTE, MOTIVOS_DE_RIESGO, CUANDO, type MotivoReporte, type Cuando } from '@/lib/bloqueos-compita'
-import { llegadaConFotoObligatoria, registrarLlegada, declararNadieAbre, cerrarSinAcceso, tecladoLlegada } from '@/lib/llegada'
+import { llegadaConFotoObligatoria, declararNadieAbre, cerrarSinAcceso, tecladoLlegada } from '@/lib/llegada'
+import { crearEnlaceSelfie, tecladoSelfie, TEXTO_PEDIR_SELFIE, bloqueaInicio } from '@/lib/llegada-selfie'
 import { notificar } from '@/lib/avisos'
 import { registrarNovedad } from '@/lib/novedades'
 import { AVISO_FRAUDE, AVISO_FUERA } from '@/lib/avisos-seguridad'
@@ -141,17 +142,11 @@ async function clearConfirmacion(supabase: ReturnType<typeof createAdminSupabase
   await supabase.from('telegram_estados').delete().eq('chat_id', `conf:${chatId}`)
 }
 
-// ── Llegada con foto: el compita debe mandar la foto de la fachada o la puerta antes de iniciar ─────────────────
-async function pedirFotoLlegada(supabase: ReturnType<typeof createAdminSupabase>, chatId: string, visitaId: string) {
-  await supabase.from('telegram_estados').upsert(
-    { chat_id: `lleg:${chatId}`, pendiente_accion: `llegada:${visitaId}`, pendiente_expira: new Date(Date.now() + 20 * 60_000).toISOString(), registro_pendiente: false },
-    { onConflict: 'chat_id' },
-  )
-  await sendTelegramMessage(
-    chatId,
-    `📸 <b>Para avisar que llegaste, envía una foto</b>\n\nTómale una foto a la fachada o a la puerta del lugar y mándala aquí. Es obligatoria: sirve para que la familia sepa que ya estás ahí.\n\nLa foto solo la ve la familia y se borra a los 90 días.`,
-    INLINE_REAGENDAR_VISITA,
-  )
+// ── Llegada con selfie: el compita se toma una selfie con la fachada detrás, con la cámara en vivo, desde un enlace web de un solo uso ─────────────────
+async function pedirFotoLlegada(_supabase: ReturnType<typeof createAdminSupabase>, chatId: string, visitaId: string, compitaId: string) {
+  const enlace = await crearEnlaceSelfie(visitaId, compitaId)
+  if (!enlace) { await sendTelegramMessage(chatId, `No pudimos preparar tu enlace. Toca ▶️ Iniciar visita de nuevo en un momento.`, INLINE_REAGENDAR_VISITA); return }
+  await sendTelegramMessage(chatId, TEXTO_PEDIR_SELFIE, tecladoSelfie(enlace))
 }
 
 async function guardarReporteYEnviarEmail(
@@ -807,7 +802,7 @@ async function procesarUpdate(update: TelegramUpdate): Promise<NextResponse> {
 
     // Foto de llegada obligatoria: sin ella no se avanza (y se pide aquí mismo).
     const exigeFoto = await llegadaConFotoObligatoria()
-    if (exigeFoto && !objetivo.llegada_en) { await pedirFotoLlegada(supabase, chatId, objetivo.id); return NextResponse.json({ ok: true }) }
+    if (exigeFoto && !objetivo.llegada_en) { await pedirFotoLlegada(supabase, chatId, objetivo.id, compita.id); return NextResponse.json({ ok: true }) }
 
     await setConfirmacion(supabase, chatId, 'iniciar', objetivo.id)
     await sendTelegramMessage(
@@ -1434,7 +1429,14 @@ async function procesarUpdate(update: TelegramUpdate): Promise<NextResponse> {
       // Aunque llegue por otro camino (un teclado viejo), sin la foto de llegada no se inicia.
       if (await llegadaConFotoObligatoria()) {
         const { data: sinLlegada } = await supabase.from('visitas').select('llegada_en').eq('id', conf.visitaId).eq('compita_id', compita.id).maybeSingle()
-        if (sinLlegada && !sinLlegada.llegada_en) { await pedirFotoLlegada(supabase, chatId, conf.visitaId); return NextResponse.json({ ok: true }) }
+        if (sinLlegada && !sinLlegada.llegada_en) { await pedirFotoLlegada(supabase, chatId, conf.visitaId, compita.id); return NextResponse.json({ ok: true }) }
+      }
+      // El cliente comparó la selfie y dijo que no es la persona (o pidió otra foto): no se inicia hasta que se resuelva.
+      const { data: rech } = await supabase.from('visitas').select('llegada_rechazo').eq('id', conf.visitaId).eq('compita_id', compita.id).maybeSingle()
+      if (bloqueaInicio((rech as { llegada_rechazo: string | null } | null)?.llegada_rechazo)) {
+        const nueva = (rech as { llegada_rechazo: string | null }).llegada_rechazo === 'no_se_ve'
+        if (nueva) { await pedirFotoLlegada(supabase, chatId, conf.visitaId, compita.id) } else { await sendTelegramMessage(chatId, `🛑 La visita no puede empezar todavía. Espera afuera: el equipo de Compaz te contactará.`, TECLADO_SIN_VISITA) }
+        return NextResponse.json({ ok: true })
       }
       // Pasa a confirmando_inicio: el cliente debe confirmar en el dashboard (max 5 min).
       const { data: visita, error: errInicio } = await supabase
@@ -1641,23 +1643,6 @@ async function procesarUpdate(update: TelegramUpdate): Promise<NextResponse> {
         return NextResponse.json({ ok: true })
       }
       await guardarReporteYEnviarEmail(supabase, chatId, compita, estadoNov.pendiente_accion, text)
-      return NextResponse.json({ ok: true })
-    }
-  }
-
-  // ── Foto de llegada: solo vale la que llega DESPUÉS de que el bot la pidió (el compita tocó "Iniciar visita") ─────
-  if (!isCallback && message.photo && message.photo.length > 0) {
-    const { data: esperando } = await supabase.from('telegram_estados').delete().eq('chat_id', `lleg:${chatId}`).like('pendiente_accion', 'llegada:%').select('pendiente_accion, pendiente_expira').maybeSingle()
-    if (esperando?.pendiente_accion && esperando.pendiente_expira && new Date(esperando.pendiente_expira).getTime() > Date.now()) {
-      const visitaId = esperando.pendiente_accion.split(':')[1]
-      const r = await registrarLlegada({ visitaId, compitaId: compita.id, fileId: message.photo[message.photo.length - 1].file_id })
-      if (!r.ok) {
-        if (r.motivo === 'foto') await supabase.from('telegram_estados').upsert({ chat_id: `lleg:${chatId}`, pendiente_accion: `llegada:${visitaId}`, pendiente_expira: new Date(Date.now() + 20 * 60_000).toISOString(), registro_pendiente: false }, { onConflict: 'chat_id' })
-        await sendTelegramMessage(chatId, r.motivo === 'foto' ? `No pudimos guardar la foto. Envíala de nuevo, por favor.` : `Esa visita ya no está programada.`, TECLADO_SIN_VISITA)
-        return NextResponse.json({ ok: true })
-      }
-      await setConfirmacion(supabase, chatId, 'iniciar', visitaId)
-      await sendTelegramMessage(chatId, `✅ <b>Llegada registrada.</b> La familia ya sabe que estás ahí.\n\n¿Qué pasó?`, tecladoLlegada(visitaId))
       return NextResponse.json({ ok: true })
     }
   }

@@ -26,7 +26,8 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { avisarAdmin } from '@/lib/telegram'
-import { sendBienvenidaCompita } from '@/lib/resend'
+import { sendInvitacionPlanillaCmc } from '@/lib/resend'
+import { crearInvitacionPlanillaCmc } from '@/lib/inscripcion-cmc'
 import { esc } from '@/lib/html'
 
 export const VERSION_FOTO = 1
@@ -457,7 +458,8 @@ async function enviarBienvenidaUnaVez(c: CompitaActual): Promise<true | false | 
     .eq('id', c.id).is('cmc_bienvenida_enviada_en', null).select('id').maybeSingle()
   if (!data) return false
   try {
-    await sendBienvenidaCompita(c.email as string, c.nombre, process.env.TELEGRAM_BOT_USERNAME ?? '')
+    // Habilitado en el CMC: recibe la planilla de inscripción (datos + verificación); Telegram viene después, al terminarla.
+    await sendInvitacionPlanillaCmc(c.email as string, c.nombre, await crearInvitacionPlanillaCmc(c.id))
     return true
   } catch (e) {
     // Libera la reserva para reintentarlo en la próxima foto

@@ -19,6 +19,7 @@ export interface TareaBandeja {
 export const ETIQUETA_TIPO: Record<string, string> = {
   emergencia: 'Emergencia',
   nadie_abre: 'Nadie abre',
+  llegada_no_es_compita: 'Identidad del compita',
   salida_seguridad: 'Salida por seguridad',
   visita_alargada: 'Visita alargada',
   pago_escalado: 'Pago', pago_insistido: 'Pago',
@@ -94,6 +95,8 @@ export type AccionTarea =
   | { tipo: 'llamada'; texto: string; info: string; reporte: ReporteLlamada }
   | { tipo: 'insistir'; texto: string; info: string; reenvios: number }
   | { tipo: 'sitio'; texto: string; info: string; visitaId: string }
+  /** Visita detenida porque el cliente dijo «no es mi compita»: el administrador decide si continúa o se cancela. */
+  | { tipo: 'identidad'; texto: string; info: string; visitaId: string }
   | { tipo: 'responder'; texto: string; info: string }
   /** `resumen`: una línea corta y visible de por qué está apagado y cuándo vuelve (el detalle va en el ⓘ, en `motivo`). */
   | { tipo: 'bloqueada'; texto: string; motivo: string; resumen?: string }
@@ -136,6 +139,9 @@ export function claseInsistir(t: { tipo: string | null; reportado_por: string; e
   return null
 }
 export const INFO_RESPONDER_DUDA = 'Escribes la respuesta aquí y el bot la envía al Telegram del compita, como mensaje del equipo de Compaz. Al enviarla, la tarea se cierra y queda anotado quién respondió. No incluyas teléfonos ni correos: el sistema no los pasa.'
+export const INFO_IDENTIDAD_ABRIR = 'Abre una ventana con las dos decisiones: continuar si ya comprobaste que es el compita, o cancelar la visita sin costo para el cliente y bloquear al compita. Solo el administrador puede decidir.'
+export const INFO_IDENTIDAD_CONTINUAR = 'Úsalo solo si ya comprobaste que la persona es el compita: llamaste al cliente y al compita, o hiciste una videollamada corta. La visita continúa, el compita recibe el aviso por Telegram y el cliente ve que el equipo verificó. Queda anotado quién lo decidió.'
+export const INFO_IDENTIDAD_CANCELAR = 'Cancela la visita sin costo para el cliente (no se descuenta de su plan) y le avisa de forma neutra. Bloquea al compita hasta que revises el caso y le avisa que no entre. Queda anotado quién lo decidió. No se puede deshacer desde aquí.'
 export const INFO_SITIO = 'Te muestra el nombre y el teléfono de la persona de contacto en el sitio para que le escribas por WhatsApp. Es un dato sensible: si no eres administrador te pide un motivo, y queda anotado en Actividad. No le des datos del compita.'
 
 /**

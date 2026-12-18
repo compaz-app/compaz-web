@@ -31,6 +31,7 @@ const EXCEPCIONES: Record<string, string> = {
   '/llamada/[sala]': 'enlace con clave de una sala',
   '/sala/[token]': 'enlace con clave de una sala',
   '/reagendar/[token]': 'enlace con clave de una visita',
+  '/llegada/[token]': 'enlace de un solo uso para la selfie de llegada del compita; no es una pantalla de cuenta',
   '/admin/equipo': 'redirige al panel nuevo (Más, Equipo y permisos)',
   '/admin/postulaciones': 'redirige al panel nuevo',
   '/guia-visual': 'solo en desarrollo',

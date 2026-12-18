@@ -112,6 +112,43 @@ export async function exigirPerfil(id: string): Promise<void> {
   if (!perfilCompleto(data as { descripcion: string | null; servicios: string[] | null; horarios_disponibles: { dia: string; inicio: string; fin: string }[] | null } | null)) throw new PerfilIncompleto()
 }
 
+export const MOTIVO_RECHAZO_MIN = 10
+export const MOTIVO_RECHAZO_MAX = 500
+
+/** El equipo decide no admitir a un compita. Queda inactivo y sin verificar, con el motivo, quién y cuándo. Solo a quien aún no está verificado:
+ * a un compita verificado con familias se le quita la verificación o se le desactiva (no se rechaza). */
+export async function rechazarCompita(id: string, motivo: string, actorCorreo: string): Promise<{ ok: true } | { ok: false; error: string; status: number }> {
+  const m = motivo.trim()
+  if (m.length < MOTIVO_RECHAZO_MIN) return { ok: false, status: 400, error: `Escribe el motivo del rechazo (al menos ${MOTIVO_RECHAZO_MIN} letras): es lo que se guarda como respaldo.` }
+  if (m.length > MOTIVO_RECHAZO_MAX) return { ok: false, status: 400, error: `El motivo es muy largo (máximo ${MOTIVO_RECHAZO_MAX} letras).` }
+  const db = createAdminSupabase()
+  const { data: c, error: e1 } = await db.from('compitas').select('estado, verificado').eq('id', id).maybeSingle()
+  if (e1) throw new Error(e1.message)
+  if (!c) return { ok: false, status: 404, error: 'No se encontró al compita.' }
+  if (c.estado === 'bloqueado') return { ok: false, status: 409, error: 'Este compita está bloqueado: no se rechaza, se desbloquea primero si corresponde.' }
+  if (c.verificado) return { ok: false, status: 409, error: 'Este compita ya está verificado: para retirarlo usa «Quitar verificación» o «Desactivar». Rechazar es solo para quien aún no fue aprobado.' }
+  const { error } = await db.from('compitas').update({ estado: 'inactivo', verificado: false, rechazo_motivo: m, rechazado_en: new Date().toISOString(), rechazado_por: actorCorreo }).eq('id', id)
+  if (error) throw new Error(error.message)
+  return { ok: true }
+}
+
+/** Sin su verificación (cédula, antecedentes, referencias y declaración) un compita NUEVO no se verifica (decidido 2026-12-18). */
+export class VerificacionPendiente extends Error {
+  constructor() {
+    super('Este compita todavía no completó su verificación (cédula, antecedentes, referencias y declaración). Debe terminar la planilla de inscripción antes de verificarlo.')
+    this.name = 'VerificacionPendiente'
+  }
+}
+
+/** Lanza VerificacionPendiente si el compita no tiene verificación. Uno ya verificado se deja como está. */
+export async function exigirVerificacion(id: string): Promise<void> {
+  const db = createAdminSupabase()
+  const { data: c } = await db.from('compitas').select('verificado').eq('id', id).maybeSingle()
+  if (c?.verificado === true) return // ya verificado: no se le quita nada
+  const { data: v } = await db.from('compita_verificacion').select('compita_id').eq('compita_id', id).maybeSingle()
+  if (!v) throw new VerificacionPendiente()
+}
+
 /**
  * ¿Hay ya un perfil creado desde el CMC (con código COM-) con este email?
  * Las altas manuales (invitación por enlace, registro desde el panel) no deben duplicarlo.
@@ -131,10 +168,11 @@ export async function existePerfilCmcConEmail(email: string | null | undefined):
 export async function verificarCompita(id: string): Promise<void> {
   await exigirPermisoCmc(id)
   await exigirPerfil(id)
+  await exigirVerificacion(id)
   const supabase = createAdminSupabase()
   const { error } = await supabase
     .from('compitas')
-    .update({ verificado: true, estado: 'activo' })
+    .update({ verificado: true, estado: 'activo', rechazo_motivo: null, rechazado_en: null, rechazado_por: null })
     .eq('id', id)
     .neq('estado', 'bloqueado') // verificar nunca desbloquea
 

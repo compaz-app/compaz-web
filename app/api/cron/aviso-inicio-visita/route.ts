@@ -62,6 +62,7 @@ export async function POST(req: NextRequest) {
     .from('visitas')
     .select('id, confirmando_inicio_en, compitas(nombre, telegram_chat_id), usuario:usuarios(*)')
     .eq('estado', 'confirmando_inicio')
+    .is('llegada_rechazo', null) // si el cliente dijo «no es mi compita» o pidió otra foto, NO se auto-confirma
     .lt('confirmando_inicio_en', hace5min)
 
   let autoConfirmados = 0

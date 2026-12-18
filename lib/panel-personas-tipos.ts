@@ -36,7 +36,7 @@ export interface FichaPersona {
   linea: EventoLinea[]
   /** Notas internas del equipo, la más nueva primero. */ notas: NotaPersona[]
   /** Compita: estado en el CMC (null si es anterior al CMC o no aplica). */ cmc?: EstadoCmc | null
-  /** Estado de la cuenta, para los botones de la ficha. */ cuenta?: { bloqueado: boolean; verificado?: boolean; activo?: boolean; portalNuevo?: boolean | null }
+  /** Estado de la cuenta, para los botones de la ficha. */ cuenta?: { bloqueado: boolean; verificado?: boolean; activo?: boolean; portalNuevo?: boolean | null; rechazo?: { motivo: string; en: string | null; por: string | null } | null }
   /** Compita: su perfil público, para corregirlo (solo viaja a quien tiene el permiso de cuentas). */ perfil?: { zona: string; descripcion: string; servicios: string[]; youtube: string; fotoUrl: string | null; intereses: string[] }
   /** Cliente: compitas a los que se le puede asignar (verificados y activos). */ asignables?: { id: string; nombre: string }[]
   /** Todo lo de la persona para revisar su calidad (solo quien tiene el permiso de cuentas). */ detalle?: DetalleFicha

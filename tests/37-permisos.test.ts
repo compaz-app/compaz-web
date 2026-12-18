@@ -24,13 +24,13 @@ const j = (path: string, method: string, json: unknown = {}) => req(path, { meth
 // ── Rutas y el permiso que cada una exige. Una ruta nueva que no esté aquí hace fallar la prueba estática. ──
 const ESPERADO: Record<string, string> = {
   'anular-pago': 'pagos', 'pagos': 'pagos', 'registrar-pago': 'pagos',
-  'bloquear-cliente': 'cuentas', 'bloquear-compita': 'cuentas', 'toggle-estado': 'cuentas', 'toggle-verificado': 'cuentas', 'enviar-acuerdo': 'cuentas',
+  'bloquear-cliente': 'cuentas', 'bloquear-compita': 'cuentas', 'toggle-estado': 'cuentas', 'toggle-verificado': 'cuentas', 'rechazar-compita': 'cuentas', 'enviar-acuerdo': 'cuentas',
   'compita': 'cuentas', 'upload-foto': 'cuentas', 'postulaciones/resolver': 'cuentas',
   'latencia': 'raiz', 'verificacion-compita': 'raiz', 'velocidad-real': 'raiz', 'eliminar-cliente': 'raiz', 'eliminar-compita': 'raiz', 'eliminar-lote': 'raiz', 'equipo': 'raiz', 'cml': 'raiz',
   'flags': 'atender', 'resenas': 'atender', 'asignar-compita': 'atender', 'confirmar-solicitud': 'pagos',
   'completar-solicitud': 'atender', 'forzar-cierre-visita': 'atender', 'enviar-link-llamada': 'atender',
   'bloqueos-compita': 'atender', 'reportes-compita': 'atender', 'dudas': 'monitorear', 'esperas': 'monitorear', 'pausas': 'cuentas', 'actividad': 'monitorear', 'portal-nuevo': 'cuentas', 'contacto': 'telefonos', 'notas': 'atender', 'confirmar-pago': 'pagos', 'ajustes': 'ajustes_editar', 'insistir-aviso': 'atender', 'pendientes-bandeja': 'atender', 'pendientes-pagos': 'pagos', 'responder-duda': 'atender', 'reintentar-aviso': 'atender', 'chat': 'chats',
-  'generar-invite': 'invitar', 'invitar-cliente': 'invitar', 'registrar-compita': 'invitar',
+  'identidad-llegada': 'raiz', 'generar-invite': 'invitar', 'invitar-cliente': 'invitar', 'registrar-compita': 'invitar',
 }
 // Rutas que NO usan sesión de panel sino un enlace de un solo uso (token) enviado al administrador.
 const POR_TOKEN = ['asignar-rapido']

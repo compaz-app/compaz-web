@@ -204,7 +204,11 @@ function OnboardingForm({ vistaPrevia }: { vistaPrevia: boolean }) {
     if (!token) { setTokenValido(false); return }
     fetch(`/api/onboarding/validar-token?token=${token}`)
       .then((r) => r.json())
-      .then((d) => setTokenValido(d.valido ?? false))
+      .then((d) => {
+        setTokenValido(d.valido ?? false)
+        // Compita del CMC: su nombre y correo ya se conocen.
+        if (d.precarga) setForm((f) => ({ ...f, nombre: f.nombre || d.precarga.nombre, email: f.email || d.precarga.email }))
+      })
       .catch(() => setTokenValido(false))
   }, [token, preview])
 

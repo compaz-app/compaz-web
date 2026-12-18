@@ -11,11 +11,12 @@ describe('foto de llegada en el portal', () => {
     assert.ok(llevaFotoLlegada('nadie_abre'))
     for (const e of ['visita_en_curso', 'visita_programada', 'bienvenida', 'cita_pendiente']) assert.ok(!llevaFotoLlegada(e), e)
   })
-  test('la tarjeta pide la foto solo al cliente real, no en vista previa del equipo', () => {
-    assert.match(tarjeta, /estado && !vistaPrevia && llevaFotoLlegada\(estado\)/)
+  test('la selfie se pide solo al cliente real, no en vista previa del equipo (la comparación vive en VerificarLlegada; ver prueba 147)', () => {
+    assert.match(tarjeta, /estado === 'compita_llego' && !vistaPrevia && <VerificarLlegada/)
+    assert.match(tarjeta, /estado === 'nadie_abre' && !vistaPrevia/)
     assert.match(tarjeta, /\/api\/visita\/llegada-foto/)
   })
   test('la foto tiene texto alternativo', () => {
-    assert.match(tarjeta, /alt="Foto que mandó tu compita al llegar"/)
+    assert.match(tarjeta, /alt="Selfie que se tomó tu compita al llegar, con la fachada detrás"/)
   })
 })

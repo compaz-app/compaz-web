@@ -138,6 +138,11 @@ export const ahoraMas = (min: number) => new Date(Date.now() + min * 60_000).toI
 export function mkCompita(o: Record<string, any> = {}) {
   return db.seed('compitas', { nombre: 'María Pérez', zona: 'Caracas', email: `maria${Math.random().toString(36).slice(2, 6)}@mail.test`, estado: 'activo', verificado: true, descripcion: 'Cuidadora con experiencia', servicios: ['Compañía'], horarios_disponibles: [{ dia: 'lunes', inicio: '09:00', fin: '12:00' }], telegram_chat_id: String(Math.floor(Math.random() * 1e9)), ...o })
 }
+/** Le da a un compita su verificación (cédula, antecedentes...). Sin ella no se puede verificar (2026-12-18). */
+export function conVerificacion<T extends Record<string, any>>(c: T): T {
+  db.seed('compita_verificacion', { compita_id: c.id, cedula: `V-${Math.floor(Math.random() * 9e7 + 1e7)}`, redes: {}, referencias: [] })
+  return c
+}
 export function mkCliente(o: Record<string, any> = {}) {
   const id = randomUUID()
   // Por defecto con la ficha completa y los términos aceptados; las pruebas de ficha incompleta lo ponen en null.

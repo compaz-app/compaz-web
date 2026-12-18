@@ -1,5 +1,5 @@
-// Llegada del compita: foto obligatoria al llegar, y "nadie abre" con cronómetro. La foto se copia al almacenamiento privado
-// (Telegram no permite borrar lo que entrega) y el cliente la ve desde nuestro servidor. Si nadie abre en 30 minutos, el compita
+// Llegada del compita: selfie obligatoria al llegar (con la cámara en vivo, desde un enlace web: ver lib/llegada-selfie.ts), y "nadie abre" con cronómetro.
+// La foto vive en el almacenamiento privado y el cliente la ve desde nuestro servidor. Si nadie abre en 30 minutos, el compita
 // puede cerrar la visita: queda como SIN ACCESO (cuenta como usada, la cancelación queda registrada y el cliente puede pedir que
 // el equipo la justifique). Los pasos de los 5 y 15 minutos son tareas automáticas para el equipo.
 import { createAdminSupabase } from '@/lib/supabase-server'
@@ -8,7 +8,7 @@ import { registrarEvento } from '@/lib/eventos'
 import { notificar } from '@/lib/avisos'
 import { sendTelegramMessage, avisarAdmin, makeInlineKeyboard } from '@/lib/telegram'
 import { alertaAdmin } from '@/lib/alertas-admin'
-import { copiarFotoDeTelegram, programarBorradoVisita } from '@/lib/fotos-privadas'
+import { guardarFotoPrivada, programarBorradoVisita } from '@/lib/fotos-privadas'
 import { registrarCancelacion } from '@/lib/cancelaciones'
 import { esc } from '@/lib/html'
 
@@ -30,14 +30,17 @@ export async function visitaDeLlegada(visitaId: string, compitaId?: string): Pro
   return (data as VisitaLlegada | null) ?? null
 }
 
-/** El compita mandó la foto de la fachada o la puerta: queda registrada la llegada y el cliente se entera. */
-export async function registrarLlegada(i: { visitaId: string; compitaId: string; fileId: string; ahora?: Date }): Promise<{ ok: true } | { ok: false; motivo: 'no_aplica' | 'foto' }> {
+/**
+ * El compita mandó su selfie con la fachada detrás (tomada con la cámara en vivo desde el enlace web): queda registrada la llegada y el cliente
+ * se entera. Si el cliente había pedido otra foto («no se ve bien»), la nueva reemplaza a la anterior y se borra su rechazo.
+ */
+export async function registrarLlegada(i: { visitaId: string; compitaId: string; bytes: Uint8Array; contentType: string; ahora?: Date }): Promise<{ ok: true } | { ok: false; motivo: 'no_aplica' | 'foto' }> {
   const v = await visitaDeLlegada(i.visitaId, i.compitaId)
   if (!v || v.estado !== 'programada') return { ok: false, motivo: 'no_aplica' }
-  const foto = await copiarFotoDeTelegram(i.fileId, { tipo: 'llegada', visitaId: v.id })
+  const foto = await guardarFotoPrivada({ tipo: 'llegada', visitaId: v.id, bytes: i.bytes, contentType: i.contentType })
   if (!foto) return { ok: false, motivo: 'foto' }
   const ahora = (i.ahora ?? new Date()).toISOString()
-  const { error } = await createAdminSupabase().from('visitas').update({ llegada_en: ahora, llegada_foto_id: foto.id }).eq('id', v.id).eq('estado', 'programada')
+  const { error } = await createAdminSupabase().from('visitas').update({ llegada_en: ahora, llegada_foto_id: foto.id, llegada_rechazo: null, llegada_rechazo_en: null }).eq('id', v.id).eq('estado', 'programada')
   if (error) { console.error('[llegada] no se pudo registrar:', error.message); return { ok: false, motivo: 'no_aplica' } }
   await registrarEvento({ entidad: 'visita', entidadId: v.id, tipo: 'llegada_registrada', actor: `compita:${i.compitaId}` })
   await notificar({

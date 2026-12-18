@@ -123,7 +123,7 @@ export async function fichaDePersona(actor: Actor, tipo: TipoPersona, id: string
     return { tipo, id, nombre: [c.nombre, c.apellido].filter(Boolean).join(' '), zona: String(c.zona ?? ''), contacto: { correo: !!c.email, telefono: !!c.telefono }, linea, notas, canc, detalle: detalle ?? undefined, bloqueos: bloqueos.filter((b) => b.compita_id === id).map((b) => ({ id: b.id, otro: recortarTexto(actor, b.cliente_nombre), desde: b.creado_en, motivo: b.motivo })), cmc: estadoCmc(c as unknown as Compita),
       // Una cuenta eliminada se ve (por el historial) pero ya no tiene acciones.
       perfil: puede(actor, 'cuentas') && !esCuentaEliminada(c.nombre) ? { zona: String(c.zona ?? ''), descripcion: String(c.descripcion ?? ''), servicios: Array.isArray(c.servicios) ? c.servicios.map(String) : [], youtube: String(c.youtube_url ?? ''), fotoUrl: c.foto_url ? String(c.foto_url) : null, intereses: Array.isArray(c.intereses_futuros) ? c.intereses_futuros.map(String) : [] } : undefined,
-      cuenta: esCuentaEliminada(c.nombre) ? undefined : { bloqueado: c.estado === 'bloqueado', verificado: !!c.verificado, activo: c.estado === 'activo' } }
+      cuenta: esCuentaEliminada(c.nombre) ? undefined : { bloqueado: c.estado === 'bloqueado', verificado: !!c.verificado, activo: c.estado === 'activo', rechazo: c.rechazo_motivo ? { motivo: String(c.rechazo_motivo), en: (c.rechazado_en as string | null) ?? null, por: (c.rechazado_por as string | null) ?? null } : null } }
   }
   const { data: u } = await db.from('usuarios').select('id, nombre, zona, email, telefono, compita_id, eliminada_en, plan, portal_nuevo').eq('id', id).maybeSingle()
   if (!u || u.eliminada_en) return null

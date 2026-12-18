@@ -9,6 +9,7 @@ import { POST as webhook } from '@/app/api/telegram-webhook/route'
 import { POST as cronEscalera } from '@/app/api/cron/escalera-avisos/route'
 import { GET as llegadaGet, POST as llegadaPost } from '@/app/api/visita/llegada/route'
 import { GET as fotoGet } from '@/app/api/visita/llegada-foto/route'
+import { POST as selfiePost } from '@/app/api/visita/llegada-selfie/route'
 import { cupoDelPlan } from '@/lib/visitas'
 import { marcarJustificada } from '@/lib/cancelaciones'
 import { procesarNadieAbre } from '@/lib/llegada'
@@ -28,8 +29,15 @@ function mundo() {
 const fila = () => db.rows('visitas')[0]
 const botones = (m: any) => (m?.markup?.inline_keyboard ?? []).flat().map((b: any) => b.callback_data)
 const iniciar = () => webhook(tgText(CHAT, '▶️ Iniciar visita'))
+// La selfie ya no entra por Telegram: el bot manda un enlace web de un solo uso y la foto se sube desde esa página con la cámara en vivo.
+const enlaceSelfie = () => { const b = tgPara(CHAT).flatMap((m: any) => (m.markup?.inline_keyboard ?? []).flat()).filter((x: any) => x.url).at(-1); return b?.url as string | undefined }
+const tokenSelfie = () => enlaceSelfie()!.split('/').pop()!
+const selfie = (token: string = tokenSelfie()) => {
+  const fd = new FormData(); fd.append('token', token); fd.append('foto', new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], { type: 'image/jpeg' }), 'selfie.jpg')
+  return selfiePost(req('/api/visita/llegada-selfie', { method: 'POST', body: fd }))
+}
 async function conLlegada() {
-  const m = mundo(); await iniciar(); await webhook(tgFoto(CHAT))
+  const m = mundo(); await iniciar(); await selfie()
   assert.ok(fila().llegada_en, 'quedó registrada la llegada')
   return m
 }
@@ -40,19 +48,19 @@ describe('llegada con foto obligatoria', () => {
   test('al tocar Iniciar el bot pide la foto y no avanza; un "Sí, iniciar" viejo tampoco inicia sin foto', async () => {
     mundo()
     await iniciar()
-    assert.match(tgPara(CHAT).at(-1)!.text, /envía una foto/); assert.match(tgPara(CHAT).at(-1)!.text, /obligatoria/)
+    assert.match(tgPara(CHAT).at(-1)!.text, /tómate una selfie/); assert.match(enlaceSelfie()!, /\/llegada\/[0-9a-f]{48}$/)
     assert.equal(fila().estado, 'programada')
     // Una confirmación que ya estaba pendiente (el compita tocó Iniciar antes de que la foto fuera obligatoria):
     db.seed('telegram_estados', { chat_id: `conf:${CHAT}`, pendiente_accion: `iniciar:${fila().id}`, pendiente_expira: new Date(Date.now() + 300_000).toISOString() })
     await webhook(tgText(CHAT, '✅ Sí, iniciar'))
     assert.equal(fila().estado, 'programada', 'sin foto no se inicia')
-    assert.match(tgPara(CHAT).at(-1)!.text, /envía una foto/)
+    assert.match(tgPara(CHAT).at(-1)!.text, /tómate una selfie/)
     // Y sin ninguna confirmación pendiente tampoco hace nada:
     await webhook(tgText(CHAT, '✅ Sí, iniciar')); assert.equal(fila().estado, 'programada')
   })
 
   test('con la foto: se copia al almacenamiento privado, queda la llegada, el cliente se entera y el compita elige qué pasó', async () => {
-    const { cliente } = mundo(); await iniciar(); await webhook(tgFoto(CHAT))
+    const { cliente } = mundo(); await iniciar(); assert.equal((await selfie()).status, 200)
     assert.ok(fila().llegada_en); assert.ok(fila().llegada_foto_id)
     const f = db.rows('fotos_privadas')[0]
     assert.equal(f.tipo, 'llegada'); assert.equal(f.visita_id, fila().id); assert.equal(f.id, fila().llegada_foto_id)
@@ -66,27 +74,42 @@ describe('llegada con foto obligatoria', () => {
     assert.deepEqual(botones(m), ['✅ Sí, iniciar', `nadie:${fila().id}`, 'seguro', 'reagendar_visita'])
   })
 
-  test('una foto que NO se pidió no cuenta como llegada (tiene que ser después de tocar Iniciar)', async () => {
-    mundo(); await webhook(tgFoto(CHAT))
+  test('una foto de Telegram ya no cuenta como llegada (solo la selfie en vivo del enlace web)', async () => {
+    mundo(); await iniciar(); await webhook(tgFoto(CHAT))
     assert.equal(fila().llegada_en ?? null, null); assert.equal(db.rows('fotos_privadas').length, 0)
   })
 
-  test('una foto que tarda más de 20 minutos en llegar ya no vale', async () => {
+  test('un enlace inventado, vencido o ya usado no sirve', async () => {
     mundo(); await iniciar()
-    db.rows('telegram_estados').find((e) => e.chat_id === `lleg:${CHAT}`)!.pendiente_expira = hace(1)
-    await webhook(tgFoto(CHAT))
+    assert.equal((await selfie('0'.repeat(48))).status, 410)
+    const t = tokenSelfie()
+    db.rows('llegada_tokens').find((x) => x.token === t)!.expires_at = hace(1)
+    assert.equal((await selfie(t)).status, 410); assert.equal(fila().llegada_en ?? null, null)
+    await iniciar(); const nuevo = tokenSelfie(); assert.notEqual(nuevo, t, 'tocar Iniciar de nuevo da un enlace nuevo')
+    assert.equal((await selfie(nuevo)).status, 200); assert.equal((await selfie(nuevo)).status, 410, 'se usa una sola vez')
+  })
+
+  test('el enlace nuevo deja sin efecto el anterior', async () => {
+    mundo(); await iniciar(); const viejo = tokenSelfie(); await iniciar()
+    assert.equal((await selfie(viejo)).status, 410)
+  })
+
+  test('si no se pudo guardar la foto, el enlace sigue sirviendo y la visita no queda a medias', async () => {
+    mundo(); await iniciar(); db.fail['storage:upload'] = 1
+    const t = tokenSelfie(); assert.equal((await selfie(t)).status, 500)
+    assert.equal(fila().llegada_en ?? null, null)
+    assert.equal((await selfie(t)).status, 200); assert.ok(fila().llegada_en, 'el segundo intento sí')
+  })
+
+  test('un archivo que no es una foto se rechaza', async () => {
+    mundo(); await iniciar()
+    const fd = new FormData(); fd.append('token', tokenSelfie()); fd.append('foto', new Blob([new Uint8Array([1, 2, 3, 4])], { type: 'image/jpeg' }), 'x.jpg')
+    assert.equal((await selfiePost(req('/api/visita/llegada-selfie', { method: 'POST', body: fd }))).status, 400)
     assert.equal(fila().llegada_en ?? null, null)
   })
 
-  test('si no se pudo guardar la foto, se pide de nuevo y la visita no queda a medias', async () => {
-    mundo(); await iniciar(); db.fail['storage:upload'] = 1
-    await webhook(tgFoto(CHAT))
-    assert.equal(fila().llegada_en ?? null, null); assert.match(tgPara(CHAT).at(-1)!.text, /Envíala de nuevo/)
-    await webhook(tgFoto(CHAT)); assert.ok(fila().llegada_en, 'el segundo intento sí')
-  })
-
   test('después de la foto: "Sí, iniciar" arranca la visita como siempre', async () => {
-    mundo(); await iniciar(); await webhook(tgFoto(CHAT))
+    mundo(); await iniciar(); await selfie()
     await webhook(tgBtn(CHAT, '✅ Sí, iniciar')); await confirmarLlegada()
     assert.equal(fila().estado, 'en_curso')
   })

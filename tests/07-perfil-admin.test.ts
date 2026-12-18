@@ -1,5 +1,5 @@
 /* eslint-disable */
-import { db, net, session, limpiar, req, tgText, ultimoTg, tgPara, emailsA, ahoraMas, mkCompita, mkCliente, mkSolicitud, mkVisita, avisosAdmin, verif } from './harness'
+import { db, net, session, limpiar, req, tgText, ultimoTg, tgPara, emailsA, ahoraMas, mkCompita, mkCliente, mkSolicitud, mkVisita, avisosAdmin, verif, conVerificacion } from './harness'
 import { beforeEach, test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { GET as perfilGet, PUT as perfilPut } from '@/app/api/compita/perfil/route'
@@ -111,7 +111,7 @@ describe('Panel admin', () => {
   })
 
   test('verificar una compita nueva la deja visible (activa + verificada); verificar NO desbloquea a una bloqueada', async () => {
-    const c = mkCompita({ estado: 'inactivo', verificado: false }); admin()
+    const c = conVerificacion(mkCompita({ estado: 'inactivo', verificado: false })); admin()
     await toggleVerificado(req('/api/admin/toggle-verificado', { json: { compita_id: c.id, verificado: true } }))
     assert.equal(c.estado, 'activo'); assert.equal(c.verificado, true)
     const b = mkCompita({ estado: 'bloqueado', verificado: false })

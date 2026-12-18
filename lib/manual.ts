@@ -259,6 +259,19 @@ export const ENTRADAS: EntradaManual[] = [
     permiso: 'atender', pantalla: 'bandeja', busca: ['puerta', 'sin acceso', 'contacto en el sitio'],
   },
   {
+    id: 'sit-identidad-compita', seccion: 'situaciones', titulo: 'El cliente dice que la persona no es su compita',
+    paraQue: 'Al llegar, el compita se toma una selfie con la fachada y el cliente la compara con su perfil. Si responde «No es mi compita», la visita se detiene y aparece una alerta urgente.',
+    pasos: [
+      'El compita espera afuera: no entra. Nadie más puede decidir: solo el administrador.',
+      'Llama al cliente y al compita, o haz una videollamada corta, para comprobar quién es. Nunca pidas datos por teléfono que no necesites.',
+      'En la tarea «Decidir sobre la identidad» elige «Era ella, continuar» si es el compita: la visita sigue, el compita recibe el aviso y el cliente ve que el equipo verificó.',
+      'Elige «No era ella, cancelar» si no lo es: la visita se cancela sin costo para el cliente, se le avisa de forma neutra y el compita queda bloqueado. Pide una confirmación antes.',
+      'A los 10 minutos sin decidir sale una segunda alerta urgente. A los 30 la visita se cancela sola, sin costo para el cliente y SIN bloquear al compita: revisa el caso.',
+    ],
+    despues: 'Todo queda anotado con tu nombre. La selfie se conserva el plazo normal de las fotos privadas por si hace falta revisar.',
+    permiso: 'raiz', pantalla: 'bandeja', busca: ['selfie', 'identidad', 'no es mi compita', 'suplantación'],
+  },
+  {
     id: 'sit-pago', seccion: 'situaciones', titulo: 'Un cliente dice que ya pagó',
     paraQue: 'Hasta que confirmes que llegó el dinero, el cliente no puede avanzar.',
     pasos: [

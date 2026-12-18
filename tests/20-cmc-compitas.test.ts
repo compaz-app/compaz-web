@@ -12,7 +12,7 @@
 //   · Simulación de solo lectura.
 //   · Compitas anteriores sin código y demos intactas.
 // Y el Apps Script nuevo (docs/cmc/publicar-compitas.gs) ejecutado en una VM contra la ruta real.
-import { db, net, session, req, limpiar, SITE, mkCompita, mkCliente, mkSolicitud, mkVisita, ahoraMas, verif } from './harness'
+import { db, net, session, req, limpiar, SITE, mkCompita, mkCliente, mkSolicitud, mkVisita, ahoraMas, verif, conVerificacion } from './harness'
 import { beforeEach, test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -269,7 +269,7 @@ describe('Cambios de estado desde el CMC', () => {
     assert.equal(d.cmc_permite, true)
     assert.equal(d.estado, 'inactivo')
     assert.equal(d.verificado, false)
-    admin()
+    admin(); conVerificacion(c)
     assert.equal((await toggleEstado(req('/api/admin/toggle-estado', { json: { compita_id: c.id, estado: 'activo' } }))).status, 200)
     assert.equal((await toggleVerificado(req('/api/admin/toggle-verificado', { json: { compita_id: c.id, verificado: true } }))).status, 200)
     assert.ok((await getCompitasActivas()).some((x) => x.id === c.id))

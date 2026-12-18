@@ -9,6 +9,7 @@ import { alertaAdmin } from '@/lib/alertas-admin'
 import { normalizarTelefono } from '@/lib/captacion'
 import { generarTokenPerfil } from '@/lib/compita-tokens'
 import { existePerfilCmcConEmail } from '@/lib/compitas'
+import { leerInvitacion, completarPerfilCmc } from '@/lib/inscripcion-cmc'
 import { validarVerificacion, carpetaPendiente, existeCedula, guardarVerificacion } from '@/lib/verificacion-compita'
 
 export async function POST(req: NextRequest) {
@@ -42,7 +43,10 @@ export async function POST(req: NextRequest) {
   const habil = typeof habilidades === 'string' ? habilidades.trim().slice(0, 500) : ''
 
   // Una Compita habilitada en el CMC ya tiene perfil: no crear otro (se comprueba antes de gastar el token)
-  if (await existePerfilCmcConEmail(email)) {
+  // Excepción: si la invitación es del propio compita del CMC, la planilla completa ese perfil (no crea otro).
+  const invitacion = !esAdmin && token ? await leerInvitacion(token) : null
+  const compitaCmcId = invitacion?.inv.compita_id ?? null
+  if (!compitaCmcId && await existePerfilCmcConEmail(email)) {
     return err('Ya tienes un perfil en Compaz. Revisa tu correo: ahí están los pasos para conectar Telegram.', 409)
   }
 
@@ -81,7 +85,14 @@ export async function POST(req: NextRequest) {
     if (!claimed) return err('Token inválido o expirado')
   }
 
-  const { data: creada, error } = await admin.from('compitas').insert({
+  let creada: { id: unknown } | null = null
+  let error: { message?: string } | null = null
+  if (compitaCmcId) {
+    // Compita del CMC: se completa su perfil ya existente. Sigue inactivo hasta la aprobación final del equipo.
+    const r = await completarPerfilCmc(compitaCmcId, { telefono, zona: zona ?? '', descripcion: (habil ? `${descripcion}\n\nHabilidades especiales: ${habil}` : descripcion) ?? '', servicios: servicios ?? [], foto_url: foto_url ?? null, horarios_disponibles: horarios_disponibles ?? [] })
+    if (r.ok) creada = { id: compitaCmcId }; else error = { message: r.error }
+  } else {
+    const ins = await admin.from('compitas').insert({
     nombre,
     email: email || null,
     telefono,
@@ -95,12 +106,14 @@ export async function POST(req: NextRequest) {
     estado: 'activo',
     verificado: false,
     visitas_realizadas: 0,
-  }).select('id').single()
+    }).select('id').single()
+    creada = ins.data; error = ins.error
+  }
 
   if (error || !creada) {
     // Liberar el token: la compita no debe quedarse sin invitación por un fallo nuestro
     if (!esAdmin && token) await admin.from('onboarding_tokens').update({ usado: false }).eq('token', token)
-    await alertaAdmin('tarea', `🚨 <b>Error en registro de onboarding</b>\n\n<b>Nombre:</b> ${nombre ?? '—'}\n<b>Email:</b> ${email ?? '—'}\n<b>Error DB:</b> ${error.message ?? JSON.stringify(error)}`)
+    await alertaAdmin('tarea', `🚨 <b>Error en registro de onboarding</b>\n\n<b>Nombre:</b> ${nombre ?? '—'}\n<b>Email:</b> ${email ?? '—'}\n<b>Error DB:</b> ${error?.message ?? JSON.stringify(error)}`)
     return serverError(error ?? new Error('No se pudo crear el compita'))
   }
 
@@ -108,7 +121,8 @@ export async function POST(req: NextRequest) {
     const g = await guardarVerificacion(String(creada.id), verificacion.datos)
     if (!g.ok) {
       // Sin verificación no se deja el registro a medias: se borra y se libera la invitación para que pueda reintentar.
-      await admin.from('compitas').delete().eq('id', creada.id)
+      // Un compita que vino del CMC no se borra: ya existía antes de la planilla.
+      if (!compitaCmcId) await admin.from('compitas').delete().eq('id', creada.id)
       if (token) await admin.from('onboarding_tokens').update({ usado: false }).eq('token', token)
       await alertaAdmin('tarea', `🚨 <b>Error guardando la verificación del compita</b>\n\n<b>Nombre:</b> ${nombre ?? '—'}\n<b>Error DB:</b> ${g.error}`)
       return serverError(new Error(g.error))

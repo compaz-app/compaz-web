@@ -85,6 +85,23 @@ export async function sendCodigoTelegram(email: string, nombre: string, codigo: 
   })
 }
 
+/** Compita habilitado en el CMC: se le manda la planilla de inscripción (datos y verificación). Después viene Telegram. Sin emojis: es un correo. */
+export async function sendInvitacionPlanillaCmc(email: string, nombre: string, enlace: string): Promise<void> {
+  await sendEmail({
+    to: email,
+    subject: `Bienvenido a Compaz, ${nombre}: completa tu inscripción`,
+    html: `
+      <div style="font-family: Inter, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px;">
+        <p style="font-size: 16px; color: #1A0A3C;">Hola <strong>${escapeHtml(nombre)}</strong>, fuiste habilitado para trabajar con Compaz. El siguiente paso es completar tu inscripción: tus datos, tu cédula y tu certificado de antecedentes penales.</p>
+        <p style="font-size: 15px; color: #4A3B6B;">Ten a la mano tu cédula, tu certificado de antecedentes (PDF o foto) y el nombre y teléfono de 2 personas con quienes trabajaste hace poco. Reserva unos 5 minutos.</p>
+        <p style="text-align: center; padding: 12px 0;"><a href="${enlace}" style="background: #FF6B2B; color: #FFFFFF; padding: 14px 28px; border-radius: 12px; text-decoration: none; font-weight: 700;">Completar mi inscripción</a></p>
+        <p style="font-size: 14px; color: #6B5C90;">El enlace es personal y vale 14 días. Al terminar, te explicamos cómo activar Telegram.</p>
+        <p style="font-size: 13px; color: #6B5C90;">${AVISO_FRAUDE}</p>
+      </div>
+    `,
+  })
+}
+
 /** El compita todavía no llenó su perfil público: se le manda el enlace para hacerlo (sin él, Telegram no se activa). Sin emojis: es un correo. */
 export async function sendCompletarPerfilCompita(email: string, nombre: string, enlace: string): Promise<void> {
   await sendEmail({

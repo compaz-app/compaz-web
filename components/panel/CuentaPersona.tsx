@@ -61,12 +61,23 @@ export default function CuentaPersona({ ficha, puedeCuentas, puedeAtender, puede
     ) : null
   )
   const perfil = puedeCuentas && ficha.tipo === 'compita' && ficha.perfil
+  // Rechazar: solo a un compita que aún no fue aprobado. Pide el motivo y lo guarda.
+  const rechazar = puedeCuentas && ficha.tipo === 'compita' && !c.bloqueado && !c.verificado && (
+    <AccionCuenta tamano="chico" peligro texto="Rechazar" url="/api/admin/rechazar-compita" cuerpo={{ compita_id: ficha.id }}
+      titulo={`Rechazar a ${nombre}`}
+      mensaje="No se admite a este compita: queda inactivo y fuera del mapa. Se guarda el motivo, quién lo rechazó y cuándo. Si luego se lo verifica, el rechazo se borra."
+      motivo={{ etiqueta: 'Motivo del rechazo (obligatorio, queda guardado)', minimo: 10 }}
+      info="Decide no admitir a este compita. Pide un motivo y lo guarda como respaldo. Solo para quien aún no fue verificado." />
+  )
+  const rechazo = ficha.tipo === 'compita' ? c.rechazo : null
   return (
     <div className="space-y-5">
       {interruptores && (
         <section className="space-y-2">
           <TituloBloque>Estado</TituloBloque>
           <div className="divide-y divide-borde rounded-xl border border-borde">{interruptores}</div>
+          {rechazo && <p className="rounded-lg border border-borde bg-fondo-claro p-2 text-sm text-texto-medio"><b className="text-rojo-oscuro">Rechazado</b>{rechazo.en ? ` el ${new Date(rechazo.en).toLocaleDateString('es-VE')}` : ''}{rechazo.por ? ` por ${rechazo.por}` : ''}. Motivo: {rechazo.motivo}</p>}
+          {rechazar && <div className="flex">{rechazar}</div>}
         </section>
       )}
       {(perfil || hayAsignar) && (

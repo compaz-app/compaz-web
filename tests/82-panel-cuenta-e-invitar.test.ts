@@ -16,7 +16,7 @@ describe('la ficha trae el estado de la cuenta para sus botones', () => {
   test('compita: bloqueado, verificado y activo salen de su estado', async () => {
     const c = mkCompita({ nombre: 'Lucía', estado: 'activo', verificado: true })
     const f = await fichaDePersona(actor('admin'), 'compita', c.id)
-    assert.deepEqual(f!.cuenta, { bloqueado: false, verificado: true, activo: true })
+    assert.deepEqual(f!.cuenta, { bloqueado: false, verificado: true, activo: true, rechazo: null })
     db.rows('compitas').find((x) => x.id === c.id)!.estado = 'bloqueado'
     assert.equal((await fichaDePersona(actor('admin'), 'compita', c.id))!.cuenta!.bloqueado, true)
   })

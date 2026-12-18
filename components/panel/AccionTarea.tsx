@@ -6,7 +6,7 @@ import Aviso from '@/components/ui/base/Aviso'
 import InfoBoton from '@/components/ui/InfoBoton'
 import DialogoPanel from '@/components/panel/DialogoPanel'
 import MotivoDialog from '@/components/panel/MotivoDialog'
-import { OPCIONES_DECISION, OPCIONES_LLAMADA, limpiarNota, type AccionTarea as Accion, type ReporteLlamada, type TareaBandeja } from '@/lib/panel-bandeja-tipos'
+import { INFO_IDENTIDAD_CANCELAR, INFO_IDENTIDAD_CONTINUAR, OPCIONES_DECISION, OPCIONES_LLAMADA, limpiarNota, type AccionTarea as Accion, type ReporteLlamada, type TareaBandeja } from '@/lib/panel-bandeja-tipos'
 import { MAX_RESPUESTA_DUDA } from '@/lib/responder-duda-tipos'
 import { cuandoLinea, digitosWhatsapp } from '@/lib/panel-personas-tipos'
 
@@ -193,6 +193,40 @@ function DialogoSitio({ visitaId, pideMotivo, onCerrar }: { visitaId: string; pi
   )
 }
 
+/** Visita detenida porque el cliente dijo «no es mi compita»: el administrador comprueba la identidad y decide. Cancelar pide una confirmación aparte. */
+function DialogoIdentidad({ visitaId, onCerrar, onHecho }: { visitaId: string; onCerrar: () => void; onHecho: () => void }) {
+  const [enCurso, setEnCurso] = useState<'continuar' | 'cancelar' | null>(null)
+  const [confirmando, setConfirmando] = useState(false)
+  const [fallo, setFallo] = useState<string | null>(null)
+  async function decidir(decision: 'continuar' | 'cancelar') {
+    setEnCurso(decision); setFallo(null)
+    const r = await enviar('/api/admin/identidad-llegada', 'POST', { visita_id: visitaId, decision })
+    setEnCurso(null)
+    if (r.ok) onHecho(); else setFallo(r.error ?? 'No se pudo registrar la decisión')
+  }
+  return (
+    <DialogoPanel titulo="Identidad del compita" onCerrar={onCerrar}>
+      <p className="mt-2 text-sm text-texto-medio">El cliente dijo que la persona de la selfie no es su compita. El compita espera afuera y no entra. Llama al cliente y al compita, o haz una videollamada corta, antes de decidir.</p>
+      {fallo && <div className="mt-3"><Aviso tamano="compacto" tono="peligro">{fallo}</Aviso></div>}
+      {!confirmando ? (
+        <div className="mt-4 grid gap-2">
+          <div className="flex items-center gap-1"><div className="flex-1"><Boton tamano="compacto" variante="primario" info={INFO_IDENTIDAD_CONTINUAR} cargando={enCurso === 'continuar'} disabled={!!enCurso} onClick={() => decidir('continuar')}>Era ella, continuar</Boton></div></div>
+          <div className="flex items-center gap-1"><div className="flex-1"><Boton tamano="compacto" variante="peligro" info={INFO_IDENTIDAD_CANCELAR} disabled={!!enCurso} onClick={() => setConfirmando(true)}>No era ella, cancelar</Boton></div></div>
+        </div>
+      ) : (
+        <div className="mt-4 space-y-3">
+          <Aviso tamano="compacto" tono="peligro">Se cancela la visita sin costo para el cliente y se bloquea al compita. No se puede deshacer desde aquí.</Aviso>
+          <div className="flex flex-wrap gap-2">
+            <Boton tamano="compacto" variante="peligro" info={INFO_IDENTIDAD_CANCELAR} cargando={enCurso === 'cancelar'} disabled={!!enCurso} onClick={() => decidir('cancelar')}>Sí, cancelar y bloquear</Boton>
+            <Boton tamano="compacto" variante="fantasma" navegacion disabled={!!enCurso} onClick={() => setConfirmando(false)}>Volver</Boton>
+          </div>
+        </div>
+      )}
+      <div className="mt-4 flex justify-end"><Boton tamano="compacto" variante="fantasma" navegacion onClick={onCerrar}>Cerrar</Boton></div>
+    </DialogoPanel>
+  )
+}
+
 /** El botón principal de una tarea según su tipo. Al terminar, avisa a la Bandeja con `onHecho` para que la quite de la lista. */
 export default function AccionTarea({ tarea, cerrando, onCerrar, onHecho, onRefrescar, pideMotivo }: { tarea: TareaBandeja; cerrando: boolean; onCerrar: () => void; onHecho: () => void; onRefrescar: () => void; pideMotivo: boolean }) {
   const [abierto, setAbierto] = useState(false)
@@ -238,6 +272,7 @@ export default function AccionTarea({ tarea, cerrando, onCerrar, onHecho, onRefr
       {abierto && a.tipo === 'decidir' && <DialogoDecision accion={a} onCerrar={cerrar} onHecho={hecho} />}
       {abierto && a.tipo === 'llamada' && <DialogoLlamada reporte={a.reporte} onCerrar={cerrar} onHecho={hecho} />}
       {abierto && a.tipo === 'responder' && <DialogoResponder tarea={tarea} onCerrar={cerrar} onHecho={hecho} />}
+      {abierto && a.tipo === 'identidad' && <DialogoIdentidad visitaId={a.visitaId} onCerrar={cerrar} onHecho={hecho} />}
       {abierto && a.tipo === 'sitio' && <DialogoSitio visitaId={a.visitaId} pideMotivo={pideMotivo} onCerrar={cerrar} />}
     </>
   )

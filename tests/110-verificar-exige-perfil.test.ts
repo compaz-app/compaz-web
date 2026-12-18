@@ -1,6 +1,6 @@
 /* eslint-disable */
 // El equipo no puede verificar ni activar a un compita que no llenó su perfil público.
-import { db, session, limpiar, req, mkCompita } from './harness'
+import { db, session, limpiar, req, mkCompita, conVerificacion } from './harness'
 import { beforeEach, test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { POST as toggleVerificado } from '@/app/api/admin/toggle-verificado/route'
@@ -27,7 +27,7 @@ describe('verificar y activar exigen el perfil', () => {
     assert.equal((await verificar(mkCompita({ ...vacio, servicios: ['Compañía'] }).id)).status, 409)
   })
   test('perfil lleno (sin foto): se verifica y se activa normal', async () => {
-    const c = mkCompita({ estado: 'inactivo', verificado: false, foto_url: null })
+    const c = conVerificacion(mkCompita({ estado: 'inactivo', verificado: false, foto_url: null }))
     assert.equal((await verificar(c.id)).status, 200)
     const fila = db.rows('compitas').find((x: any) => x.id === c.id)!; assert.equal(fila.verificado, true); assert.equal(fila.estado, 'activo')
   })

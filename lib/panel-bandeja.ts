@@ -12,7 +12,7 @@ import { pendientesDeTodos } from '@/lib/solicitudes-pago'
 import { avisoParaInsistir, esperaDeReenvio, estadoInsistenciaCita, reenviosDe } from '@/lib/insistir-aviso'
 import { citaVigente, claveDeTareaCita } from '@/lib/tareas-obsoletas'
 import {
-  INFO_DECIDIR_CUENTA, INFO_LLAMADA, INFO_PAGO, INFO_RESPONDER_DUDA, INFO_SITIO, PERMISO_FALTA, claseInsistir, idReporteDeNota, ordenarTareas, sinEmojis, textoCerrar, tipoDeAccion,
+  INFO_DECIDIR_CUENTA, INFO_IDENTIDAD_ABRIR, INFO_LLAMADA, INFO_PAGO, INFO_RESPONDER_DUDA, INFO_SITIO, PERMISO_FALTA, claseInsistir, idReporteDeNota, ordenarTareas, sinEmojis, textoCerrar, tipoDeAccion,
   type AccionTarea, type TareaBandeja,
 } from '@/lib/panel-bandeja-tipos'
 
@@ -96,6 +96,12 @@ async function conAcciones(actor: Actor, tareas: TareaBandeja[], reporteDe: Map<
           const r = await reenviosDe(aviso.id)
           const espera = esperaDeReenvio(r)
           return { ...t, accion: espera ? bloqueada(clase.texto, `${espera.resumen} ${espera.porQue}`, espera.resumen) : { tipo: 'insistir', texto: clase.texto, info: clase.info, reenvios: r.usados } }
+        }
+        if (t.tipo === 'llegada_no_es_compita' && t.entidad_tipo === 'visita') {
+          // Decisión de seguridad: solo el administrador. Si la visita ya no está detenida, solo queda cerrar la tarea.
+          const { data: det } = await createAdminSupabase().from('visitas').select('id').eq('id', t.entidad_id).eq('llegada_rechazo', 'no_compita').maybeSingle()
+          if (!det) return { ...t, accion: cerrar() }
+          return { ...t, accion: puede(actor, 'raiz') ? { tipo: 'identidad', texto: 'Decidir sobre la identidad', info: INFO_IDENTIDAD_ABRIR, visitaId: t.entidad_id } : bloqueada('Decidir sobre la identidad', 'Solo el administrador puede decidir si la visita continúa o se cancela. Avisa a un administrador ahora: el compita está esperando afuera.') }
         }
         if (t.tipo === 'nadie_abre' && t.entidad_tipo === 'visita') {
           return { ...t, accion: puede(actor, 'telefonos') ? { tipo: 'sitio', texto: 'Contactar al sitio', info: INFO_SITIO, visitaId: t.entidad_id } : bloqueada('Contactar al sitio') }

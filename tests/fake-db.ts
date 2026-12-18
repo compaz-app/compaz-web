@@ -32,6 +32,7 @@ const DEFAULTS: Record<string, () => Row> = {
   reportes_visita: () => ({ id: randomUUID(), created_at: nowIso(), resumen_ia: null }),
   telegram_estados: () => ({ registro_pendiente: false, pendiente_accion: null, pendiente_expira: null, updated_at: nowIso() }),
   compita_edit_tokens: () => ({ id: randomUUID(), usado: false, created_at: nowIso() }),
+  llegada_tokens: () => ({ usado: false, created_at: nowIso() }),
   onboarding_tokens: () => ({ id: randomUUID(), usado: false, created_at: nowIso() }),
   action_tokens: () => ({ id: randomUUID(), usado: false, created_at: nowIso() }),
   bloqueos_compita_cliente: () => ({ id: randomUUID(), activo: true, levantado_por: null, levantado_en: null, creado_en: nowIso() }),

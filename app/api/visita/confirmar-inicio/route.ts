@@ -6,6 +6,7 @@ import { createAdminSupabase } from '@/lib/supabase-server'
 import { sendTelegramMessage, avisarAdmin, TECLADO_DURANTE_VISITA } from '@/lib/telegram'
 import { alertaAdmin } from '@/lib/alertas-admin'
 import { esc } from '@/lib/html'
+import { bloqueaInicio } from '@/lib/llegada-selfie'
 import { ok, err, unauthorized } from '@/lib/api'
 import type { Visita, Usuario } from '@/types'
 
@@ -18,6 +19,10 @@ export async function POST(req: Request) {
 
   const admin = createAdminSupabase()
   const ahora = new Date().toISOString()
+
+  // Si el cliente mismo dijo «no es mi compita», solo el equipo puede destrabar la visita.
+  const { data: rech } = await admin.from('visitas').select('llegada_rechazo').eq('id', visitaId).eq('usuario_id', user.id).maybeSingle()
+  if (bloqueaInicio((rech as { llegada_rechazo: string | null } | null)?.llegada_rechazo)) return err('Dijiste que no es tu compita, así que la visita está detenida. El equipo de Compaz ya fue avisado y te contactará.', 409)
 
   const { data: visita } = await admin
     .from('visitas')
