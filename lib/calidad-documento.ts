@@ -3,8 +3,10 @@
 // eso lo cubren el aviso en el formulario y la revisión del equipo. Si no se puede analizar, la deja pasar.
 // Nitidez: la energía del Laplaciano a escala fina contra la de escala gruesa. Una imagen nítida mantiene detalle fino (razón cercana a 1.2); una borrosa lo pierde
 // (0.7 con desenfoque leve, 0.2 con desenfoque fuerte). Se rechaza por debajo de UMBRAL_NITIDEZ.
+// Una foto con superficies lisas tiene poco detalle fino aunque esté enfocada: por eso el umbral deja margen.
 
-export const UMBRAL_NITIDEZ = 0.55
+// Bajado de 0.55 a 0.40 (2026-12-19): una foto nítida de prueba midió 0.53 y se rechazó (falso rechazo). Una borrosa de verdad queda bajo 0.3.
+export const UMBRAL_NITIDEZ = 0.40
 export const MEDIA_MINIMA_LUZ = 50
 export const LADO_MAYOR_MINIMO = 1000
 export const LADO_MENOR_MINIMO = 600
@@ -55,7 +57,10 @@ export async function evaluarCalidad(entrada: Uint8Array): Promise<ResultadoCali
     const a = desviacionLaplaciano(fino.data, fino.w, fino.h), b = desviacionLaplaciano(grueso.data, grueso.w, grueso.h)
     let suma = 0
     for (let i = 0; i < fino.data.length; i++) suma += fino.data[i]
-    return decidirCalidad({ ancho: meta.width, alto: meta.height, media: suma / fino.data.length, nitidez: b > 0 ? a / b : 1 })
+    const medidas = { ancho: meta.width, alto: meta.height, media: suma / fino.data.length, nitidez: b > 0 ? a / b : 1 }
+    // TEMPORAL (calibración, solo en desarrollo): se quita cuando el umbral quede ajustado con fotos reales.
+    if (process.env.NODE_ENV !== 'production') console.log('[calidad-documento] medidas', JSON.stringify({ ...medidas, media: Math.round(medidas.media), nitidez: Number(medidas.nitidez.toFixed(3)), finoDE: Number(a.toFixed(2)), gruesoDE: Number(b.toFixed(2)) }))
+    return decidirCalidad(medidas)
   } catch (e) {
     console.error('[calidad-documento] no se pudo analizar; se deja pasar:', e instanceof Error ? e.message : e)
     return { ok: true }

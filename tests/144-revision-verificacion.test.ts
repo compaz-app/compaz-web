@@ -175,3 +175,23 @@ describe('el compita sube el documento desde «Mi perfil»', () => {
     assert.doesNotMatch(t, /quedó lista/); assert.match(t, /aparece cortado/)
   })
 })
+
+import { PUT as perfilPut } from '@/app/api/compita/perfil/route'
+import { decidirCalidad } from '@/lib/calidad-documento'
+
+describe('falsos rechazos (2026-12-19)', () => {
+  test('una foto nítida que midió 0.53 ya no se rechaza como borrosa; una borrosa de verdad sí', () => {
+    const m = { ancho: 1024, alto: 1536, media: 80 }
+    assert.ok(decidirCalidad({ ...m, nitidez: 0.53 }).ok)
+    const mala = decidirCalidad({ ...m, nitidez: 0.25 }); assert.ok(!mala.ok && mala.motivo === 'borrosa')
+  })
+
+  test('guardar el perfil sin cambiar una foto que vive en otro lugar (de antes o de muestra) NO falla; una foto externa NUEVA sí', async () => {
+    const c = mkCompita({ foto_url: 'https://api.dicebear.com/9.x/avataaars/svg?seed=x' })
+    const guardar = async (foto: string) => perfilPut(req('/api/compita/perfil', { method: 'PUT', json: { token: await generarTokenPerfil(c.id), descripcion: 'Cuidadora con 12 años de experiencia', foto_url: foto } }))
+    assert.equal((await guardar('https://api.dicebear.com/9.x/avataaars/svg?seed=x')).status, 200, 'la misma foto de antes no se vuelve a validar')
+    assert.equal(c.foto_url, 'https://api.dicebear.com/9.x/avataaars/svg?seed=x')
+    const nueva = await guardar('https://evil.com/rastreo.png'); assert.equal(nueva.status, 400); assert.match((await nueva.json()).error, /subirse desde el formulario/)
+    assert.equal(c.foto_url, 'https://api.dicebear.com/9.x/avataaars/svg?seed=x')
+  })
+})

@@ -37,6 +37,14 @@ export async function PUT(req: NextRequest) {
   if (!body || typeof body.token !== 'string' || !body.token) return unauthorized()
   const token = body.token
 
+  // Una foto que el compita NO cambió no se vuelve a validar: hay perfiles con la foto guardada en otro lugar (de antes de la migración o de muestra)
+  // y no pueden quedar sin poder guardar sus horarios o su descripción por eso. Una foto NUEVA sí se valida como siempre.
+  if (typeof body.foto_url === 'string' && body.foto_url) {
+    const previo = await validarTokenPerfil(token)
+    const actual = previo ? await getCompitaAdminById(previo) : null
+    if (actual && actual.foto_url === body.foto_url) delete body.foto_url
+  }
+
   // Validar ANTES de consumir el token: un error de formato no debe quemar el enlace.
   // El nombre solo lo cambia el admin; verificado/estado/rating nunca se aceptan aquí.
   const v = validarPerfil(body, { permitirNombre: false, exigirHorarios: body.horarios_disponibles !== undefined })
