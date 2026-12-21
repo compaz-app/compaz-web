@@ -1,0 +1,56 @@
+// CML · Familias: de dónde lee y escribe el panel.
+//
+// Interruptor CML_FUENTE (variable de entorno del servidor):
+//   · «hoja» (o sin definir): la hoja 02 del Centro de Mando por el puente de Apps Script (lib/cml-hoja.ts). Es lo de siempre.
+//   · «supabase»: las tablas leads y lead_actividades (lib/cml-supabase.ts, migración 20261221_cml_leads.sql).
+// Volver atrás es cambiar la variable y volver a desplegar: la pantalla y la ruta son las mismas para las dos fuentes.
+import { fichaPuente, listaPuente, llamarPuenteCml, opcionesPuente, type AccionCml } from '@/lib/cml-hoja'
+import { fuenteSupabaseCml } from '@/lib/cml-supabase'
+import { ErrorFuenteCml, type FuenteCml } from '@/lib/cml-tipos'
+
+export { ErrorFuenteCml } from '@/lib/cml-tipos'
+export type { ContactoNuevoCml, FuenteCml, SeguimientoNuevoCml } from '@/lib/cml-tipos'
+
+export type NombreFuenteCml = 'hoja' | 'supabase'
+
+export function nombreFuenteCml(): NombreFuenteCml {
+  return process.env.CML_FUENTE?.trim().toLowerCase() === 'supabase' ? 'supabase' : 'hoja'
+}
+
+// ── Fuente «hoja»: el puente de Apps Script de siempre ────────────────────────
+
+const fuenteHojaCml: FuenteCml = {
+  opciones: async () => opcionesPuente(await llamarPuenteCml('opciones')),
+  listar: async () => listaPuente(await llamarPuenteCml('listar')),
+  ficha: async id => fichaPuente(await llamarPuenteCml('ficha', { idLead: id }), id),
+  async registrarContacto(c) {
+    await llamarPuenteCml('registrarContacto', {
+      idLead: c.id, operador: c.operador, canal: c.canal, resultado: c.resultado, nota: c.nota,
+      ...(c.proximaAccion ? { proximaAccion: c.proximaAccion, fechaProxima: c.fechaProxima } : {}),
+    })
+  },
+  async guardarSeguimiento(s, actual) {
+    // La hoja no tiene columna de motivo: un Perdido guarda el motivo como próxima acción, sin fecha.
+    const accion = s.estado === 'Perdido' ? `Perdido: ${s.motivo}` : s.accion
+    const fecha = s.estado === 'Perdido' ? '' : s.fecha
+    const plan: [AccionCml, Record<string, unknown>][] = []
+    if (s.estado !== actual.estado || accion !== actual.accion || fecha !== actual.fecha) plan.push(['actualizarEstado', { idLead: s.id, estado: s.estado, proximaAccion: accion, fechaProxima: fecha }])
+    if (s.responsable !== undefined && s.responsable !== actual.responsable) plan.push(['asignar', { idLead: s.id, responsable: s.responsable }])
+    if (s.calificacion !== undefined && s.calificacion !== actual.calificacion) plan.push(['calificar', { idLead: s.id, calificacion: s.calificacion }])
+    let hechas = 0
+    try {
+      for (const [accionPuente, datos] of plan) { await llamarPuenteCml(accionPuente, datos); hechas++ }
+    } catch (e) {
+      if (hechas) throw new ErrorFuenteCml('parcial', 'Se guardaron algunos cambios. Actualiza la ficha antes de reintentar.')
+      throw e
+    }
+    return hechas
+  },
+  async convertir(id) {
+    await llamarPuenteCml('actualizarEstado', { idLead: id, estado: 'Cliente', confirmarPago: true })
+  },
+}
+
+export function fuenteCml(): FuenteCml {
+  return nombreFuenteCml() === 'supabase' ? fuenteSupabaseCml : fuenteHojaCml
+}

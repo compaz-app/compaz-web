@@ -4,6 +4,14 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.12.0-beta.1 (2026-12-21)
+
+CML · Familias sobre Supabase (BORRADOR, pasos 1 a 3 del plan; nada aplicado en producción).
+1. Migración `20261221_cml_leads.sql` (solo agrega, SIN APLICAR): tablas `leads`, `lead_actividades` y `lead_responsables`, y funciones `cml_registrar_contacto`, `cml_actualizar_seguimiento` y `cml_convertir` (solo service_role). La base hace cumplir que ningún lead abierto se quede sin próxima acción con fecha, que una familia válida abierta tenga responsable, que Perdido tenga motivo y que la bitácora no se edite. Pruebas SQL: `tests/sql/cml_leads.sql` (16 casos, también en CI).
+2. Interruptor `CML_FUENTE` (`hoja` por defecto, `supabase`): la misma pantalla y la misma ruta `/api/admin/cml` leen y escriben en la hoja (puente de Apps Script, como hasta hoy) o en Supabase (`lib/cml-supabase.ts`). Volver atrás es cambiar la variable y desplegar. Con Supabase, el enlace de WhatsApp sale del teléfono validado (+código de país), lo que corrige los números de EE. UU. sin el 1.
+3. Siguiente paso obligatorio en las dos fuentes: registrar un contacto en un lead abierto pide el siguiente paso y su fecha (de hoy en adelante); guardar el seguimiento ya no admite acción y fecha vacías; cerrar como Perdido pide un motivo de una lista.
+Pendiente y con autorización aparte: aplicar la migración (primero en staging), copiar la hoja 02 y su historial a `leads`, activar `CML_FUENTE=supabase`, crear leads automáticos desde las postulaciones y los pagos, y el aviso diario. Pruebas: `tests/145-cml` actualizada y nueva `tests/149-cml-supabase`.
+
 ## 1.11.0-beta.1 (2026-12-19)
 
 Enviar la planilla (de nuevo) a un compita del CMC que no la completó, con su perfil ya cargado.
