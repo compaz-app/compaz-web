@@ -1,9 +1,10 @@
 // CML · Familias: de dónde lee y escribe el panel.
 //
-// Interruptor CML_FUENTE (variable de entorno del servidor):
-//   · «hoja» (o sin definir): la hoja 02 del Centro de Mando por el puente de Apps Script (lib/cml-hoja.ts). Es lo de siempre.
-//   · «supabase»: las tablas leads y lead_actividades (lib/cml-supabase.ts, migración 20261221_cml_leads.sql).
-// Volver atrás es cambiar la variable y volver a desplegar: la pantalla y la ruta son las mismas para las dos fuentes.
+// La elige el interruptor único de la base (lib/cml-interruptor.ts):
+//   · apagado, o sin la migración aplicada: la hoja 02 del Centro de Mando por el puente de Apps Script (lib/cml-hoja.ts).
+//   · encendido: las tablas leads y lead_actividades (lib/cml-supabase.ts, migración 20261221_cml_leads.sql).
+// Volver atrás es apagar el interruptor, sin desplegar: la pantalla y la ruta son las mismas para las dos fuentes.
+import { cmlEnSupabase } from '@/lib/cml-interruptor'
 import { fichaPuente, listaPuente, llamarPuenteCml, opcionesPuente, type AccionCml } from '@/lib/cml-hoja'
 import { fuenteSupabaseCml } from '@/lib/cml-supabase'
 import { ErrorFuenteCml, type FuenteCml } from '@/lib/cml-tipos'
@@ -13,8 +14,8 @@ export type { ContactoNuevoCml, FuenteCml, SeguimientoNuevoCml } from '@/lib/cml
 
 export type NombreFuenteCml = 'hoja' | 'supabase'
 
-export function nombreFuenteCml(): NombreFuenteCml {
-  return process.env.CML_FUENTE?.trim().toLowerCase() === 'supabase' ? 'supabase' : 'hoja'
+export async function nombreFuenteCml(): Promise<NombreFuenteCml> {
+  return (await cmlEnSupabase()) ? 'supabase' : 'hoja'
 }
 
 // ── Fuente «hoja»: el puente de Apps Script de siempre ────────────────────────
@@ -51,6 +52,6 @@ const fuenteHojaCml: FuenteCml = {
   },
 }
 
-export function fuenteCml(): FuenteCml {
-  return nombreFuenteCml() === 'supabase' ? fuenteSupabaseCml : fuenteHojaCml
+export function fuenteCml(nombre: NombreFuenteCml): FuenteCml {
+  return nombre === 'supabase' ? fuenteSupabaseCml : fuenteHojaCml
 }

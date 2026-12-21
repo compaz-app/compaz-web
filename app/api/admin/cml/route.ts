@@ -1,17 +1,17 @@
 import { err, ok } from '@/lib/api'
 import { ErrorPuenteCml, fechaCml, idCml, leerConfiguracionPuenteCml, registro } from '@/lib/cml-hoja'
-import { ErrorFuenteCml, fuenteCml, nombreFuenteCml } from '@/lib/cml-fuente'
+import { ErrorFuenteCml, fuenteCml, nombreFuenteCml, type NombreFuenteCml } from '@/lib/cml-fuente'
 import { MOTIVOS_PERDIDA, cerradoCml, errorSiguientePaso } from '@/lib/cml-tipos'
 import { requierePermiso } from '@/lib/permisos'
 
-// CML · Familias. La fuente (hoja o Supabase) la elige CML_FUENTE; ver lib/cml-fuente.ts.
+// CML · Familias. La fuente (hoja o Supabase) la elige el interruptor de la base; ver lib/cml-interruptor.ts.
 // Regla del CML (las dos fuentes): un lead abierto nunca se queda sin próxima acción con fecha, y cerrar como Perdido exige motivo.
 
 const hoyNY = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York' }).format(new Date())
 
-function registrarErrorCml(e: unknown) {
-  if (nombreFuenteCml() === 'supabase' || e instanceof ErrorFuenteCml) {
-    console.error('[CML]', JSON.stringify({ fuente: nombreFuenteCml(), nombre: e instanceof Error ? e.name : 'desconocido', mensaje: e instanceof Error ? e.message.slice(0, 200) : '' }))
+function registrarErrorCml(e: unknown, nombre: NombreFuenteCml) {
+  if (nombre === 'supabase' || e instanceof ErrorFuenteCml) {
+    console.error('[CML]', JSON.stringify({ fuente: nombre, nombre: e instanceof Error ? e.name : 'desconocido', mensaje: e instanceof Error ? e.message.slice(0, 200) : '' }))
     return
   }
   const { url, token } = leerConfiguracionPuenteCml()
@@ -26,13 +26,14 @@ export async function GET(req: Request) {
   const acceso = await requierePermiso('raiz')
   if (!acceso.ok) return acceso.res
   const id = new URL(req.url).searchParams.get('idLead')
-  const fuente = fuenteCml()
+  const nombre = await nombreFuenteCml()
+  const fuente = fuenteCml(nombre)
   try {
     if (id !== null) return idCml(id) ? ok(await fuente.ficha(id)) : err('ID de lead inválido.')
     const [opciones, leads] = await Promise.all([fuente.opciones(), fuente.listar()])
     return ok({ estado: 'lista' as const, opciones, leads, hoy: hoyNY() })
   } catch (e) {
-    registrarErrorCml(e)
+    registrarErrorCml(e, nombre)
     return e instanceof ErrorPuenteCml && e.fase === 'config' ? err('Conexión del CML sin configurar.', 503) : err('No se pudo consultar el Centro de Mando.', 502)
   }
 }
@@ -46,7 +47,8 @@ export async function POST(req: Request) {
   const idLead = input.id
   if (input.operacion === 'conversion' && input.confirmarPago !== true) return err('¿Se recibió y verificó el primer pago? Confírmalo para continuar.')
 
-  const fuente = fuenteCml()
+  const nombre = await nombreFuenteCml()
+  const fuente = fuenteCml(nombre)
   const hoy = hoyNY()
   let escribio = false
   try {
@@ -93,9 +95,9 @@ export async function POST(req: Request) {
     }
     // La ficha releída actualiza tanto el detalle como la fila sin esperar al listado.
     try { return ok({ lead: await fuente.ficha(idLead) }) }
-    catch (e) { registrarErrorCml(e); return ok({ lead: null }) }
+    catch (e) { registrarErrorCml(e, nombre); return ok({ lead: null }) }
   } catch (e) {
-    registrarErrorCml(e)
+    registrarErrorCml(e, nombre)
     if (e instanceof ErrorFuenteCml && e.tipo === 'parcial') return err(e.message, 502)
     if (e instanceof ErrorFuenteCml && e.tipo === 'rechazo') {
       return err(e.message === 'El lead cambió desde que lo abriste' ? 'Este lead cambió desde que lo abriste. Recarga para ver los cambios.' : `${e.message}.`, 409)

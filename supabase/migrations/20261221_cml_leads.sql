@@ -10,6 +10,8 @@
 --     (código CLI-0000, estado, calificación, responsable, próxima acción).
 --   · lead_actividades: bitácora de contactos (igual que «CML · Historial»).
 --   · Funciones que usa el servidor (solo service_role) para escribir.
+--   · Interruptor cml_supabase (apagado), copia única desde la hoja, disparadores postulación → lead y
+--     pago → Cliente (inactivos mientras el interruptor esté apagado).
 --
 -- Reglas que la base hace cumplir (no dependen de la pantalla):
 --   · Un lead abierto (no Cliente ni Perdido) SIEMPRE tiene próxima acción y fecha.
@@ -275,6 +277,153 @@ begin
   return v_lead.revision + 1;
 end $$;
 
+-- ══════════════════════════════════════════════════════════════════════════════
+-- Paso de cambio (cutover): UN solo interruptor en la base, apagado al crear.
+--   cml_supabase = false → todo sigue como hoy: el panel lee la hoja, las familias de la web llegan a la hoja 02
+--                          por la sincronización del CMC, y nada de lo de abajo actúa.
+--   cml_supabase = true  → el panel lee Supabase, cada familia nueva de la web crea su lead aquí (y el CMC deja de
+--                          recibir las familias que ya tienen lead), y un pago en el portal marca el lead como Cliente.
+-- Volver atrás = poner false. Las familias que entraron mientras estuvo encendido vuelven a llegar a la hoja 02 en la
+-- siguiente sincronización del CMC, porque el CMC no las había recibido. Ver docs/cml/cambio-a-supabase.md.
+-- ══════════════════════════════════════════════════════════════════════════════
+
+create table public.cml_interruptores (
+  clave        text primary key check (clave in ('cml_supabase')),
+  activo       boolean not null default false,
+  cambiado_en  timestamptz not null default now(),
+  cambiado_por text not null default 'migracion' check (char_length(cambiado_por) <= 120)
+);
+insert into public.cml_interruptores (clave, activo) values ('cml_supabase', false);
+alter table public.cml_interruptores enable row level security;
+revoke all on public.cml_interruptores from public, anon, authenticated, service_role;
+grant select on public.cml_interruptores to service_role;
+
+create or replace function public.cml_supabase_activo() returns boolean
+language sql stable set search_path = public, pg_temp as $$
+  select coalesce((select activo from public.cml_interruptores where clave = 'cml_supabase'), false)
+$$;
+
+-- Cambiar el interruptor (solo service_role; deja evento). p_actor = correo de quien lo cambia.
+create or replace function public.cml_cambiar_interruptor(p_activo boolean, p_actor text) returns boolean
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if coalesce(btrim(p_actor), '') = '' then perform public.cml_error('Falta quién hace el cambio'); end if;
+  update public.cml_interruptores set activo = p_activo, cambiado_en = now(), cambiado_por = left(p_actor, 120) where clave = 'cml_supabase';
+  insert into public.eventos (modulo, entidad, entidad_id, tipo, actor, datos)
+    values ('comercial', 'cml', '00000000-0000-0000-0000-000000000000', case when p_activo then 'cml_supabase_encendido' else 'cml_supabase_apagado' end,
+            left(p_actor, 120), '{}'::jsonb);
+  return p_activo;
+end $$;
+
+-- ── Copia única desde la hoja 02 ──────────────────────────────────────────────
+-- La prepara lib/cml-importar.ts (normaliza teléfonos, rellena el siguiente paso que falte y avisa de lo que no
+-- encaja). Idempotente: un código CLI- que ya existe no se toca y devuelve 'existente'.
+
+create or replace function public.cml_importar_lead(p jsonb) returns text
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_id uuid;
+begin
+  if exists (select 1 from public.leads where codigo = p->>'codigo') then return 'existente'; end if;
+  insert into public.leads (
+    codigo, nombre, telefono_e164, telefono_declarado, email, ubicacion, pais, beneficiario, parentesco, necesidad, observaciones,
+    origen, medio, campana, estado, calificacion, responsable, proxima_accion, fecha_proxima, motivo_perdida,
+    ultimo_contacto, fecha_conversion, ingreso_en
+  ) values (
+    p->>'codigo', p->>'nombre', nullif(p->>'telefono_e164', ''), nullif(p->>'telefono_declarado', ''), nullif(p->>'email', ''),
+    coalesce(p->>'ubicacion', ''), coalesce(p->>'pais', ''), coalesce(p->>'beneficiario', ''), coalesce(p->>'parentesco', ''),
+    coalesce(p->>'necesidad', ''), coalesce(p->>'observaciones', ''),
+    coalesce(p->>'origen', ''), coalesce(p->>'medio', ''), coalesce(p->>'campana', ''),
+    p->>'estado', coalesce(p->>'calificacion', ''), nullif(p->>'responsable', ''), coalesce(p->>'proxima_accion', ''),
+    nullif(p->>'fecha_proxima', '')::date, nullif(p->>'motivo_perdida', ''),
+    nullif(p->>'ultimo_contacto', '')::date, nullif(p->>'fecha_conversion', '')::date,
+    coalesce(nullif(p->>'ingreso', '')::date::timestamp at time zone 'America/New_York', now())
+  ) returning id into v_id;
+  insert into public.eventos (modulo, entidad, entidad_id, tipo, actor, datos)
+    values ('comercial', 'lead', v_id, 'importado_de_la_hoja', 'importacion', jsonb_build_object('codigo', p->>'codigo'));
+  return 'importado';
+end $$;
+
+create or replace function public.cml_importar_actividad(
+  p_codigo text, p_id text, p_fecha_hora timestamptz, p_canal text, p_operador text, p_resultado text, p_nota text
+) returns text
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_lead uuid;
+begin
+  if exists (select 1 from public.lead_actividades where id = p_id) then return 'existente'; end if;
+  select id into v_lead from public.leads where codigo = p_codigo;
+  if v_lead is null then perform public.cml_error('Lead no encontrado'); end if;
+  insert into public.lead_actividades (id, lead_id, fecha_hora, canal, operador, resultado, nota, huella)
+    values (p_id, v_lead, p_fecha_hora, p_canal, p_operador, p_resultado, left(coalesce(p_nota, ''), 500), 'importado');
+  return 'importado';
+end $$;
+
+-- Los códigos nuevos siguen después del mayor importado (la secuencia empieza en 1000; la hoja va por CLI-00xx).
+
+-- ── Familia nueva de la web → lead, sin pasar por la hoja ─────────────────────
+-- Corre dentro de registrar_postulacion. NUNCA hace fallar la postulación: si no puede crear el lead, deja un evento
+-- y la familia sigue llegando a la hoja 02 por el CMC (lib/cmc.ts solo deja de enviar las familias que YA tienen lead).
+
+create or replace function public.cml_lead_desde_postulacion() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_persona public.personas%rowtype;
+begin
+  -- Las importaciones masivas desde Airtable ya están en la hoja: no crean lead.
+  if new.tipo <> 'familia' or new.clasificacion = 'repetida' or new.fuente = 'importacion_airtable' or not public.cml_supabase_activo() then return new; end if;
+  begin
+    select * into v_persona from public.personas where id = new.persona_id;
+    if exists (select 1 from public.leads where persona_id = new.persona_id and estado not in ('Cliente', 'Perdido')) then
+      insert into public.eventos (modulo, entidad, entidad_id, tipo, datos)
+        values ('comercial', 'postulacion', new.id, 'lead_ya_abierto', '{}'::jsonb);
+      return new;
+    end if;
+    insert into public.leads (persona_id, postulacion_id, nombre, telefono_e164, telefono_declarado, email, ubicacion,
+                              origen, medio, campana, estado, proxima_accion, fecha_proxima, ingreso_en)
+      values (new.persona_id, new.id, left(coalesce(nullif(btrim(new.nombre_declarado), ''), v_persona.nombre), 100),
+              v_persona.telefono_e164, left(new.telefono_declarado, 30), coalesce(v_persona.email_norm, nullif(new.email_declarado, '')),
+              left(coalesce(new.ubicacion_declarada, ''), 100),
+              coalesce(new.utm_source, ''), coalesce(new.utm_medium, ''), coalesce(new.utm_campaign, ''),
+              'Nuevo', 'Primer contacto', public.cml_hoy(), new.recibida_en);
+  exception when others then
+    insert into public.eventos (modulo, entidad, entidad_id, tipo, datos)
+      values ('comercial', 'postulacion', new.id, 'lead_no_creado', jsonb_build_object('error', left(sqlerrm, 200)));
+  end;
+  return new;
+end $$;
+
+create trigger cml_lead_desde_postulacion after insert on public.postulaciones
+  for each row execute function public.cml_lead_desde_postulacion();
+
+-- ── Pago en el portal → lead Cliente ──────────────────────────────────────────
+-- Un pago activo de un usuario cuyo correo coincide con un lead abierto convierte el lead. Se ignoran los pagos
+-- simulados (PAGO_SIMULADO en pruebas). Nunca hace fallar el pago.
+
+create or replace function public.cml_lead_desde_pago() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_email text; v_lead public.leads%rowtype;
+begin
+  if new.estado <> 'activo' or coalesce(new.referencia, '') ilike '%simulad%' or not public.cml_supabase_activo() then return new; end if;
+  begin
+    select lower(btrim(email)) into v_email from public.usuarios where id = new.usuario_id;
+    if v_email is null or v_email = '' then return new; end if;
+    if exists (select 1 from public.leads where usuario_id = new.usuario_id) then return new; end if;
+    select * into v_lead from public.leads where lower(email) = v_email and estado <> 'Cliente'
+      order by ingreso_en desc limit 1 for update;
+    if not found then return new; end if;
+    update public.leads set estado = 'Cliente', usuario_id = new.usuario_id, fecha_conversion = coalesce(fecha_conversion, public.cml_hoy()),
+                            proxima_accion = '', fecha_proxima = null, motivo_perdida = null, revision = revision + 1, actualizado_en = now()
+      where id = v_lead.id;
+    insert into public.eventos (modulo, entidad, entidad_id, tipo, datos)
+      values ('comercial', 'lead', v_lead.id, 'convertido_por_pago', jsonb_build_object('pago_id', new.id, 'estado_anterior', v_lead.estado));
+  exception when others then
+    insert into public.eventos (modulo, entidad, entidad_id, tipo, datos)
+      values ('comercial', 'pago', new.id, 'lead_no_convertido', jsonb_build_object('error', left(sqlerrm, 200)));
+  end;
+  return new;
+end $$;
+
+create trigger cml_lead_desde_pago after insert on public.pagos_plan
+  for each row execute function public.cml_lead_desde_pago();
+
 -- ── Ejecución solo para el servidor ───────────────────────────────────────────
 
 revoke all on function public.cml_hoy() from public, anon, authenticated;
@@ -286,5 +435,15 @@ revoke all on function public.cml_convertir(text, text) from public, anon, authe
 grant execute on function public.cml_registrar_contacto(text, text, text, text, text, text, text, date) to service_role;
 grant execute on function public.cml_actualizar_seguimiento(text, bigint, text, text, text, date, text, text, text) to service_role;
 grant execute on function public.cml_convertir(text, text) to service_role;
+revoke all on function public.cml_supabase_activo() from public, anon, authenticated;
+revoke all on function public.cml_cambiar_interruptor(boolean, text) from public, anon, authenticated;
+revoke all on function public.cml_importar_lead(jsonb) from public, anon, authenticated;
+revoke all on function public.cml_importar_actividad(text, text, timestamptz, text, text, text, text) from public, anon, authenticated;
+revoke all on function public.cml_lead_desde_postulacion() from public, anon, authenticated;
+revoke all on function public.cml_lead_desde_pago() from public, anon, authenticated;
+grant execute on function public.cml_supabase_activo() to service_role;
+grant execute on function public.cml_cambiar_interruptor(boolean, text) to service_role;
+grant execute on function public.cml_importar_lead(jsonb) to service_role;
+grant execute on function public.cml_importar_actividad(text, text, timestamptz, text, text, text, text) to service_role;
 
 notify pgrst, 'reload schema';

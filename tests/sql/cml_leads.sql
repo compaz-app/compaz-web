@@ -203,5 +203,159 @@ begin
 end $$;
 reset role;
 
-\echo 'CML · 16 casos OK'
+-- ── Interruptor, disparadores y copia desde la hoja ───────────────────────────
+
+-- Personas y postulaciones ficticias (como postgres).
+create temp table prueba_ids (clave text primary key, id uuid) on commit drop;
+insert into public.personas (nombre, telefono_e164, email_norm) values ('Familia uno', '+13055550101', 'uno@example.invalid');
+insert into prueba_ids select 'p1', id from public.personas where email_norm = 'uno@example.invalid';
+insert into public.personas (nombre, telefono_e164, email_norm) values ('Familia dos', '+13055550102', 'dos@example.invalid');
+insert into prueba_ids select 'p2', id from public.personas where email_norm = 'dos@example.invalid';
+
+create or replace function pg_temp.postular(p_persona uuid, p_tipo text, p_nombre text, p_clasificacion text default 'pendiente') returns uuid
+language plpgsql as $$
+declare v uuid;
+begin
+  insert into public.postulaciones (persona_id, tipo, clasificacion, coincidencia, fuente, nombre_declarado, telefono_declarado, email_declarado,
+                                    ubicacion_declarada, clave_idempotencia, utm_source, utm_medium, utm_campaign)
+    values (p_persona, p_tipo, p_clasificacion, 'nueva', 'home', p_nombre, '+1 305 555 0101', '', 'Ciudad ficticia', gen_random_uuid(),
+            'meta', 'paid_social', 'campana-ficticia')
+    returning id into v;
+  return v;
+end $$;
+
+-- C17 · Con el interruptor apagado (como queda al migrar) una familia de la web NO crea lead.
+do $$
+declare v uuid;
+begin
+  assert public.cml_supabase_activo() = false, 'C17 el interruptor debe nacer apagado';
+  v := pg_temp.postular((select id from prueba_ids where clave = 'p1'), 'familia', 'Familia uno');
+  assert not exists (select 1 from public.leads where postulacion_id = v), 'C17 se creó un lead con el interruptor apagado';
+end $$;
+
+-- C18 · El interruptor solo se cambia con la función, que deja evento.
+do $$
+begin
+  assert public.cml_cambiar_interruptor(true, 'prueba@example.invalid') = true, 'C18 no se encendió';
+  assert public.cml_supabase_activo(), 'C18 no quedó encendido';
+  assert exists (select 1 from public.eventos where tipo = 'cml_supabase_encendido'), 'C18 sin evento';
+end $$;
+
+-- C19 · Encendido: una familia de la web crea su lead Nuevo, con primer contacto para hoy y la campaña.
+do $$
+declare v uuid; l public.leads%rowtype;
+begin
+  v := pg_temp.postular((select id from prueba_ids where clave = 'p2'), 'familia', 'Familia dos');
+  select * into l from public.leads where postulacion_id = v;
+  assert found, 'C19 no se creó el lead';
+  assert l.estado = 'Nuevo' and l.proxima_accion = 'Primer contacto' and l.fecha_proxima = public.cml_hoy(), 'C19 siguiente paso incorrecto';
+  assert l.email = 'dos@example.invalid' and l.telefono_e164 = '+13055550102' and l.campana = 'campana-ficticia', 'C19 datos incorrectos';
+  assert l.codigo ~ '^CLI-1[0-9]{3}$', 'C19 el código debe salir de la secuencia (desde CLI-1000)';
+end $$;
+
+-- C20 · Compitas y postulaciones repetidas no crean lead; una segunda inscripción con lead abierto tampoco.
+do $$
+declare v1 uuid; v2 uuid; v3 uuid;
+begin
+  v1 := pg_temp.postular((select id from prueba_ids where clave = 'p1'), 'compita', 'Aspirante');
+  v2 := pg_temp.postular((select id from prueba_ids where clave = 'p1'), 'familia', 'Familia uno', 'repetida');
+  v3 := pg_temp.postular((select id from prueba_ids where clave = 'p2'), 'familia', 'Familia dos otra vez');
+  assert not exists (select 1 from public.leads where postulacion_id in (v1, v2, v3)), 'C20 se creó un lead que no tocaba';
+  assert exists (select 1 from public.eventos where entidad_id = v3 and tipo = 'lead_ya_abierto'), 'C20 sin evento de lead ya abierto';
+end $$;
+
+-- C21 · Si el lead no se puede crear, la inscripción se guarda igual y queda un evento (la familia sigue llegando a la hoja).
+alter table public.leads add constraint prueba_falla_forzada check (nombre <> 'Falla forzada') not valid;
+do $$
+declare v uuid;
+begin
+  insert into public.personas (nombre, telefono_e164) values ('Falla forzada', '+13055550103');
+  v := pg_temp.postular((select id from public.personas where telefono_e164 = '+13055550103'), 'familia', 'Falla forzada');
+  assert exists (select 1 from public.postulaciones where id = v), 'C21 la inscripción no se guardó';
+  assert not exists (select 1 from public.leads where postulacion_id = v), 'C21 no debía haber lead';
+  assert exists (select 1 from public.eventos where entidad_id = v and tipo = 'lead_no_creado'), 'C21 sin evento de fallo';
+end $$;
+alter table public.leads drop constraint prueba_falla_forzada;
+
+-- C22 · Un pago simulado no convierte; uno real del mismo correo sí, con fecha y usuario.
+do $$
+declare u uuid; l public.leads%rowtype;
+begin
+  insert into public.usuarios (email) values ('Dos@Example.invalid') returning id into u;
+  insert into public.pagos_plan (usuario_id, estado, referencia) values (u, 'activo', 'pago simulado');
+  assert (select estado from public.leads where email = 'dos@example.invalid') = 'Nuevo', 'C22 un pago simulado convirtió el lead';
+  insert into public.pagos_plan (usuario_id, estado, referencia) values (u, 'activo', 'transferencia');
+  select * into l from public.leads where email = 'dos@example.invalid';
+  assert l.estado = 'Cliente' and l.usuario_id = u and l.fecha_conversion = public.cml_hoy() and l.fecha_proxima is null, 'C22 el pago no convirtió';
+  assert exists (select 1 from public.eventos where entidad_id = l.id and tipo = 'convertido_por_pago'), 'C22 sin evento';
+end $$;
+
+-- C23 · Con el interruptor apagado, un pago no toca los leads.
+do $$
+declare u uuid;
+begin
+  perform public.cml_cambiar_interruptor(false, 'prueba@example.invalid');
+  insert into public.leads (codigo, nombre, email, estado, proxima_accion, fecha_proxima)
+    values ('CLI-9050', 'Familia tres', 'tres@example.invalid', 'Interesado', 'Llamar', public.cml_hoy());
+  insert into public.usuarios (email) values ('tres@example.invalid') returning id into u;
+  insert into public.pagos_plan (usuario_id, estado, referencia) values (u, 'activo', 'transferencia');
+  assert (select estado from public.leads where codigo = 'CLI-9050') = 'Interesado', 'C23 convirtió con el interruptor apagado';
+end $$;
+
+-- C24 · Copia desde la hoja: idempotente y con las mismas reglas que el resto.
+do $$
+begin
+  assert public.cml_importar_lead('{"codigo":"CLI-0007","nombre":"Familia de la hoja","telefono_e164":"+584125550107","estado":"Contactado","proxima_accion":"Llamar","fecha_proxima":"2026-12-01","ingreso":"2026-11-01","responsable":"Lucho","calificacion":"Familia válida"}'::jsonb) = 'importado', 'C24 no importó';
+  assert public.cml_importar_lead('{"codigo":"CLI-0007","nombre":"Otra cosa","estado":"Nuevo","proxima_accion":"x","fecha_proxima":"2026-12-02"}'::jsonb) = 'existente', 'C24 no es idempotente';
+  assert (select nombre from public.leads where codigo = 'CLI-0007') = 'Familia de la hoja', 'C24 la segunda pasada pisó el lead';
+  assert (select ingreso_en::date from public.leads where codigo = 'CLI-0007') = '2026-11-01', 'C24 fecha de ingreso';
+  begin
+    perform public.cml_importar_lead('{"codigo":"CLI-0008","nombre":"Perdido sin motivo","estado":"Perdido"}'::jsonb);
+    raise exception 'C24 se importó un Perdido sin motivo';
+  exception when check_violation then null;
+  end;
+end $$;
+
+-- C25 · Historial copiado: idempotente y luego inmutable.
+do $$
+declare id_act text := 'ACT-00000000-0000-4000-8000-000000000007';
+begin
+  assert public.cml_importar_actividad('CLI-0007', id_act, '2026-11-02T14:00:00Z', 'WhatsApp', 'Lucho', 'Enviado', 'Primer mensaje') = 'importado', 'C25 no importó';
+  assert public.cml_importar_actividad('CLI-0007', id_act, '2026-11-02T14:00:00Z', 'WhatsApp', 'Lucho', 'Enviado', 'Primer mensaje') = 'existente', 'C25 no es idempotente';
+  begin
+    update public.lead_actividades set nota = 'cambiada' where id = id_act;
+    raise exception 'C25 se editó una actividad importada';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- C26 · Nadie con la llave pública lee el interruptor ni lo cambia; el servidor solo lo lee.
+set local role anon;
+do $$
+begin
+  begin
+    perform 1 from public.cml_interruptores;
+    raise exception 'C26 anon leyó el interruptor';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.cml_cambiar_interruptor(true, 'anon');
+    raise exception 'C26 anon cambió el interruptor';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+set local role service_role;
+do $$
+begin
+  perform 1 from public.cml_interruptores;
+  begin
+    update public.cml_interruptores set activo = true;
+    raise exception 'C26 el servidor cambió el interruptor sin la función';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+\echo 'CML · 26 casos OK'
 rollback;

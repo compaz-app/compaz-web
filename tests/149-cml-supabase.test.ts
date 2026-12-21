@@ -5,7 +5,7 @@ import { enlaceWhatsapp, leadDesdeFila, type FilaLead } from '@/lib/cml-supabase
 import { errorSiguientePaso } from '@/lib/cml-tipos'
 import { db, session } from './fake-supabase-server'
 
-// CML con CML_FUENTE=supabase: misma ruta y mismo contrato que la hoja, leyendo leads y escribiendo por las funciones cml_*.
+// CML con el interruptor de la base encendido: misma ruta y mismo contrato que la hoja, leyendo leads y escribiendo por las funciones cml_*.
 
 const fila = (extra: Partial<FilaLead> = {}): FilaLead => ({
   id: '00000000-0000-4000-8000-000000000001', codigo: 'CLI-9101', nombre: 'Familia ficticia', telefono_e164: '+13055550142', ubicacion: 'Ciudad de prueba',
@@ -30,16 +30,18 @@ test('reglas puras: siguiente paso obligatorio y WhatsApp desde el teléfono val
   assert.equal(lead.ingresoExacto, '2026-12-20T15:00:00.000Z')
 })
 
-test('la ruta del panel usa Supabase con CML_FUENTE=supabase', async t => {
-  const env = { CML_FUENTE: 'supabase', ADMIN_EMAILS: 'panel@example.invalid', ADMIN_MFA: '' }
+test('la ruta del panel usa Supabase con el interruptor encendido', async t => {
+  const env = { ADMIN_EMAILS: 'panel@example.invalid', ADMIN_MFA: '' }
   const originales = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]]))
   Object.assign(process.env, env)
   t.mock.method(console, 'error', () => {})
   t.after(() => {
     session.user = null
+    delete db.tables.cml_interruptores
     for (const [k, v] of Object.entries(originales)) { if (v === undefined) delete process.env[k]; else process.env[k] = v }
   })
   db.reset()
+  db.tables.cml_interruptores = [{ clave: 'cml_supabase', activo: true, cambiado_en: '2026-12-21T12:00:00Z' }]
   db.tables.lead_responsables = [{ nombre: 'Lucho', activo: true, orden: 1 }, { nombre: 'Juan', activo: true, orden: 2 }, { nombre: 'Antes', activo: false, orden: 3 }]
   db.tables.leads = [fila()]
   db.tables.lead_actividades = [{ id: 'ACT-00000000-0000-4000-8000-0000000000aa', lead_id: fila().id, fecha_hora: '2026-12-20T16:00:00Z', canal: 'WhatsApp', operador: 'Lucho', resultado: 'Enviado', nota: '' }]

@@ -28,6 +28,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { contactoCanonico, rolParaAirtable, type TipoPostulacion } from '@/lib/captacion'
+import { cmlEnSupabase } from '@/lib/cml-interruptor'
 
 export const LIMITE_PAGINA_CMC = 100
 const RESOLUCIONES_EXCLUIDAS = new Set(['no_procede'])
@@ -106,6 +107,20 @@ const posterior = (f: FilaCmc, c: { recibidaEn: string; id: string }) => {
 }
 
 /**
+ * Con el CML en Supabase (interruptor encendido), las familias que ya tienen lead no se copian a la hoja 02.
+ * Si el interruptor está apagado, o la consulta falla, no se excluye nada: en la duda, la familia llega a la hoja
+ * (puede quedar duplicada, nunca perdida). Al apagar el interruptor vuelven a servirse todas, y la siguiente
+ * sincronización del CMC las crea en la hoja 02.
+ */
+async function familiasConLead(filas: FilaCmc[]): Promise<Set<string>> {
+  const familias = filas.filter((f) => f.tipo === 'familia').map((f) => f.id)
+  if (!familias.length || !(await cmlEnSupabase())) return new Set()
+  const { data, error } = await createAdminSupabase().from('leads').select('postulacion_id').in('postulacion_id', familias)
+  if (error) return new Set()
+  return new Set(((data ?? []) as { postulacion_id: string | null }[]).map((l) => l.postulacion_id).filter((id): id is string => !!id))
+}
+
+/**
  * Una página de postulaciones para el CMC, en orden de llegada (recibida_en, id).
  * desdeIso: inicio de la captación en Supabase (CAPTACION_DESDE). offset: cursor de la
  * página anterior ('' = primera). Devuelve offset '' cuando no quedan más.
@@ -126,13 +141,14 @@ export async function paginaPostulacionesCmc(desdeIso: string, offset = '', limi
     .limit(pedir)
   if (error) throw new Error(`postulaciones para el CMC: ${error.message}`)
   const filas = ((data ?? []) as FilaCmc[]).filter((f) => !cursor || posterior(f, cursor))
+  const conLead = await familiasConLead(filas)
 
   const records: RegistroCmc[] = []
   let ultima: FilaCmc | null = null
   for (const f of filas) {
     if (records.length >= limite) break
     ultima = f
-    if (entraEnCmc(f)) records.push(registroCmcDesdeFila(f))
+    if (entraEnCmc(f) && !conLead.has(f.id)) records.push(registroCmcDesdeFila(f))
   }
   // Quedan más si se cortó por el límite o si la consulta vino llena.
   const hayMas = !!ultima && (filas.indexOf(ultima) < filas.length - 1 || (data ?? []).length >= pedir)
