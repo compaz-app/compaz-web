@@ -4,6 +4,14 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.11.1-beta.1 (2026-12-21)
+
+Aviso de familias del CML sin responsable (para que ningún lead de campaña se quede sin dueño).
+1. Cron nuevo `cml-sin-responsable`, cada hora en el minuto 25 (después de la sincronización del CMC del minuto 10): lee la bandeja del CML por el mismo puente del panel (solo `listar`, nunca escribe en la hoja) y, por cada familia abierta, sin responsable y sin descartar (excluye Aspirante Compita, Prueba, No calificado y Duplicado) que entró desde `CML_ALERTA_DESDE`, abre una tarea en la bandeja del panel (Atención) y suena el Telegram del dueño, con el tope por hora de siempre. Cada lead avisa una sola vez.
+2. Apagado por defecto: sin la variable `CML_ALERTA_DESDE` (AAAA-MM-DD) en Netlify no lee la hoja ni avisa. Se enciende con la fecha de arranque de la campaña, así el histórico no genera avisos.
+3. Vigilado como los demás crons (`ESPERADOS`): si el puente falla tres horas seguidas, llega la alerta de cron detenido.
+Archivos: `lib/cml-alerta.ts`, `app/api/cron/cml-sin-responsable/route.ts`, `netlify/functions/cml-sin-responsable.mts`. Sin migraciones. Pruebas: `tests/150-cml-aviso-sin-responsable.test.ts`.
+
 ## 1.11.0-beta.1 (2026-12-19)
 
 Enviar la planilla (de nuevo) a un compita del CMC que no la completó, con su perfil ya cargado.
