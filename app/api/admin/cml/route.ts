@@ -3,6 +3,10 @@ import { ErrorPuenteCml, fechaCml, idCml, leerConfiguracionPuenteCml, registro }
 import { ErrorFuenteCml, fuenteCml, nombreFuenteCml, type NombreFuenteCml } from '@/lib/cml-fuente'
 import { MOTIVOS_PERDIDA, cerradoCml, errorSiguientePaso } from '@/lib/cml-tipos'
 import { requierePermiso } from '@/lib/permisos'
+import { validarEventoCml } from '@/lib/cml-eventos'
+import { invitarCliente } from '@/lib/acciones-equipo'
+import { revisarCorreo } from '@/lib/validar'
+import type { FuenteCml } from '@/lib/cml-tipos'
 
 // CML · Familias. La fuente (hoja o Supabase) la elige el interruptor de la base; ver lib/cml-interruptor.ts.
 // Regla del CML (las dos fuentes): un lead abierto nunca se queda sin próxima acción con fecha, y cerrar como Perdido exige motivo.
@@ -31,7 +35,7 @@ export async function GET(req: Request) {
   try {
     if (id !== null) return idCml(id) ? ok(await fuente.ficha(id)) : err('ID de lead inválido.')
     const [opciones, leads] = await Promise.all([fuente.opciones(), fuente.listar()])
-    return ok({ estado: 'lista' as const, opciones, leads, hoy: hoyNY() })
+    return ok({ estado: 'lista' as const, opciones, leads, hoy: hoyNY(), eventos: opciones.eventos === true && typeof fuente.registrarEvento === 'function' })
   } catch (e) {
     registrarErrorCml(e, nombre)
     return e instanceof ErrorPuenteCml && e.fase === 'config' ? err('Conexión del CML sin configurar.', 503) : err('No se pudo consultar el Centro de Mando.', 502)
@@ -43,6 +47,7 @@ export async function POST(req: Request) {
   if (!acceso.ok) return acceso.res
   if (!req.headers.get('content-type')?.startsWith('application/json')) return err('Formato inválido.', 415)
   const input = registro(await req.json().catch(() => null))
+  if (input && (input.operacion === 'evento' || input.operacion === 'contrato')) { const nombre = await nombreFuenteCml(); return eventoV3(input, acceso.actor.correo, fuenteCml(nombre), nombre) }
   if (!input || !idCml(input.id) || !['contacto', 'conversion', 'seguimiento'].includes(String(input.operacion))) return err('Acción de CML inválida.')
   const idLead = input.id
   if (input.operacion === 'conversion' && input.confirmarPago !== true) return err('¿Se recibió y verificó el primer pago? Confírmalo para continuar.')
@@ -105,5 +110,46 @@ export async function POST(req: Request) {
     if (!escribio) return err('No se pudo consultar el Centro de Mando.', 502)
     return e instanceof ErrorPuenteCml && e.fase === 'puente' ? err('El Centro de Mando rechazó la operación. Revisa la ficha.', 409)
       : err('No se pudo confirmar la operación. Actualiza la ficha antes de reintentar.', 503)
+  }
+}
+
+/** v3: un evento por llamada (contacto con su observación, agenda, zona, asignación, cierre, reapertura). El navegador manda su
+ *  idActividad: si la red falla y se reintenta, la fuente reconoce el mismo evento y no lo duplica.
+ *  «contrato» = cierre Cliente (pago confirmado) + invitación al portal, para que aparezca en Personas › Clientes. */
+async function eventoV3(input: Record<string, unknown>, actorCorreo: string, fuente: FuenteCml, nombre: NombreFuenteCml) {
+  if (!idCml(input.id)) return err('ID de lead inválido.')
+  const idLead = input.id
+  if (typeof fuente.registrarEvento !== 'function') return err('Esta fuente del CML todavía no admite la pantalla nueva. Avísale a Lucho.', 409)
+  const evento = validarEventoCml(input.operacion === 'contrato' ? { ...registro(input.evento), tipo: 'cierre', resultado: 'Cliente' } : input.evento)
+  if (!evento.ok) return err(evento.error)
+  if (typeof input.idActividad !== 'string' || !/^ACT-[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.idActividad)) return err('Falta el identificador de la acción. Recarga e inténtalo de nuevo.')
+  let correo = ''
+  if (input.operacion === 'contrato' && input.invitar === true) {
+    correo = typeof input.email === 'string' ? input.email.trim().toLowerCase() : ''
+    const rev = revisarCorreo(correo)
+    if (!rev.ok) return err(`Para invitarla al portal hace falta un correo válido: ${rev.error}`)
+  }
+  try {
+    const opciones = await fuente.opciones()
+    if (opciones.eventos !== true) return err('El puente del Centro de Mando todavía no está en la versión 3. Avísale a Lucho.', 409)
+    if (!opciones.responsables.includes(evento.datos.operador)) return err('Selecciona un operador válido.')
+    if (evento.datos.tipo === 'asignacion' && !opciones.responsables.includes(String(evento.datos.responsable))) return err('Responsable inválido.')
+    await fuente.registrarEvento(idLead, input.idActividad, evento.datos)
+    let invitacion: 'enviada' | 'ya_registrada' | 'fallo' | 'omitida' = 'omitida'
+    let avisoInvitacion = ''
+    if (correo) {
+      const ficha = await fuente.ficha(idLead)
+      const r = await invitarCliente(ficha.nombre.slice(0, 100) || 'Familia', correo, actorCorreo)
+      invitacion = r.ok ? 'enviada' : r.status === 409 ? 'ya_registrada' : 'fallo'
+      if (!r.ok) avisoInvitacion = r.error
+    }
+    let lead = null
+    try { lead = await fuente.ficha(idLead) } catch (e) { registrarErrorCml(e, nombre) }
+    return ok({ lead, invitacion, avisoInvitacion })
+  } catch (e) {
+    registrarErrorCml(e, nombre)
+    if (e instanceof ErrorPuenteCml && e.fase === 'puente') return err(`El Centro de Mando no lo aceptó: ${e.message}.`, 409)
+    if (e instanceof ErrorFuenteCml && e.tipo === 'rechazo') return err(`${e.message}.`, 409)
+    return err('No se pudo confirmar. Vuelve a intentarlo: si ya se guardó, no se duplica.', 503)
   }
 }

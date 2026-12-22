@@ -1,5 +1,5 @@
 export type CanalCml = string
-export interface OpcionesCml { responsables: string[]; estados: string[]; calificaciones: string[]; canales: string[]; resultados: string[] }
+export interface OpcionesCml { responsables: string[]; estados: string[]; calificaciones: string[]; canales: string[]; resultados: string[]; /** La fuente admite los eventos v3. */ eventos?: boolean }
 export interface ContactoCml { id: string; canal: CanalCml; fecha: string; operador: string; resultado: string; nota: string }
 
 export interface LeadCml {
@@ -23,6 +23,18 @@ export interface LeadCml {
   /** Solo con la fuente Supabase: motivo con el que se cerró como Perdido. */
   motivoPerdida?: string
   historial?: ContactoCml[]
+  // v3 (eventos y agenda con hora). Opcionales: el panel sigue funcionando con una fuente sin v3 (queda en solo lectura).
+  /** Teléfono tal como está en la fuente (para deducir la zona horaria). */
+  telefono?: string
+  email?: string
+  /** Próxima cita como instante UTC (ISO) y su tipo. Vacío = cita antigua (solo `fecha`) o sin cita. */
+  proximoUtc?: string
+  tipoProximo?: string
+  /** Zona IANA de la familia guardada con la última cita, y la corregida a mano (manda). */
+  zonaFamilia?: string
+  zonaManual?: string
+  /** Observaciones escritas en la hoja antes de la bitácora (solo en la ficha). */
+  observacionesHoja?: string
 }
 
 /** Motivos de pérdida ofrecidos en la ficha. Cerrar como Perdido exige uno. */
@@ -41,7 +53,7 @@ export function errorSiguientePaso(accion: string, fecha: string, hoy: string): 
   return null
 }
 
-export type BandejaCml = { estado: 'lista'; leads: LeadCml[]; hoy: string; opciones: OpcionesCml } | { estado: 'cargando' | 'sin_conexion' | 'sin_configurar' }
+export type BandejaCml = { estado: 'lista'; leads: LeadCml[]; hoy: string; opciones: OpcionesCml; eventos?: boolean } | { estado: 'cargando' | 'sin_conexion' | 'sin_configurar' }
 
 export function hitosContactoCml(historial: readonly ContactoCml[]) {
   const ordenados = [...historial].sort((a, b) => a.fecha.localeCompare(b.fecha))
@@ -93,6 +105,9 @@ export interface FuenteCml {
   /** Aplica solo lo que cambió respecto de `actual`. Devuelve cuántas escrituras hizo. */
   guardarSeguimiento(s: SeguimientoNuevoCml, actual: LeadCml): Promise<number>
   convertir(id: string, actor: string): Promise<void>
+  /** v3: un evento atómico e idempotente (contacto con nota, agenda, zona, asignación, cierre, reapertura).
+   *  Si la fuente no lo tiene, la pantalla nueva queda en solo lectura. */
+  registrarEvento?(idLead: string, idActividad: string, evento: Record<string, unknown>): Promise<void>
 }
 
 /** Rechazo de una fuente con un mensaje que se puede mostrar tal cual, o escritura a medias. */

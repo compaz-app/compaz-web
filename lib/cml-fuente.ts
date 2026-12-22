@@ -5,7 +5,7 @@
 //   · encendido: las tablas leads y lead_actividades (lib/cml-supabase.ts, migración 20261221_cml_leads.sql).
 // Volver atrás es apagar el interruptor, sin desplegar: la pantalla y la ruta son las mismas para las dos fuentes.
 import { cmlEnSupabase } from '@/lib/cml-interruptor'
-import { fichaPuente, listaPuente, llamarPuenteCml, opcionesPuente, type AccionCml } from '@/lib/cml-hoja'
+import { fichaPuente, listaPuente, llamarPuenteCml, opcionesPuente, puenteConEventos, type AccionCml } from '@/lib/cml-hoja'
 import { fuenteSupabaseCml } from '@/lib/cml-supabase'
 import { ErrorFuenteCml, type FuenteCml } from '@/lib/cml-tipos'
 
@@ -21,7 +21,9 @@ export async function nombreFuenteCml(): Promise<NombreFuenteCml> {
 // ── Fuente «hoja»: el puente de Apps Script de siempre ────────────────────────
 
 const fuenteHojaCml: FuenteCml = {
-  opciones: async () => opcionesPuente(await llamarPuenteCml('opciones')),
+  // Puente v3 (Apps Script): un evento por llamada, atómico e idempotente por idActividad.
+  async registrarEvento(idLead, idActividad, evento) { await llamarPuenteCml('registrarEvento', { idLead, idActividad, ...evento }) },
+  opciones: async () => { const o = await llamarPuenteCml('opciones'); return { ...opcionesPuente(o), ...(puenteConEventos(o) ? { eventos: true } : {}) } },
   listar: async () => listaPuente(await llamarPuenteCml('listar')),
   ficha: async id => fichaPuente(await llamarPuenteCml('ficha', { idLead: id }), id),
   async registrarContacto(c) {

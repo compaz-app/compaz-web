@@ -115,6 +115,20 @@ export const ENTRADAS: EntradaManual[] = [
     permiso: 'atender', pantalla: 'bandeja', busca: ['atencion', 'tareas', 'pendientes', 'resolver'],
   },
   {
+    id: 'cml', seccion: 'dia_a_dia', titulo: '¿Cómo trabajo el CML (familias interesadas)?',
+    paraQue: 'Es la lista de familias que llegaron por campañas y todavía no son clientes. Cada una tiene un responsable, su próximo contacto y sus observaciones.',
+    pasos: [
+      'Arriba elige quién eres (Lucho o Juan): la lista muestra solo tus familias.',
+      'Nuevos y Vencidos son las familias sin responsable (Vencidos: más de un día así). Ábrelas y asígnalas: hasta tener responsable no se puede trabajar la ficha.',
+      'El botón verde junta las familias que te toca contactar hoy, por hora (tu hora). La píldora roja, las atrasadas.',
+      'Al llamar o escribir, toca el ícono (teléfono o mensaje), di si respondió, escribe la observación si hace falta y pulsa Guardar: va todo junto.',
+      'Agenda el próximo contacto en la HORA DE LA FAMILIA (el calendario lo dice) y mira abajo a qué hora te toca a ti. Avisa si para ellos es muy temprano o muy tarde.',
+      'Al cerrar: «Contrató un servicio» (con el pago confirmado) la pasa a Personas › Clientes y le envía la invitación al portal; «Descartar» la saca de la lista y se puede deshacer.',
+    ],
+    despues: 'La zona horaria de la familia sale de su teléfono; si se mudó y conserva el número, toca el nombre de la zona para corregirla. Todo lo que haces queda en el historial del Centro de Mando para medir tiempos y resultados.',
+    permiso: 'raiz', busca: ['cml', 'leads', 'familias', 'seguimiento', 'campaña', 'llamar'],
+  },
+  {
     id: 'actividad', seccion: 'dia_a_dia', titulo: '¿Qué es la Actividad y cuándo la miro?',
     paraQue: 'Es el registro de todo lo que pasó en el sistema, en orden. Aquí no suena nada: se consulta cuando hace falta.',
     pasos: [
