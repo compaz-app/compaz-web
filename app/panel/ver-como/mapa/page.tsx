@@ -16,10 +16,12 @@ const GRUPOS: { titulo: string; pantallas: Pantalla[] }[] = [
   ] },
   { titulo: 'Cliente (familia)', pantallas: [
     { texto: 'Portal', que: 'El centro del cliente: siguiente paso, visitas, avisos y chat.', nota: 'Se abre desde Ver como…, eligiendo un cliente.' },
+    { texto: 'Contrato del servicio', que: 'Lo que lee y acepta el cliente después de pagar y completar la ficha.', nota: 'Solo lo ve el propio cliente.' },
     { texto: 'Pago, onboarding, eliminar cuenta', que: 'Pantallas de un solo paso del cliente.', nota: 'Solo las ve el propio cliente.' },
   ] },
   { titulo: 'Compita', pantallas: [
     { texto: 'Perfil del compita', que: 'Su perfil, sus horas libres y su Telegram.', nota: 'Se ve desde Ver como…, eligiendo un compita.' },
+    { texto: 'Acuerdo de vinculación', que: 'Lo que lee y acepta el compita después de que lo aprueban.', href: '/panel/ver-como/acuerdo', nota: 'Vista previa, no guarda nada.' },
     { texto: 'Vista de ejemplo del perfil', que: 'Maqueta con datos ficticios.', href: '/compita/perfil/preview' },
     { texto: 'Sala de la visita y llamada', que: 'Enlaces con clave que recibe cada persona.', nota: 'No se abren sin su enlace.' },
   ] },
