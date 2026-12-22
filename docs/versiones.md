@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.13.1-beta.1 (2026-12-22)
+
+Arreglo del CML · Familias: abrir una ficha o cambiar de filtro ya no muestra «Cargando familias…» ni vuelve a pedir todas las familias al Centro de Mando. La dirección (`cml_f`, `cml_id`) se actualiza con `history.replaceState` en lugar de `router.replace`, que hacía una navegación al servidor y volvía a montar la pantalla.
+
 ## 1.13.0-beta.1 (2026-12-22)
 
 CML · Familias nuevo (sustituye la bandeja y la ficha anteriores; diseño aprobado por Lucho sobre un boceto interactivo).

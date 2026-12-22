@@ -7,7 +7,7 @@
 // Tiempo: la cita se agenda en la hora de la FAMILIA y cada operador la ve en la de su navegador (lib/cml-agenda.ts).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { AlertCircle, Bell, CalendarDays, ChevronLeft, ChevronRight, Clock, Mail, MessageCircle, MessageSquareText, Phone, RefreshCw, X } from 'lucide-react'
 import { Encabezado } from '@/components/panel/ui'
 import type { BandejaCml, ContactoCml, LeadCml } from '@/lib/cml-tipos'
@@ -28,16 +28,18 @@ const etiqueta = 'text-xs font-bold uppercase tracking-wide text-slate-500'
 type Envio = (cuerpo: Record<string, unknown>, clave: string) => Promise<{ ok: true; data: { lead: LeadCml | null; invitacion?: string; avisoInvitacion?: string } } | { ok: false; error: string }>
 
 export default function BandejaFamilias({ datos, recargar, cargarFicha }: { datos: BandejaCml; recargar: () => Promise<void>; cargarFicha: (id: string) => Promise<LeadCml> }) {
-  const router = useRouter()
-  const pathname = usePathname()
   const params = useSearchParams()
   const filtro = (FILTROS as string[]).includes(params.get('cml_f') ?? '') ? params.get('cml_f') as Filtro : ''
   const seleccion = params.get('cml_id')
   const ponerUrl = useCallback((cambios: Record<string, string | null>) => {
     const q = new URLSearchParams(params.toString())
     for (const [k, v] of Object.entries(cambios)) { if (v) q.set(k, v); else q.delete(k) }
-    router.replace(`${pathname}?${q.toString()}`, { scroll: false })
-  }, [params, pathname, router])
+    // history.replaceState y no router.replace: Next sincroniza useSearchParams sin ir al servidor.
+    // router.replace volvía a montar la pantalla y recargaba todas las familias al abrir cada ficha.
+    const u = new URL(window.location.href)
+    u.search = q.toString()
+    if (u.href !== window.location.href) window.history.replaceState(window.history.state, '', u.href)
+  }, [params])
 
   // La primera pintura es «Cargando…» (sin horas), así que leer la zona del navegador aquí no descuadra la hidratación.
   const [zona] = useState(zonaNavegador)
