@@ -1,6 +1,6 @@
 # CMC en el panel: lectura real (fase 2A) y acciones (fase 2B, diseño)
 
-Estado (2026-11-19): API de lectura instalada en un **proyecto de Apps Script independiente**, publicada y **apagada** (`CMC_API_ACTIVA = no`). Conexión configurada solo en los **Deploy Previews** de Netlify. Producción no tiene la conexión. El proyecto original del CMC no se tocó (archivos, implementaciones, disparadores y propiedades intactos).
+Estado (2026-11-28): **lectura real ACTIVA en producción desde el 2026-11-26** (micompaz.com, panel → CMC → Operación real). La API vive en un **proyecto de Apps Script independiente** («CMC · API de lectura del panel») con `CMC_API_ACTIVA = si`; Netlify tiene la conexión en **Production y Deploy Previews**. Solo lectura: no escribe en el CMC. El proyecto original del CMC no se tocó (archivos, implementaciones, disparadores y propiedades intactos). Historial: publicada apagada el 2026-11-19, activa para Deploy Previews el 2026-11-24 y para Production el 2026-11-26 (ver §8).
 
 ## 1. Qué resuelve
 
@@ -204,25 +204,50 @@ Duplicados y pruebas quedan fuera por construcción: su estado es «excluido».
 4. «Estado selección» dice «Esperando respuesta» en todas las fichas con formulario, incluso en las habilitadas y la descartada. No sirve como señal, y el panel no la usa.
 5. El perfil de prueba integral está **activo y verificado en el catálogo público**: una familia real podría contratarlo. El panel ya lo avisa. Conviene desactivarlo en la web antes del lanzamiento.
 
-## 8. Configuración
+## 8. Configuración (estado comprobado el 2026-11-28)
 
 | Dónde | Qué | Valor |
 |---|---|---|
-| Apps Script (proyecto API) → Propiedades del script | `CMC_API_ACTIVA` | `no` al publicar; `si` desde el 2026-11-24 para probar el preview |
-| Apps Script (proyecto API) → Propiedades del script | `CMC_API_TOKEN` | Token nuevo de 64 caracteres, generado y guardado por Luis en su gestor de secretos. Nunca en el chat, el repo ni los registros. |
-| Netlify → Environment variables | `CMC_API_URL` | URL `/exec` de la implementación. **Solo «Deploy Previews».** |
-| Netlify → Environment variables | `CMC_API_TOKEN` | El mismo token, marcado como secreto. **Solo «Deploy Previews».** |
+| Apps Script (proyecto API) → Propiedades del script | `CMC_API_ACTIVA` | `si`. Publicada con `no` (2026-11-19); `si` desde el 2026-11-24 |
+| Apps Script (proyecto API) → Propiedades del script | `CMC_API_TOKEN` | Token de 64 caracteres, guardado por Luis en su gestor de secretos. Nunca en el chat, el repo ni los registros. |
+| Netlify (compaz-beta) → Environment variables | `CMC_API_URL` | URL `/exec` de la implementación. Contextos: **Production y Deploy Previews** (los demás vacíos). |
+| Netlify (compaz-beta) → Environment variables | `CMC_API_TOKEN` | El mismo token, marcado como secreto, con alcance Builds, Functions y Runtime. Contextos: **Production y Deploy Previews**. |
 
-Producción no tiene ninguna de las dos variables. Sin ellas, el panel de producción muestra la vista anterior.
+**Cronología.**
+- 2026-11-19: la API se publicó apagada y sin conexión.
+- 2026-11-24: se conectó solo en Deploy Previews para la prueba de integración (§7).
+- 2026-11-26: se fusionó el PR #26 (`d4cda46`, 1.5.0-beta.1), se agregaron las dos variables al contexto Production y se volvió a desplegar `main@d4cda46` sin cambios de código (17:17 y 18:12, hora de Nueva York). Desde entonces el panel de producción muestra la lectura real.
+
+**Comprobación del 2026-11-28** (solo lectura, sin cambios):
+- Las dos variables existen en Production y Deploy Previews, sin duplicados.
+- El token de Netlify coincide con el del proyecto API (se compararon solo los 4 últimos caracteres, que Netlify ya muestra).
+- `CMC_API_ACTIVA = si`.
+- Producción publica `main@d4cda46`.
+- En micompaz.com, un administrador ve «Leído del CMC» con 866 aspirantes, 293 en evaluación, 4 habilitados, 382 que requieren atención, 137 duplicados y 3 pruebas excluidos, y 21 sin etapa. Son las mismas cifras de la conciliación (§7.1).
+
+**Regla.** Antes de afirmar algo sobre producción, se comprueba en Netlify y en la web publicada, no en este documento. Este documento se actualiza en el mismo día en que cambie la configuración.
 
 ## 9. Reversión
 
-1. **Inmediata:** `CMC_API_ACTIVA = no` en el proyecto API. El panel muestra «No se pudo leer el CMC (inactiva)» y la vista anterior.
-2. **Netlify:** borrar `CMC_API_URL` y `CMC_API_TOKEN` y volver a desplegar el preview.
-3. **Apps Script:** en «Implementar → Gestionar implementaciones», archivar la implementación. Opcionalmente, borrar el proyecto «CMC · API de lectura del panel».
-4. **Permiso:** retirar el acceso desde la cuenta de Google de soycompaz (myaccount.google.com → Seguridad → Apps de terceros, «CMC · API de lectura…»).
+De la más rápida a la más completa. Ninguna toca el proyecto del CMC ni la V2, y ninguna borra datos.
 
-Nada de esto toca el proyecto del CMC ni la V2.
+1. **Apagado inmediato, sin desplegar (segundos):** `CMC_API_ACTIVA = no` en las propiedades del proyecto API.
+   - El panel muestra «No se pudo leer el CMC (inactiva)» y la vista anterior.
+   - Afecta a producción y a las vistas previas a la vez.
+   - Para volver: `si`.
+2. **Desconectar producción en Netlify (un despliegue, unos 15 créditos):**
+   - quitar el valor de Production en `CMC_API_URL` y `CMC_API_TOKEN` (dejar el de Deploy Previews si se quiere seguir probando);
+   - volver a desplegar el commit publicado («Trigger deploy → Deploy project without cache» o «Retry» del último despliegue de producción).
+   - Sin las variables, el panel de producción vuelve a la vista anterior.
+3. **Retirar la implementación:** en el proyecto API, «Implementar → Gestionar implementaciones» → archivar la implementación. Opcionalmente, borrar el proyecto «CMC · API de lectura del panel».
+4. **Retirar el permiso de Google:** en la cuenta de soycompaz (myaccount.google.com → Seguridad → Apps de terceros), quitar «CMC · API de lectura…».
+5. **Volver al código anterior:** revertir el PR #26 (`d4cda46`) con un PR. Solo hace falta si el problema está en el código y no en la conexión.
+
+**Si el token se filtró:**
+- primero el paso 1;
+- después generar un token nuevo y cargarlo en el proyecto API y en los dos contextos de Netlify;
+- volver a desplegar;
+- volver a `si`.
 
 ## 10. Fase 2B (acciones): diseño, sin activar
 
