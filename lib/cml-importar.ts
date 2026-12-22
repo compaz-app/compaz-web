@@ -57,10 +57,10 @@ export function diaHoja(v: unknown): string {
 /**
  * Teléfono de la hoja a E.164 sin adivinar. Con «+» o «00» se respeta el código de país; un número venezolano
  * local (04xx o 02xx, 11 cifras) pasa a +58; 11 cifras que empiezan por 1 o 12 por 58 se aceptan. Cualquier otra
- * forma (por ejemplo 10 cifras sin código: puede ser de EE. UU. o de Venezuela) queda vacía con aviso, y el texto
+ * forma (por ejemplo 10 cifras sin código y sin país declarado: puede ser de EE. UU. o de Venezuela) queda vacía con aviso, y el texto
  * original se guarda en telefono_declarado.
  */
-export function telefonoHoja(v: unknown): { e164: string; dudoso: boolean } {
+export function telefonoHoja(v: unknown, pais = ''): { e164: string; dudoso: boolean } {
   const crudo = texto(v).replace(/^https?:\/\/wa\.me\//i, '')
   if (!crudo) return { e164: '', dudoso: false }
   const limpio = crudo.replace(/[\s().\-\u00a0]/g, '')
@@ -69,6 +69,8 @@ export function telefonoHoja(v: unknown): { e164: string; dudoso: boolean } {
   else if (limpio.startsWith('00')) cifras = limpio.slice(2)
   else if (/^0[24]\d{9}$/.test(limpio)) cifras = `58${limpio.slice(1)}`
   else if (/^1\d{10}$/.test(limpio) || /^58[24]\d{9}$/.test(limpio)) cifras = limpio
+  // 10 cifras sin código solo se toman como de EE. UU. si la persona declaró vivir allí.
+  else if (/^[2-9]\d{9}$/.test(limpio) && /estados unidos|ee\.?\s?uu|eeuu|\busa\b/i.test(pais)) cifras = `1${limpio}`
   if (/^[1-9]\d{7,14}$/.test(cifras)) return { e164: `+${cifras}`, dudoso: false }
   return { e164: '', dudoso: true }
 }
@@ -123,7 +125,8 @@ export function planImportacion(fichas: FichaHojaCruda[], o: OpcionesImportacion
     let motivo = ''
     let conversion = diaHoja(l.fechaConversion)
     if (estado === 'Perdido') {
-      motivo = PREFIJO_PERDIDO.test(accion) ? accion.replace(PREFIJO_PERDIDO, '') : ''
+      // El panel guarda el motivo como «Perdido: <motivo>»; si se cerró a mano, la próxima acción suele explicar por qué.
+      motivo = accion.replace(PREFIJO_PERDIDO, '').trim()
       if (!motivo) { motivo = MOTIVO_IMPORTADO; avisar('Perdido sin motivo: se anota «sin motivo registrado»') }
       accion = ''; fecha = ''
     } else if (estado === 'Cliente') {
@@ -137,7 +140,7 @@ export function planImportacion(fichas: FichaHojaCruda[], o: OpcionesImportacion
     }
 
     const telefonoCrudo = texto(l.whatsapp)
-    const telefono = telefonoHoja(telefonoCrudo)
+    const telefono = telefonoHoja(telefonoCrudo, texto(l.pais))
     if (telefono.dudoso) avisar('Teléfono sin código de país claro: queda vacío, con el número original guardado para revisarlo')
 
     let email = texto(l.email).toLowerCase()

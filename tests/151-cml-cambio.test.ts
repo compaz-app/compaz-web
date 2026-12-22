@@ -28,6 +28,7 @@ test('teléfonos y fechas de la hoja: nada se adivina', () => {
   assert.deepEqual(telefonoHoja('13055550142'), { e164: '+13055550142', dudoso: false })
   assert.deepEqual(telefonoHoja('3055550142'), { e164: '', dudoso: true }, '10 cifras sin código: puede ser de EE. UU. o de Venezuela')
   assert.deepEqual(telefonoHoja(''), { e164: '', dudoso: false })
+  assert.deepEqual(telefonoHoja('305 555 0142', 'estados unidos'), { e164: '+13055550142', dudoso: false }, 'con país declarado sí')
   assert.equal(diaHoja('2026-11-05T04:00:00.000Z'), '2026-11-05')
   assert.equal(diaHoja('5/11/2026'), '2026-11-05')
   assert.equal(diaHoja('31/02/2026'), '')
@@ -45,9 +46,10 @@ test('plan de copia: cada lead cumple las reglas del CML nuevo y lo corregido qu
       { idActividad: 'demo-2', fechaHora: '2026-11-03T14:00:00Z', canal: 'Telegram', operador: 'Ana', resultado: 'Otro resultado', nota: '' },
       { idActividad: 'demo-3', fechaHora: 'ayer', canal: 'WhatsApp', operador: 'Lucho', resultado: 'Enviado', nota: '' },
     ] },
-    { lead: leadHoja({ id: 'CLI-0002', estado: '', proximaAccion: '', fechaProxima: '', calificacion: '', responsable: '', whatsapp: '3055550142' }), historial: [] },
+    { lead: leadHoja({ id: 'CLI-0002', estado: '', proximaAccion: '', fechaProxima: '', calificacion: '', responsable: '', whatsapp: '3055550142', pais: '' }), historial: [] },
     { lead: leadHoja({ id: 'CLI-0003', estado: 'Perdido', proximaAccion: 'Perdido: Presupuesto', fechaProxima: '' }), historial: [] },
     { lead: leadHoja({ id: 'CLI-0004', estado: 'Perdido', proximaAccion: '', fechaProxima: '' }), historial: [] },
+    { lead: leadHoja({ id: 'CLI-0007', estado: 'Perdido', proximaAccion: 'No puede pagarlo ahora', fechaProxima: '2026-09-11' }), historial: [] },
     { lead: leadHoja({ id: 'CLI-0005', estado: 'Cliente', fechaConversion: '' }), historial: [] },
     { lead: leadHoja({ id: 'CLI-0006', responsable: '' }), historial: [] },
     { lead: leadHoja({ id: 'CLI-0001' }), historial: [] },
@@ -55,12 +57,13 @@ test('plan de copia: cada lead cumple las reglas del CML nuevo y lo corregido qu
   ], opciones)
 
   const por = (c: string) => plan.leads.find(l => l.codigo === c)!
-  assert.deepEqual(plan.leads.map(l => l.codigo), ['CLI-0001', 'CLI-0002', 'CLI-0003', 'CLI-0004', 'CLI-0005'])
+  assert.deepEqual(plan.leads.map(l => l.codigo), ['CLI-0001', 'CLI-0002', 'CLI-0003', 'CLI-0004', 'CLI-0007', 'CLI-0005'])
   assert.deepEqual([por('CLI-0001').telefono_e164, por('CLI-0001').email, por('CLI-0001').fecha_proxima], ['+13055550142', 'familia@example.invalid', '2026-12-01'], 'un paso vencido se copia tal cual: aparece como vencido')
   assert.deepEqual([por('CLI-0002').estado, por('CLI-0002').proxima_accion, por('CLI-0002').fecha_proxima, por('CLI-0002').telefono_e164, por('CLI-0002').telefono_declarado],
     ['Nuevo', ACCION_IMPORTADA_SIN_FECHA, HOY, '', '3055550142'])
   assert.deepEqual([por('CLI-0003').motivo_perdida, por('CLI-0003').proxima_accion, por('CLI-0003').fecha_proxima], ['Presupuesto', '', ''])
   assert.equal(por('CLI-0004').motivo_perdida, MOTIVO_IMPORTADO)
+  assert.deepEqual([por('CLI-0007').motivo_perdida, por('CLI-0007').fecha_proxima], ['No puede pagarlo ahora', ''], 'un cierre a mano conserva su explicación como motivo')
   assert.equal(por('CLI-0005').fecha_conversion, HOY)
   assert.deepEqual(plan.bloqueados.map(b => b.codigo), ['CLI-0006'], 'familia válida abierta sin responsable espera una decisión')
   assert.ok(plan.avisos.some(a => a.codigo === 'CLI-0001' && /repetido/.test(a.aviso)))
