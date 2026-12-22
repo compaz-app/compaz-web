@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { POST, GET } from '@/app/api/admin/cml/route'
@@ -63,6 +64,11 @@ test('fuera de horario, nuevos y vencidos, y orden de la lista', () => {
   assert.equal(sinResponsable({ ...base, responsable: '', ingreso: '2026-12-21' }, ahora, '2026-12-22'), 'vencido')
   assert.equal(sinResponsable({ ...base, responsable: '', ingresoExacto: '2026-12-21T20:00:00Z' }, ahora, '2026-12-22'), 'nuevo')
   assert.equal(sinResponsable({ ...base, responsable: '', estado: 'Perdido' }, ahora, '2026-12-22'), null)
+  // Pruebas, duplicados, aspirantes a Compita y no calificados no cuentan en Nuevos ni Vencidos (22-dic-2026).
+  for (const calificacion of ['Prueba', 'Duplicado', 'Aspirante Compita', 'No calificado']) {
+    assert.equal(sinResponsable({ ...base, responsable: '', ingreso: '2026-12-21', calificacion }, ahora, '2026-12-22'), null, calificacion)
+  }
+  assert.equal(sinResponsable({ ...base, responsable: '', ingreso: '2026-12-21', calificacion: 'Familia válida' }, ahora, '2026-12-22'), 'vencido')
   const sinCita = { ...base, id: 'A', nombre: 'A' }
   const atrasada = { ...base, id: 'B', nombre: 'B', fecha: '2026-12-01' } // cita antigua: solo fecha
   const hoyTarde = { ...base, id: 'C', nombre: 'C', proximoUtc: '2026-12-22T22:00:00.000Z' }
@@ -138,4 +144,11 @@ test('la ruta manda los eventos v3 al puente, con su idActividad, y respeta los 
 
   conEventos = false
   assert.equal((await (await GET(new Request('https://panel.example.invalid/api/admin/cml'))).json()).data.eventos, false)
+})
+
+test('CML: abrir una ficha no navega (sin router.replace; el panel remonta la sección con cada cambio de dirección)', () => {
+  const codigo = readFileSync('components/panel/cml/BandejaFamilias.tsx', 'utf8').replace(/^\s*\/\/.*$/gm, '') // sin comentarios
+  assert.doesNotMatch(codigo, /useRouter|router\.(replace|push)/)
+  assert.match(codigo, /history\.replaceState/)
+  assert.match(codigo, /useState<string \| null>\(\(\) => params\.get\('cml_id'\)/)
 })
