@@ -7,7 +7,7 @@
 // Tiempo: la cita se agenda en la hora de la FAMILIA y cada operador la ve en la de su navegador (lib/cml-agenda.ts).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { AlertCircle, Bell, CalendarDays, ChevronLeft, ChevronRight, Clock, Mail, MessageCircle, MessageSquareText, Phone, RefreshCw, X } from 'lucide-react'
 import { Encabezado } from '@/components/panel/ui'
 import type { BandejaCml, ContactoCml, LeadCml } from '@/lib/cml-tipos'
@@ -20,6 +20,7 @@ import { esZonaEeuu, etiquetaZona, ZONAS_EEUU } from '@/lib/zona-telefono'
 const claveOperador = 'compaz.cml.operador'
 type Filtro = '' | 'nuevos' | 'vencidos' | 'hoy' | 'atrasadas'
 const FILTROS: Filtro[] = ['nuevos', 'vencidos', 'hoy', 'atrasadas']
+const filtroValido = (v: string | null): Filtro => ((FILTROS as string[]).includes(v ?? '') ? v as Filtro : '')
 const titulos: Record<Filtro, string> = { '': 'Mis familias', nuevos: 'Filtro: nuevos sin responsable', vencidos: 'Filtro: más de 1 día sin responsable', hoy: 'Filtro: hoy, en orden de hora', atrasadas: 'Filtro: atrasadas, la más antigua primero' }
 const foco = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800'
 const tarjeta = 'rounded-2xl border border-slate-200 bg-white p-4'
@@ -28,16 +29,21 @@ const etiqueta = 'text-xs font-bold uppercase tracking-wide text-slate-500'
 type Envio = (cuerpo: Record<string, unknown>, clave: string) => Promise<{ ok: true; data: { lead: LeadCml | null; invitacion?: string; avisoInvitacion?: string } } | { ok: false; error: string }>
 
 export default function BandejaFamilias({ datos, recargar, cargarFicha }: { datos: BandejaCml; recargar: () => Promise<void>; cargarFicha: (id: string) => Promise<LeadCml> }) {
-  const router = useRouter()
-  const pathname = usePathname()
   const params = useSearchParams()
-  const filtro = (FILTROS as string[]).includes(params.get('cml_f') ?? '') ? params.get('cml_f') as Filtro : ''
-  const seleccion = params.get('cml_id')
-  const ponerUrl = useCallback((cambios: Record<string, string | null>) => {
-    const q = new URLSearchParams(params.toString())
-    for (const [k, v] of Object.entries(cambios)) { if (v) q.set(k, v); else q.delete(k) }
-    router.replace(`${pathname}?${q.toString()}`, { scroll: false })
-  }, [params, pathname, router])
+  // El filtro y la ficha abierta se leen de la dirección UNA vez (al entrar o recargar) y desde ahí viven en el estado.
+  // La dirección se actualiza con history.replaceState, sin navegar: el panel envuelve cada sección en un
+  // <Suspense key={dirección}>, así que una navegación (router.replace) desmontaba la pantalla y volvía a pedir
+  // todas las familias al abrir cada ficha. Tampoco se depende de que Next sincronice useSearchParams (en 1.13.1
+  // no lo hizo y la ficha no se abría; incidente del 22-dic-2026).
+  const [filtro, setFiltro] = useState<Filtro>(() => filtroValido(params.get('cml_f')))
+  const [seleccion, setSeleccion] = useState<string | null>(() => params.get('cml_id') || null)
+  const ponerUrl = useCallback((cambios: { cml_f?: string | null; cml_id?: string | null }) => {
+    if ('cml_f' in cambios) setFiltro(filtroValido(cambios.cml_f ?? null))
+    if ('cml_id' in cambios) setSeleccion(cambios.cml_id || null)
+    const u = new URL(window.location.href)
+    for (const [k, v] of Object.entries(cambios)) { if (v) u.searchParams.set(k, v); else u.searchParams.delete(k) }
+    if (u.href !== window.location.href) window.history.replaceState(window.history.state, '', u.href)
+  }, [])
 
   // La primera pintura es «Cargando…» (sin horas), así que leer la zona del navegador aquí no descuadra la hidratación.
   const [zona] = useState(zonaNavegador)

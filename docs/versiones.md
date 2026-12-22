@@ -4,6 +4,17 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.13.2-beta.1 (2026-12-22)
+
+CML · Familias, dos arreglos (ver INC-004 en `docs/incidentes.md`).
+1. Abrir una ficha o cambiar de filtro ya no muestra «Cargando familias…» ni vuelve a pedir todas las familias al Centro de Mando. Causa: el panel envuelve cada sección en `<Suspense key={dirección}>` (`app/panel/page.tsx`), así que `router.replace` desmontaba la pantalla. Ahora el filtro y la ficha abierta viven en el estado del componente (se leen de la dirección solo al entrar o recargar) y la dirección se actualiza con `history.replaceState`, sin depender de que Next sincronice `useSearchParams` (lo que falló en 1.13.1).
+2. Las tarjetas Nuevos y Vencidos ya no cuentan filas calificadas como Prueba, Duplicado, Aspirante Compita o No calificado (`esFamiliaPorTrabajar` en `lib/cml-agenda.ts`).
+Comprobado en un banco local con Next real y la misma estructura del panel (Suspense con clave = dirección): la ficha abre en ~0,1 s sin volver a pedir la lista; recargar mantiene la ficha; filtros y «Soy Juan» funcionan. El mismo banco reproduce el parpadeo de 1.13.0 (~1,4 s y la lista pedida de nuevo) y el fallo de 1.13.1. Pruebas: 152 suma la exclusión y una guardia contra volver a navegar.
+
+## 1.13.1-beta.1 (2026-12-22) · REVERTIDA
+
+Publicada y revertida el mismo día (#36, revertida en #37): la dirección cambiaba pero la ficha no se abría. Ver INC-004.
+
 ## 1.13.0-beta.1 (2026-12-22)
 
 CML · Familias nuevo (sustituye la bandeja y la ficha anteriores; diseño aprobado por Lucho sobre un boceto interactivo).

@@ -80,6 +80,12 @@ export function zonaFamilia(lead: Pick<LeadCml, 'zonaManual' | 'zonaFamilia' | '
 
 export const abiertoCml = (lead: Pick<LeadCml, 'estado'>) => lead.estado !== 'Cliente' && lead.estado !== 'Perdido'
 
+/** Calificaciones del Centro de Mando que no son una familia que haya que asignar: pruebas, duplicados,
+ *  aspirantes a Compita que entraron por el formulario de familias y leads ya descartados al calificar.
+ *  No cuentan en Nuevos ni Vencidos (antes las tarjetas marcaban en rojo filas que nadie debía atender). */
+export const CALIFICACIONES_FUERA = ['Prueba', 'Duplicado', 'Aspirante Compita', 'No calificado']
+export const esFamiliaPorTrabajar = (lead: Pick<LeadCml, 'calificacion'>) => !CALIFICACIONES_FUERA.includes((lead.calificacion ?? '').trim())
+
 export type CitaVista = {
   tipo: 'Llamar' | 'Escribir' | ''
   /** Día y hora en la zona del operador. Sin hora = cita antigua del CML (solo tenía fecha). */
@@ -122,7 +128,7 @@ export function ordenarMisFamilias(leads: LeadCml[], hoy: string, zonaOperador: 
 /** Sin responsable: «nuevo» si llegó hace menos de 24 h; «vencido» si lleva más. Con solo la fecha de llegada (sin hora),
  *  se cuenta como nuevo el día que llegó y como vencido desde el día siguiente. */
 export function sinResponsable(lead: LeadCml, ahoraMs: number, hoyOperador: string): 'nuevo' | 'vencido' | null {
-  if (lead.responsable || !abiertoCml(lead)) return null
+  if (lead.responsable || !abiertoCml(lead) || !esFamiliaPorTrabajar(lead)) return null
   const exacta = lead.ingresoExacto ? Date.parse(lead.ingresoExacto) : NaN
   if (Number.isFinite(exacta)) return ahoraMs - exacta < 24 * 3600_000 ? 'nuevo' : 'vencido'
   return !lead.ingreso || lead.ingreso >= hoyOperador ? 'nuevo' : 'vencido'
