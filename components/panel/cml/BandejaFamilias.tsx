@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowUpRight, CalendarClock, Check, ChevronRight, CircleCheck, History, MessageCircle, RefreshCw, Search, Sparkles } from 'lucide-react'
 import { Encabezado } from '@/components/panel/ui'
-import { hitosContactoCml, minutosDesdeAlta, prioridadCml, ultimoContactoCml, type BandejaCml, type CanalCml, type LeadCml, type OpcionesCml } from '@/lib/cml-tipos'
+import { MOTIVOS_PERDIDA, cerradoCml, hitosContactoCml, minutosDesdeAlta, prioridadCml, ultimoContactoCml, type BandejaCml, type CanalCml, type LeadCml, type OpcionesCml } from '@/lib/cml-tipos'
 
 const filtros = ['Vencido', 'Hoy', 'Nuevo', 'Por calificar', 'Sin fecha', 'Programado', 'Cerrado'] as const
 const nombres: Record<string, string> = { Vencido: 'Vencidos', Hoy: 'Para hoy', Nuevo: 'Nuevos', 'Por calificar': 'Por calificar' }
@@ -85,7 +85,7 @@ export default function BandejaFamilias({ datos, recargar, cargarFicha }: { dato
   </section>
 }
 
-type SeguimientoCml = Pick<LeadCml, 'estado' | 'accion' | 'fecha'> & Partial<Pick<LeadCml, 'calificacion' | 'responsable'>>
+type SeguimientoCml = Pick<LeadCml, 'estado' | 'accion' | 'fecha'> & Partial<Pick<LeadCml, 'calificacion' | 'responsable'>> & { motivo?: string }
 type ActualizarCml = (lead?: LeadCml | null) => void
 
 function FichaLead({ lead, opciones, actualizar, cerrar, guardado }: { lead: LeadCml; opciones: OpcionesCml; actualizar: ActualizarCml; cerrar: () => void; guardado: ActualizarCml }) {
@@ -93,18 +93,23 @@ function FichaLead({ lead, opciones, actualizar, cerrar, guardado }: { lead: Lea
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const [editarDatos, setEditarDatos] = useState(false)
+  const [estadoElegido, setEstadoElegido] = useState(lead.estado)
+  const perdido = estadoElegido === 'Perdido'
   useEffect(() => { ficha.current?.focus() }, [])
   async function guardar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const datos = new FormData(e.currentTarget)
-    const campos: SeguimientoCml = { estado: String(datos.get('estado')), accion: String(datos.get('accion')).trim(), fecha: String(datos.get('fecha')) }
+    const estado = String(datos.get('estado'))
+    const campos: SeguimientoCml = estado === 'Perdido'
+      ? { estado, accion: '', fecha: '', motivo: String(datos.get('motivo') ?? '') }
+      : { estado, accion: String(datos.get('accion')).trim(), fecha: String(datos.get('fecha')) }
     if (editarDatos) {
       const calificacion = datos.get('calificacion')
       const responsable = datos.get('responsable')
       if (typeof calificacion === 'string' && calificacion !== lead.calificacion) campos.calificacion = calificacion
       if (typeof responsable === 'string' && responsable !== lead.responsable) campos.responsable = responsable
     }
-    if (Boolean(campos.accion) !== Boolean(campos.fecha)) { setError('Indica la próxima acción y su fecha juntas.'); return }
+    if (campos.estado === 'Perdido' ? !campos.motivo : !campos.accion || !campos.fecha) { setError(campos.estado === 'Perdido' ? 'Indica el motivo por el que se pierde este lead.' : 'Indica la próxima acción y su fecha: ningún lead abierto se queda sin siguiente paso.'); return }
     setGuardando(true)
     setError('')
     try {
@@ -127,6 +132,7 @@ function FichaLead({ lead, opciones, actualizar, cerrar, guardado }: { lead: Lea
     </div>
     <HistorialLead lead={lead} opciones={opciones} actualizar={actualizar} />
     <ConversionLead lead={lead} actualizar={actualizar} />
+    {lead.estado === 'Perdido' && lead.motivoPerdida && <p className="mt-4 text-sm text-slate-700">Perdido · {lead.motivoPerdida}</p>}
     {lead.estado === 'Cliente' ? <p className="mt-4 text-sm text-slate-700">Cliente con pago registrado. Consulta su seguimiento en Personas.</p> : <form onSubmit={guardar} className="mt-4 space-y-3 border-t border-slate-200 pt-4">
       <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
         <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm"><div><dt className="text-xs text-slate-600">Responsable</dt><dd className="font-semibold">{lead.responsable || 'Sin asignar'}</dd></div><div><dt className="text-xs text-slate-600">Calificación</dt><dd className="font-semibold">{lead.calificacion || 'Pendiente'}</dd></div></dl>
@@ -138,10 +144,11 @@ function FichaLead({ lead, opciones, actualizar, cerrar, guardado }: { lead: Lea
       </select></label>
         <label className="text-sm font-semibold">Calificación<select className={input} name="calificacion" defaultValue={lead.calificacion}>{!opciones.calificaciones.includes(lead.calificacion) && <option value={lead.calificacion} disabled>{lead.calificacion || 'Pendiente'}</option>}{opciones.calificaciones.map(c => <option key={c} value={c}>{c || 'Pendiente'}</option>)}</select></label>
       </div>}
-      <label className="block text-sm font-semibold">Estado<select key={lead.estado} className={input} name="estado" defaultValue={lead.estado}>{opciones.estados.filter(s => s !== 'Cliente').map(s => <option key={s}>{s}</option>)}</select></label>
-      <label className="block text-sm font-semibold">Próxima acción<textarea className={input} rows={2} name="accion" defaultValue={lead.accion} maxLength={400} /></label>
+      <label className="block text-sm font-semibold">Estado<select key={lead.estado} className={input} name="estado" value={estadoElegido} onChange={e => setEstadoElegido(e.target.value)}>{opciones.estados.filter(s => s !== 'Cliente').map(s => <option key={s}>{s}</option>)}</select></label>
+      {perdido ? <label className="block text-sm font-semibold">Motivo de pérdida<select className={input} name="motivo" required defaultValue={lead.motivoPerdida ?? ''}><option value="" disabled>Elige un motivo</option>{MOTIVOS_PERDIDA.map(m => <option key={m}>{m}</option>)}</select></label>
+        : <label className="block text-sm font-semibold">Próxima acción<textarea className={input} rows={2} name="accion" required defaultValue={lead.accion} maxLength={400} /></label>}
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-sm font-semibold">Fecha próxima<input className={input} type="date" name="fecha" defaultValue={lead.fecha} /></label>
+        {perdido ? <div /> : <label className="text-sm font-semibold">Fecha próxima<input className={input} type="date" name="fecha" required defaultValue={lead.fecha} /></label>}
         <div className="text-sm font-semibold">Último contacto<p className="mt-1 rounded-lg bg-slate-50 px-3 py-2 font-normal text-slate-700">{fechaBreve(ultimoContactoCml(lead))}</p></div>
       </div>
       {error && <p role="alert" className="text-sm font-semibold text-rose-800">{error}</p>}
@@ -198,6 +205,7 @@ function HistorialLead({ lead, opciones, actualizar }: { lead: LeadCml; opciones
   const actividades = contactos.map(c => ({ ...c, titulo: c.canal === 'Llamada' ? `Llamada ${++intento}` : 'WhatsApp' }))
   const operadores = opciones.responsables.filter(Boolean)
   const operadorValido = operadores.includes(operador)
+  const abierto = !cerradoCml(lead.estado)
 
   function abrirContacto(c: CanalCml) {
     let recordado = operador
@@ -220,10 +228,13 @@ function HistorialLead({ lead, opciones, actualizar }: { lead: LeadCml; opciones
     const campos = new FormData(e.currentTarget)
     const resultado = String(campos.get('resultado'))
     const nota = String(campos.get('nota')).trim()
+    const proximaAccion = String(campos.get('proximaAccion') ?? '').trim()
+    const fechaProxima = String(campos.get('fechaProxima') ?? '')
+    if (abierto && (!proximaAccion || !fechaProxima)) { setAviso('Indica el siguiente paso y su fecha: ningún lead abierto se queda sin siguiente paso.'); return }
     setGuardando(true)
     setAviso('')
     try {
-      const res = await fetch('/api/admin/cml', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operacion: 'contacto', id: lead.id, operador, canal, resultado, nota }) })
+      const res = await fetch('/api/admin/cml', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operacion: 'contacto', id: lead.id, operador, canal, resultado, nota, ...(abierto ? { proximaAccion, fechaProxima } : {}) }) })
       const dato = await res.json()
       if (!res.ok || !dato.ok) { setAviso(dato.error ?? 'No se pudo registrar.'); return }
       actualizar(dato.data?.lead)
@@ -263,6 +274,10 @@ function HistorialLead({ lead, opciones, actualizar }: { lead: LeadCml; opciones
       <label className="block text-xs font-semibold">Operador<select className={input} name="operador" required value={operadorValido ? operador : ''} onChange={e => elegirOperador(e.target.value)}><option value="">Selecciona un operador</option>{operadores.map(nombre => <option key={nombre}>{nombre}</option>)}</select></label>
       <label className="block text-xs font-semibold">Resultado de {canal}<select className={input} name="resultado" required>{opciones.resultados.map(r => <option key={r}>{r}</option>)}</select></label>
       <label className="block text-xs font-semibold">Nota del contacto<textarea className={input} name="nota" rows={2} maxLength={400} /></label>
+      {abierto && <div className="grid gap-2 rounded-md border border-teal-200 bg-teal-50 p-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <label className="block text-xs font-semibold text-teal-950">Siguiente paso<input className={input} name="proximaAccion" required maxLength={400} defaultValue={lead.accion} placeholder="Ej.: enviar propuesta por WhatsApp" /></label>
+        <label className="block text-xs font-semibold text-teal-950">Fecha<input className={input} type="date" name="fechaProxima" required /></label>
+      </div>}
       <div className="flex gap-2"><button type="submit" disabled={guardando || !operadorValido} className="rounded-md bg-teal-950 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">{guardando ? 'Guardando…' : 'Registrar contacto'}</button><button type="button" disabled={guardando} onClick={() => setCanal(null)} className="px-2 text-xs font-semibold">Cancelar</button></div>
     </form>}
     {aviso && <p role="status" className="mt-2 text-xs text-slate-700">{aviso}</p>}
