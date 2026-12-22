@@ -68,7 +68,8 @@ test('el panel usa el contrato del puente y valida el operador elegido por un ad
   assert.equal(ficha.data.ingreso, '2026-11-28')
   assert.equal(ficha.data.ingresoExacto, undefined)
   assert.equal(ficha.data.origen, 'meta')
-  assert.equal(ficha.data.email, undefined)
+  // v3 (22-dic-2026): la ficha muestra teléfono y correo de la familia a pedido de Lucho, para llamarla o invitarla al portal.
+  assert.equal(ficha.data.email, 'familia@example.invalid')
   assert.deepEqual(ficha.data.historial.map((actividad: { id: string }) => actividad.id), ['demo-reciente', 'demo-anterior'])
   assert.deepEqual(llamadas.at(-1), { accion: 'ficha', datos: { idLead: id } })
 

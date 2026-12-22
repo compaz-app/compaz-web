@@ -4,6 +4,16 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.13.0-beta.1 (2026-12-22)
+
+CML · Familias nuevo (sustituye la bandeja y la ficha anteriores; diseño aprobado por Lucho sobre un boceto interactivo).
+1. Bandeja: «Soy Lucho / Juan» filtra «Mis familias» (ordenadas: por contactar, atrasadas, hoy por hora, próximas). Tarjetas Nuevos (sin responsable, menos de 24 h) y Vencidos (más de 1 día sin responsable), botón «Hoy te toca contactar a N familias» y píldora de atrasadas; todos son filtros y viven en la dirección (`cml_f`, `cml_id`). Refresco solo cada 60 s y al volver a la pestaña.
+2. Ficha: teléfono, correo y estado del familiar junto al nombre; zona horaria de la familia deducida del teléfono (`lib/zona-telefono.ts`, códigos de área de EE. UU. y prefijos europeos) y corregible a mano en números de EE. UU.; responsable obligatorio antes de trabajar; registrar llamada o mensaje con «¿Respondió?» y la observación con un solo botón; próximo contacto con calendario en la HORA DE LA FAMILIA y aviso de fuera de horario (antes de 8 a. m. o desde 9 p. m.); historial con las observaciones plegadas en nubes; «Contrató un servicio → Familias» (pago confirmado + invitación al portal con el flujo de `invitarCliente`, así aparece en Personas › Clientes) y «Descartar · no le interesa» con Deshacer.
+3. Tiempo (`lib/cml-agenda.ts`): la cita se guarda como instante UTC + zona IANA; cada operador la ve en la zona de su navegador (Nueva York, Santiago). Cambios de hora con Intl, sin desfases fijos.
+4. Estado y calificación pasan a ser automáticos y ocultos: primer contacto → Contactado, respondió → Interesado, contrató → Cliente, descartado → Perdido.
+5. Puente del Centro de Mando v3 (archivo fuera del repo): acción nueva `registrarEvento` (atómica e idempotente, contrato v2 intacto), hoja nueva «CML · Agenda», asignación a prueba de choques («Ya tiene responsable»). Probado en la copia TEST: 23/23. Si el puente de producción sigue en v2, la pantalla lo avisa y queda en solo lectura.
+Ruta: `/api/admin/cml` suma las operaciones `evento` y `contrato`. Se monta sobre la capa de fuentes del 1.12 (`lib/cml-fuente.ts`): la fuente «hoja» suma `registrarEvento` (puente v3). La fuente Supabase todavía NO tiene eventos v3: si se enciende el interruptor antes de adaptarla, la pantalla queda en solo lectura (no se rompe). Pendiente antes de encender Supabase: ajustar la migración `20261221_cml_leads.sql` (sin aplicar) a la pantalla nueva — permitir familias abiertas sin cita («Por contactar»), guardar la cita con hora y zona, y «respondió» — y escribir `registrarEvento` para Supabase. Pruebas: nueva 152 (7); 145 ajustada (la ficha devuelve el correo, a pedido).
+
 ## 1.12.0-beta.1 (2026-12-21)
 
 CML · Familias sobre Supabase (BORRADOR completo; nada aplicado ni encendido en producción). Plan de cambio y vuelta atrás: `docs/cml/cambio-a-supabase.md`.
