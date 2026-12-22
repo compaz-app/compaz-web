@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Boton from '@/components/ui/base/Boton'
 import Tarjeta from '@/components/ui/base/Tarjeta'
 import Aviso from '@/components/ui/base/Aviso'
@@ -39,20 +39,21 @@ export default function LecturaContrato(p: {
   const [acepto, setAcepto] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [listo, setListo] = useState(false)
-  const caja = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     p.cargar().then((r) => { if (r.ok) setDatos(r.datos); else setError(r.error) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // "Leído" = llegó al final del texto. Si el texto cabe sin desplazarse (pantalla muy alta), cuenta como leído.
-  const revisarFinal = useCallback(() => {
-    const el = caja.current
-    if (!el) return
-    if (el.scrollHeight - el.scrollTop - el.clientHeight <= 24) setLeido(true)
-  }, [])
-  useEffect(() => { if (datos) revisarFinal() }, [datos, revisarFinal])
+  // "Leído" = el final del texto ya apareció en pantalla. Se desplaza la página entera (sin caja con scroll propio, que en el teléfono escondía el botón).
+  const fin = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = fin.current
+    if (!datos || !el) return
+    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting || e.boundingClientRect.top < 0) setLeido(true) })
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [datos])
 
   async function aceptar() {
     if (!datos || !acepto || guardando) return
@@ -79,10 +80,7 @@ export default function LecturaContrato(p: {
       {!aceptado && !requerido && <div className="mb-4"><Aviso tono="info" tamano="compacto">{p.notaNoRequerido ?? 'No necesitas aceptarlo. Puedes leerlo aquí.'}</Aviso></div>}
 
       <Tarjeta className="mb-4">
-        <div
-          ref={caja} onScroll={revisarFinal} tabIndex={0} role="region" aria-label="Texto completo, desplázate hasta el final"
-          className="max-h-[60vh] overflow-y-auto pr-2 text-[0.95rem] text-morado-profundo focus-visible:outline-2 focus-visible:outline-morado-medio"
-        >
+        <div className="text-[0.95rem] text-morado-profundo">
           {texto.intro.map((t, i) => <Parrafo key={`i${i}`} t={t} />)}
           {texto.secciones.map((s, i) => (
             <section key={i} className="mb-5">
@@ -91,17 +89,26 @@ export default function LecturaContrato(p: {
             </section>
           ))}
         </div>
+        <div ref={fin} aria-hidden="true" className="h-px" />
       </Tarjeta>
 
       {requerido && !yaListo && (
-        <div className="grid gap-3">
-          {!leido && <p className="text-sm text-morado-claro">Baja hasta el final para poder aceptarlo.</p>}
-          <label className={`flex items-start gap-3 rounded-2xl border border-borde bg-blanco p-4 ${leido ? '' : 'opacity-50'}`}>
-            <input type="checkbox" checked={acepto} disabled={!leido} onChange={(e) => setAcepto(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-naranja" />
-            <span className="text-base font-semibold text-morado-profundo">{p.casilla}</span>
-          </label>
-          {error && <Aviso tono="peligro" tamano="compacto">{error}</Aviso>}
-          <Boton onClick={aceptar} disabled={!acepto || !leido || guardando} cargando={guardando} info={p.info}>Aceptar</Boton>
+        <div className="sticky bottom-0 -mx-4 grid gap-3 border-t border-borde bg-blanco px-4 py-3 shadow-lg">
+          {!leido ? (
+            <>
+              <p className="text-sm text-morado-claro">Para aceptarlo, llega hasta el final del texto.</p>
+              <Boton variante="secundario" info="Te lleva al final del acuerdo, donde puedes marcar la casilla y aceptar. No acepta nada por sí solo." onClick={() => fin.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Ir al final para aceptar</Boton>
+            </>
+          ) : (
+            <>
+              <label className="flex items-start gap-3 rounded-2xl border border-borde bg-blanco p-3">
+                <input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-naranja" />
+                <span className="text-sm font-semibold text-morado-profundo">{p.casilla}</span>
+              </label>
+              {error && <Aviso tono="peligro" tamano="compacto">{error}</Aviso>}
+              <Boton onClick={aceptar} disabled={!acepto || guardando} cargando={guardando} info={p.info}>Aceptar</Boton>
+            </>
+          )}
         </div>
       )}
       {p.volver && (yaListo || !requerido) && <Boton href={p.volver.href} variante="secundario" navegacion>{p.volver.texto}</Boton>}

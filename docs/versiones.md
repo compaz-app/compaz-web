@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.11.2-beta.1 (2026-12-22)
+
+Arreglo: en el teléfono no se veía el botón para aceptar el acuerdo del compita (ni el contrato del cliente, que usa la misma pantalla). El texto ya no va en una caja con desplazamiento propio y abajo hay una barra fija: «Ir al final para aceptar» y, al llegar, la casilla y «Aceptar». Sin migraciones.
+
 ## 1.11.1-beta.1 (2026-12-19)
 
 Registro de envíos de la planilla.

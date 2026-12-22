@@ -83,6 +83,18 @@ Cómo se escribe cada entrada: impacto, línea de tiempo, causa raíz, detecció
 
 ---
 
+## 2026-12-22: el compita no encontraba el botón para aceptar su acuerdo
+
+**Qué pasó.** Al abrir el enlace desde Telegram no se veía cómo aceptar.
+
+**Causa raíz.** El texto iba en una caja con desplazamiento propio (unas 22 veces su altura en un teléfono). La casilla y el botón quedaban debajo de la pantalla y apagados hasta llegar al final de esa caja.
+
+**Arreglo (1.11.2-beta.1).** Se desplaza la página entera y hay una barra fija abajo, en `components/contrato/LecturaContrato.tsx`. Afectaba también al contrato del cliente.
+
+**Qué se aprendió.** La acción principal de una pantalla debe verse sin desplazarse. No usar cajas con desplazamiento propio en el teléfono.
+
+---
+
 ## Notas de proceso (no son incidentes, pero conviene saberlo)
 
 1. **Publicación directa a `main`.** Varias veces se publicó con `git push origin <rama>:main` usando el permiso de administrador, que se salta la regla de GitHub «los cambios deben entrar por un pull request». Se hizo a propósito (un solo despliegue, para ahorrar créditos), pero implica que la prueba automática (`verificar`) corre DESPUÉS de publicar y que Netlify no la espera. Si entra un programador, conviene cerrar ese atajo.
