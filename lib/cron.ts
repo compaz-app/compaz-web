@@ -24,6 +24,7 @@ export const ESPERADOS: Record<string, number> = {
   // Los que antes nadie vigilaba (S-09). Minutos entre ejecuciones; se alerta pasado el triple.
   limpieza: 1440, 'recordatorio-pago': 1440, 'recordatorio-primera-visita': 1440, 'aviso-inicio-visita': 15, 'noshow-alerta': 15, 'churn-alerta': 10080,
   'resumen-diario': 1440,
+  'cml-sin-responsable': 60, // aviso de familias del CML sin responsable (late aunque esté apagado)
   'cmc-compitas': 60, // foto horaria del CMC (solo cuenta desde la primera foto aplicada)
   'cml-resumen': 1440, // resumen diario del CML de familias (late aunque esté apagado)
 }

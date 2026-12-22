@@ -65,6 +65,6 @@ El interruptor es una sola fila (`cml_interruptores`, clave `cml_supabase`). Se 
    ```
 4. Para volver a encender más tarde: repetir la copia (solo agrega códigos nuevos; un lead que cambió en la hoja después de la vuelta atrás no se actualiza solo) y encender.
 
-## Relación con el aviso de familia sin responsable (#34)
+## Aviso de familia sin responsable
 
-El aviso de #34 lee la hoja por el puente. Con el interruptor encendido la hoja queda congelada, así que ese aviso debe pasar a leer la misma fuente que el panel, o apagarse: en Supabase la base ya no deja una familia válida abierta sin responsable y el resumen diario cuenta las que falten por calificar.
+Viene incluido (antes era el borrador #34, que queda reemplazado). Lee la misma fuente que el panel, así que funciona igual antes y después del cambio. Se enciende con la variable `CML_ALERTA_DESDE=<fecha de arranque de la campaña>` en Netlify **[autorización]**; los leads que ya avisó no vuelven a avisar después de la copia, porque conservan su código CLI-.
