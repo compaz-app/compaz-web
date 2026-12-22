@@ -4,15 +4,47 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
-## 1.11.2-beta.1 (2026-12-22)
+## 1.13.3-beta.1 (2026-12-22)
 
 Arreglo: en el teléfono no se veía el botón para aceptar el acuerdo del compita (ni el contrato del cliente, que usa la misma pantalla). El texto ya no va en una caja con desplazamiento propio y abajo hay una barra fija: «Ir al final para aceptar» y, al llegar, la casilla y «Aceptar». Sin migraciones.
+
+## 1.13.2-beta.1 (2026-12-22)
+
+CML · Familias, dos arreglos (ver INC-004 en `docs/incidentes.md`).
+1. Abrir una ficha o cambiar de filtro ya no muestra «Cargando familias…» ni vuelve a pedir todas las familias al Centro de Mando. Causa: el panel envuelve cada sección en `<Suspense key={dirección}>` (`app/panel/page.tsx`), así que `router.replace` desmontaba la pantalla. Ahora el filtro y la ficha abierta viven en el estado del componente (se leen de la dirección solo al entrar o recargar) y la dirección se actualiza con `history.replaceState`, sin depender de que Next sincronice `useSearchParams` (lo que falló en 1.13.1).
+2. Las tarjetas Nuevos y Vencidos ya no cuentan filas calificadas como Prueba, Duplicado, Aspirante Compita o No calificado (`esFamiliaPorTrabajar` en `lib/cml-agenda.ts`).
+Comprobado en un banco local con Next real y la misma estructura del panel (Suspense con clave = dirección): la ficha abre en ~0,1 s sin volver a pedir la lista; recargar mantiene la ficha; filtros y «Soy Juan» funcionan. El mismo banco reproduce el parpadeo de 1.13.0 (~1,4 s y la lista pedida de nuevo) y el fallo de 1.13.1. Pruebas: 152 suma la exclusión y una guardia contra volver a navegar.
+
+## 1.13.1-beta.1 (2026-12-22) · REVERTIDA
+
+Publicada y revertida el mismo día (#36, revertida en #37): la dirección cambiaba pero la ficha no se abría. Ver INC-004.
+
+## 1.13.0-beta.1 (2026-12-22)
+
+CML · Familias nuevo (sustituye la bandeja y la ficha anteriores; diseño aprobado por Lucho sobre un boceto interactivo).
+1. Bandeja: «Soy Lucho / Juan» filtra «Mis familias» (ordenadas: por contactar, atrasadas, hoy por hora, próximas). Tarjetas Nuevos (sin responsable, menos de 24 h) y Vencidos (más de 1 día sin responsable), botón «Hoy te toca contactar a N familias» y píldora de atrasadas; todos son filtros y viven en la dirección (`cml_f`, `cml_id`). Refresco solo cada 60 s y al volver a la pestaña.
+2. Ficha: teléfono, correo y estado del familiar junto al nombre; zona horaria de la familia deducida del teléfono (`lib/zona-telefono.ts`, códigos de área de EE. UU. y prefijos europeos) y corregible a mano en números de EE. UU.; responsable obligatorio antes de trabajar; registrar llamada o mensaje con «¿Respondió?» y la observación con un solo botón; próximo contacto con calendario en la HORA DE LA FAMILIA y aviso de fuera de horario (antes de 8 a. m. o desde 9 p. m.); historial con las observaciones plegadas en nubes; «Contrató un servicio → Familias» (pago confirmado + invitación al portal con el flujo de `invitarCliente`, así aparece en Personas › Clientes) y «Descartar · no le interesa» con Deshacer.
+3. Tiempo (`lib/cml-agenda.ts`): la cita se guarda como instante UTC + zona IANA; cada operador la ve en la zona de su navegador (Nueva York, Santiago). Cambios de hora con Intl, sin desfases fijos.
+4. Estado y calificación pasan a ser automáticos y ocultos: primer contacto → Contactado, respondió → Interesado, contrató → Cliente, descartado → Perdido.
+5. Puente del Centro de Mando v3 (archivo fuera del repo): acción nueva `registrarEvento` (atómica e idempotente, contrato v2 intacto), hoja nueva «CML · Agenda», asignación a prueba de choques («Ya tiene responsable»). Probado en la copia TEST: 23/23. Si el puente de producción sigue en v2, la pantalla lo avisa y queda en solo lectura.
+Ruta: `/api/admin/cml` suma las operaciones `evento` y `contrato`. Se monta sobre la capa de fuentes del 1.12 (`lib/cml-fuente.ts`): la fuente «hoja» suma `registrarEvento` (puente v3). La fuente Supabase todavía NO tiene eventos v3: si se enciende el interruptor antes de adaptarla, la pantalla queda en solo lectura (no se rompe). Pendiente antes de encender Supabase: ajustar la migración `20261221_cml_leads.sql` (sin aplicar) a la pantalla nueva — permitir familias abiertas sin cita («Por contactar»), guardar la cita con hora y zona, y «respondió» — y escribir `registrarEvento` para Supabase. Pruebas: nueva 152 (7); 145 ajustada (la ficha devuelve el correo, a pedido).
+
+## 1.12.0-beta.1 (2026-12-21)
+
+CML · Familias sobre Supabase (BORRADOR completo; nada aplicado ni encendido en producción). Plan de cambio y vuelta atrás: `docs/cml/cambio-a-supabase.md`.
+1. Migración `20261221_cml_leads.sql` (solo agrega, SIN APLICAR): tablas `leads`, `lead_actividades` y `lead_responsables`, y funciones `cml_registrar_contacto`, `cml_actualizar_seguimiento` y `cml_convertir` (solo service_role). La base hace cumplir que ningún lead abierto se quede sin próxima acción con fecha, que una familia válida abierta tenga responsable, que Perdido tenga motivo y que la bitácora no se edite.
+2. Un solo interruptor en la base (`cml_interruptores`, clave `cml_supabase`, nace apagado; se cambia con `cml_cambiar_interruptor`, que deja evento). Apagado, o sin la migración aplicada, todo sigue como hoy. Encendido: la misma pantalla y la misma ruta `/api/admin/cml` leen y escriben en Supabase (`lib/cml-supabase.ts`) en vez de la hoja; cada familia nueva de la web crea su lead allí (disparador en `postulaciones`, que nunca hace fallar la inscripción); el CMC deja de copiar a la hoja 02 las familias que ya tienen lead; y un pago real en el portal pasa el lead del mismo correo a Cliente (disparador en `pagos_plan`; ignora los pagos simulados). Apagarlo es la vuelta atrás, sin desplegar. Con Supabase, el enlace de WhatsApp sale del teléfono validado (+código de país), lo que corrige los números de EE. UU. sin el 1.
+3. Copia única de la hoja 02 y de «CML · Historial»: `POST /api/admin/cml/importar` (solo raíz, con confirmación reciente del segundo factor). Sin `ejecutar: true` es un ensayo que no escribe. Normaliza teléfonos sin adivinar, completa el siguiente paso que falte con un valor visible y avisa de cada corrección; no escribe nada si hay una familia válida abierta sin responsable (se indica `responsablePorDefecto`). Repetible: lo copiado no se toca.
+4. Aviso de familia sin responsable (antes en el borrador #34): cron `cml-sin-responsable` cada hora en el minuto 25 (después de la sincronización del CMC). Lee la misma fuente que el panel (hoja 02 o Supabase) y, por cada familia abierta sin responsable y sin descartar que entró desde `CML_ALERTA_DESDE`, abre una tarea en la Bandeja del panel y suena el Telegram del administrador, una sola vez por lead. Apagado sin `CML_ALERTA_DESDE`.
+5. Resumen diario del CML por Telegram al administrador (8 am de Nueva York, `/api/cron/cml-resumen`): vencidos, para hoy, nuevos, sin calificar, familias válidas sin responsable y, con el interruptor encendido, inscripciones de familia sin lead. Apagado salvo `CML_RESUMEN_DIARIO=activo`.
+6. Siguiente paso obligatorio en las dos fuentes: registrar un contacto en un lead abierto pide el siguiente paso y su fecha (de hoy en adelante); guardar el seguimiento ya no admite acción y fecha vacías; cerrar como Perdido pide un motivo de una lista.
+Pruebas: `tests/sql/cml_leads.sql` (26 casos, también en CI), `tests/145-cml` actualizada, `tests/149-cml-supabase`, `tests/150-cml-aviso-sin-responsable` y `tests/151-cml-cambio` nuevas.
 
 ## 1.11.1-beta.1 (2026-12-19)
 
 Registro de envíos de la planilla.
 1. Cada vez que se envía la planilla queda guardado cuándo y quién la envió (envío automático del CMC = sin persona). La ficha muestra «Planilla ya enviada N veces» con ese historial, también tras refrescar, y el botón pasa a «Volver a enviar planilla». Evita que dos administradores se la manden sin saberlo.
-2. Migración `20261219_planilla_enviada_por.sql` (solo agrega la columna `onboarding_tokens.enviado_por`). SIN aplicar en producción.
+2. Migración `20261219_planilla_enviada_por.sql` (solo agrega la columna `onboarding_tokens.enviado_por`). Aplicada en producción el 2026-12-22.
 
 ## 1.11.0-beta.1 (2026-12-19)
 

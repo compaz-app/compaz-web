@@ -6,6 +6,35 @@ Cómo se escribe cada entrada: impacto, línea de tiempo, causa raíz, detecció
 
 ---
 
+## INC-004 · 22-dic-2026 · Las fichas del CML · Familias no se abrían en producción (1.13.1)
+
+**Impacto.** De las 2:12 a las 7:20 (hora de Nueva York), unas 5 horas de madrugada, en micompaz.com la lista del CML cargaba pero al tocar una familia la ficha no se abría («Elige una familia de la lista»). No se podía registrar contactos desde el panel. No se perdió ni se dañó ningún dato: el puente y la hoja no intervenían. No consta que nadie intentara trabajar en ese rato.
+
+**Línea de tiempo (hora de Nueva York).**
+1. 1:30: puente del Centro de Mando a v3 (correcto, sigue así).
+2. ~1:40: se publica el panel nuevo 1.13.0 (#35). Funciona, pero cada ficha tarda unos segundos y muestra «Cargando familias…».
+3. ~2:12: se publica 1.13.1 (#36) para quitar ese parpadeo. Se aprobó con pruebas, comprobación de código y vista previa en verde.
+4. ~2:20: al revisar producción se ve que la ficha no abre. Se intenta revertir directo en main; el modo automático lo bloquea. Se abre el PR de reversión #37 y se pide permiso a Lucho.
+5. 7:12: Lucho autoriza. 7:15: se une #37 (main queda idéntico a 1.13.0). ~7:20: se comprueba en producción que la ficha abre.
+
+**Causa raíz.**
+- `app/panel/page.tsx` envuelve cada sección en `<Suspense key={JSON.stringify(searchParams)}>`. Cualquier cambio de dirección hecho con navegación de Next desmonta la sección. En 1.13.0 la pantalla anotaba la ficha con `router.replace`, así que cada ficha remontaba el CML y volvía a pedir todas las familias (el parpadeo).
+- 1.13.1 cambió a `history.replaceState` y siguió leyendo la ficha de `useSearchParams`, confiando en que Next lo sincroniza. En este panel no se actualizó: la dirección cambiaba y la pantalla no.
+
+**Por qué no se detectó antes de publicar.** La vista previa de Netlify no tiene la conexión con el Centro de Mando, así que allí el CML no carga familias y no se puede abrir ninguna ficha. Las pruebas automáticas no abren la pantalla en un navegador. Se pidió permiso para publicar sin haber visto nunca una ficha abrirse con el cambio.
+
+**Detección.** Revisando producción justo después de publicar.
+
+**Arreglo.** Reversión inmediata a 1.13.0 (#37). Después, 1.13.2: el filtro y la ficha viven en el estado del componente y la dirección solo se actualiza con `history.replaceState`, sin depender de la sincronización de Next. Probado en un banco local con Next real y la estructura del panel, que reproduce el parpadeo de 1.13.0 y el fallo de 1.13.1.
+
+**Pendiente.**
+1. Un banco de pruebas de navegador para el CML que quede en el repo (hoy es local y temporal), o dar a la vista previa una conexión con la copia TEST del Centro de Mando para poder probar el CML antes de publicar.
+2. Revisar si otras secciones del panel con estado en la dirección sufren el mismo remontaje por el `Suspense` con clave.
+
+**Qué se aprendió.** Un cambio de interfaz no se publica sin haberlo visto funcionar en un navegador. Si la vista previa no puede mostrarlo, se prueba en un banco local antes de pedir el sí.
+
+---
+
 ## INC-003 · 24/25-nov-2026 · Producción dejó de actualizarse un día: la compilación de main fallaba
 
 **Impacto.** El despliegue de producción de `main@0da369e` (1.4.1-beta.1) falló el 24-nov a las 22:17 (hora de Netlify). Producción se quedó en `main@cf6e0f8` (1.4.0) hasta que se publicó `main@3c1b16e`, el 25-nov a las 17:19 (hora de Netlify). Durante ese tiempo no hubo caída: el sitio publicado siguió funcionando, pero ninguno de los 38 cambios de 1.3.14 a 1.3.48 estaba en vivo. Cualquier rama que integrara main heredaba el fallo; así se detectó en el PR #26.
@@ -89,7 +118,7 @@ Cómo se escribe cada entrada: impacto, línea de tiempo, causa raíz, detecció
 
 **Causa raíz.** El texto iba en una caja con desplazamiento propio (unas 22 veces su altura en un teléfono). La casilla y el botón quedaban debajo de la pantalla y apagados hasta llegar al final de esa caja.
 
-**Arreglo (1.11.2-beta.1).** Se desplaza la página entera y hay una barra fija abajo, en `components/contrato/LecturaContrato.tsx`. Afectaba también al contrato del cliente.
+**Arreglo (1.13.3-beta.1).** Se desplaza la página entera y hay una barra fija abajo, en `components/contrato/LecturaContrato.tsx`. Afectaba también al contrato del cliente.
 
 **Qué se aprendió.** La acción principal de una pantalla debe verse sin desplazarse. No usar cajas con desplazamiento propio en el teléfono.
 

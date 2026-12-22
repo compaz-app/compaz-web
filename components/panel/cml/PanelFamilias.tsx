@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import type { BandejaCml, LeadCml } from '@/lib/cml-tipos'
 import BandejaFamilias from './BandejaFamilias'
 
@@ -25,5 +25,6 @@ export default function PanelFamilias() {
     })
     return () => { vigente = false }
   }, [])
-  return <BandejaFamilias datos={datos} recargar={recargar} cargarFicha={consultar<LeadCml>} />
+  // useSearchParams (filtro y ficha abierta viven en la dirección) necesita un límite de Suspense.
+  return <Suspense><BandejaFamilias datos={datos} recargar={recargar} cargarFicha={consultar<LeadCml>} /></Suspense>
 }

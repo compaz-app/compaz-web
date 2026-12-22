@@ -25,7 +25,7 @@ test('el panel usa el contrato del puente y valida el operador elegido por un ad
     { idActividad: 'demo-reciente', fechaHora: '2026-11-29T15:00:00Z', canal: 'Llamada', operador: 'Juan', resultado: 'Respondió', nota: 'Nota ficticia' },
     { idActividad: 'demo-anterior', fechaHora: '2026-11-28T15:00:00Z', canal: 'Llamada', operador: 'Lucho', resultado: 'Sin respuesta', nota: '' },
   ]
-  const opciones = { responsables: ['', 'Juan', 'Lucho'], estados: ['Nuevo', 'Contactado', 'Cliente'], calificaciones: ['', 'Familia válida', 'Revisar de nuevo'], canales: ['Llamada'], resultados: ['Respondió', 'Sin respuesta'] }
+  const opciones = { responsables: ['', 'Juan', 'Lucho'], estados: ['Nuevo', 'Contactado', 'Cliente', 'Perdido'], calificaciones: ['', 'Familia válida', 'Revisar de nuevo'], canales: ['Llamada'], resultados: ['Respondió', 'Sin respuesta'] }
   const llamadas: { accion: string; datos: Record<string, unknown> }[] = []
   let rechazar = false
   globalThis.fetch = async (url, init) => {
@@ -68,7 +68,8 @@ test('el panel usa el contrato del puente y valida el operador elegido por un ad
   assert.equal(ficha.data.ingreso, '2026-11-28')
   assert.equal(ficha.data.ingresoExacto, undefined)
   assert.equal(ficha.data.origen, 'meta')
-  assert.equal(ficha.data.email, undefined)
+  // v3 (22-dic-2026): la ficha muestra teléfono y correo de la familia a pedido de Lucho, para llamarla o invitarla al portal.
+  assert.equal(ficha.data.email, 'familia@example.invalid')
   assert.deepEqual(ficha.data.historial.map((actividad: { id: string }) => actividad.id), ['demo-reciente', 'demo-anterior'])
   assert.deepEqual(llamadas.at(-1), { accion: 'ficha', datos: { idLead: id } })
 
@@ -87,12 +88,18 @@ test('el panel usa el contrato del puente y valida el operador elegido por un ad
       assert.deepEqual(JSON.parse(linea), { fase: 'puente', nombre: 'ErrorPuenteCml', mensaje: 'El puente rechazó la operación', http: 200, urlDefinida: true, tokenDefinido: true, longitudToken: token.length })
     } finally { globalThis.fetch = enviar }
   })
-  const contacto = { operacion: 'contacto', id, operador: 'Lucho', canal: 'Llamada', resultado: 'Respondió', nota: 'Nota ficticia' }
+  const contacto = { operacion: 'contacto', id, operador: 'Lucho', canal: 'Llamada', resultado: 'Respondió', nota: 'Nota ficticia', proximaAccion: 'Volver a llamar', fechaProxima: '2099-01-15' }
+  for (const sinPaso of [{ proximaAccion: '' }, { fechaProxima: '' }, { fechaProxima: '2020-01-01' }]) {
+    const desde: number = llamadas.length
+    const rechazado = await POST(req({ ...contacto, ...sinPaso }))
+    assert.equal(rechazado.status, 400, 'un lead abierto no registra contacto sin siguiente paso con fecha de hoy en adelante')
+    assert.deepEqual(llamadas.slice(desde).map(c => c.accion), ['opciones', 'ficha'])
+  }
   const contactoGuardado = await POST(req(contacto))
   assert.equal(contactoGuardado.status, 200)
   assert.equal((await contactoGuardado.json()).data.lead.historial[0].id, 'demo-guardado')
   assert.deepEqual(llamadas.slice(-2), [
-    { accion: 'registrarContacto', datos: { idLead: id, operador: 'Lucho', canal: 'Llamada', resultado: 'Respondió', nota: 'Nota ficticia' } },
+    { accion: 'registrarContacto', datos: { idLead: id, operador: 'Lucho', canal: 'Llamada', resultado: 'Respondió', nota: 'Nota ficticia', proximaAccion: 'Volver a llamar', fechaProxima: '2099-01-15' } },
     { accion: 'ficha', datos: { idLead: id } },
   ])
   assert.equal((await POST(req({ ...contacto, operador: 'Juan' }))).status, 200)
@@ -121,8 +128,9 @@ test('el panel usa el contrato del puente y valida el operador elegido por un ad
     { accion: 'ficha', datos: { idLead: id } },
   ])
   lead.estado = 'Nuevo'
-  const seguimiento = { operacion: 'seguimiento', id, revision: ficha.data.revision, estado: 'Contactado', responsable: 'Juan', calificacion: 'Revisar de nuevo', accion: 'Llamar', fecha: '2026-11-30' }
+  const seguimiento = { operacion: 'seguimiento', id, revision: ficha.data.revision, estado: 'Contactado', responsable: 'Juan', calificacion: 'Revisar de nuevo', accion: 'Llamar', fecha: '2099-11-30' }
   assert.equal((await POST(req({ ...seguimiento, estado: 'Cliente' }))).status, 400)
+  assert.equal((await POST(req({ ...seguimiento, estado: 'Perdido' }))).status, 400, 'Perdido exige motivo')
   for (const [campo, cambio] of [['estado', 'Contactado'], ['responsable', 'Lucho'], ['proximaAccion', 'Volver a llamar'], ['fechaProxima', '2026-12-01']] as const) {
     const original = lead[campo]
     lead[campo] = cambio
@@ -136,9 +144,9 @@ test('el panel usa el contrato del puente y valida el operador elegido por un ad
   const guardado = await POST(req(seguimiento))
   assert.equal(guardado.status, 200)
   const fresca = (await guardado.json()).data.lead
-  assert.deepEqual([fresca.estado, fresca.responsable, fresca.calificacion, fresca.accion, fresca.fecha], ['Contactado', 'Juan', 'Revisar de nuevo', 'Llamar', '2026-11-30'])
+  assert.deepEqual([fresca.estado, fresca.responsable, fresca.calificacion, fresca.accion, fresca.fecha], ['Contactado', 'Juan', 'Revisar de nuevo', 'Llamar', '2099-11-30'])
   assert.deepEqual(llamadas.slice(-4), [
-    { accion: 'actualizarEstado', datos: { idLead: id, estado: 'Contactado', proximaAccion: 'Llamar', fechaProxima: '2026-11-30' } },
+    { accion: 'actualizarEstado', datos: { idLead: id, estado: 'Contactado', proximaAccion: 'Llamar', fechaProxima: '2099-11-30' } },
     { accion: 'asignar', datos: { idLead: id, responsable: 'Juan' } },
     { accion: 'calificar', datos: { idLead: id, calificacion: 'Revisar de nuevo' } },
     { accion: 'ficha', datos: { idLead: id } },

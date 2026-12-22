@@ -1,10 +1,12 @@
 import type { ContactoCml, LeadCml, OpcionesCml } from './cml-tipos'
+import { normalizarTelefono } from './zona-telefono'
 
-export type AccionCml = 'opciones' | 'listar' | 'ficha' | 'asignar' | 'calificar' | 'registrarContacto' | 'actualizarEstado'
+export type AccionCml = 'opciones' | 'listar' | 'ficha' | 'asignar' | 'calificar' | 'registrarContacto' | 'actualizarEstado' | 'registrarEvento'
 type Datos = Record<string, unknown>
 type Fetch = typeof fetch
 
 type LeadPuente = Record<'id' | 'fechaEntrada' | 'nombre' | 'whatsapp' | 'ubicacion' | 'estado' | 'responsable' | 'ultimoContacto' | 'proximaAccion' | 'fechaProxima' | 'campana' | 'calificacion', string>
+  & Partial<Record<'fechaEntradaExacta' | 'proximoUtc' | 'tipoProximo' | 'zonaFamilia' | 'zonaManual', string>>
 type FichaPuente = { lead: LeadPuente & Record<'email' | 'pais' | 'beneficiario' | 'parentesco' | 'necesidad' | 'origen' | 'medio' | 'observaciones' | 'fechaConversion', string>; historial: ActividadPuente[] }
 type ActividadPuente = Record<'idActividad' | 'fechaHora' | 'canal' | 'operador' | 'resultado' | 'nota', string>
 interface DatosPorAccion {
@@ -15,6 +17,7 @@ interface DatosPorAccion {
   calificar: { idLead: string; calificacion: string }
   registrarContacto: { idLead: string; idActividad: string }
   actualizarEstado: { idLead: string; estado: string }
+  registrarEvento: { idLead: string; idActividad: string; repetido?: boolean }
 }
 
 type FasePuenteCml = 'config' | 'fetch' | 'http' | 'json' | 'puente'
@@ -36,6 +39,9 @@ export function leerConfiguracionPuenteCml() {
 const erroresPuente = new Set([
   'No autorizado', 'Lead no encontrado', 'ID de lead inválido',
   '«Cliente» exige confirmar el primer pago', 'Ocupado, inténtalo de nuevo', 'Error interno',
+  // v3
+  'Ya tiene responsable', 'El responsable cambió; recarga', 'Indica si respondió', 'Zona horaria inválida', 'Fecha y hora inválidas',
+  'Un cliente no se reabre desde el CML', 'Conflicto de actividad', 'Nota inválida',
 ])
 
 export async function llamarPuenteCml<A extends AccionCml>(accion: A, datos: Datos = {}, enviar: Fetch = fetch): Promise<DatosPorAccion[A]> {
@@ -71,6 +77,9 @@ const listaTexto = (v: unknown): string[] => {
   return [...new Set(v.map(texto))]
 }
 
+/** El puente v3 anuncia `eventos: true` en sus opciones. */
+export function puenteConEventos(v: unknown) { return registro(v)?.eventos === true }
+
 export function opcionesPuente(v: unknown): OpcionesCml {
   const o = registro(v)
   if (!o) throw new ErrorPuenteCml('json', 'Opciones inválidas', 200)
@@ -88,6 +97,8 @@ function fechaHora(v: unknown) {
   const s = texto(v)
   return /T/.test(s) && Number.isFinite(Date.parse(s)) ? new Date(s).toISOString() : undefined
 }
+
+const zonaValida = (v: unknown) => { const s = texto(v); return /^(America|Europe|Atlantic|Pacific)\/[A-Za-z_]+(\/[A-Za-z_]+)?$/.test(s) ? s : '' }
 
 function dia(v: unknown) { const s = texto(v).slice(0, 10); return fechaCml(s) ? s : '' }
 
@@ -107,7 +118,9 @@ function leadPuente(v: unknown, historial?: unknown[]): LeadCml | null {
   if (!o || !idCml(id)) return null
   const telefono = texto(o.whatsapp)
   const numero = telefono.replace(/^https:\/\/wa\.me\//, '')
-  const whatsapp = /^[+]?[1-9]\d{7,14}$/.test(numero) ? `https://wa.me/${numero.replace(/^\+/, '')}` : null
+  // Los teléfonos de la hoja vienen en varios formatos («7864292362», «+034…»): se normalizan para que WhatsApp abra el número correcto.
+  const digitos = normalizarTelefono(numero)
+  const whatsapp = /^[1-9]\d{7,14}$/.test(digitos) ? `https://wa.me/${digitos}` : null
   const estado = texto(o.estado)
   const calificacion = texto(o.calificacion)
   const responsable = texto(o.responsable)
@@ -116,7 +129,9 @@ function leadPuente(v: unknown, historial?: unknown[]): LeadCml | null {
   return { id, nombre: texto(o.nombre), ubicacion: texto(o.ubicacion), campana: texto(o.campana), origen: texto(o.origen), medio: texto(o.medio), whatsapp,
     estado, calificacion, responsable, ingreso: dia(o.fechaEntrada), conversion: dia(o.fechaConversion), ultimoContacto: dia(o.ultimoContacto), accion, fecha,
     revision: JSON.stringify([estado, calificacion, responsable, accion, fecha]),
-    historial: historial?.map(contacto).filter((h): h is ContactoCml => h !== null) }
+    historial: historial?.map(contacto).filter((h): h is ContactoCml => h !== null),
+    telefono, email: texto(o.email) || undefined, ingresoExacto: fechaHora(o.fechaEntradaExacta),
+    proximoUtc: fechaHora(o.proximoUtc) ?? '', tipoProximo: texto(o.tipoProximo), zonaFamilia: zonaValida(o.zonaFamilia), zonaManual: zonaValida(o.zonaManual), observacionesHoja: texto(o.observaciones) || undefined }
 }
 
 export function listaPuente(v: unknown) {
