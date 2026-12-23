@@ -160,6 +160,18 @@ Cómo se escribe cada entrada: impacto, línea de tiempo, causa raíz, detecció
 
 ---
 
+## 2026-12-23: el compita no podía iniciar la visita
+
+**Qué pasó.** Al tocar «Iniciar visita» el bot respondía «No pudimos preparar tu enlace».
+
+**Causa raíz.** La migración `20261217_llegada_selfie.sql` se publicó con el código pero nunca se aplicó en producción.
+
+**Arreglo.** Se aplicó la migración el 2026-12-23 (solo agrega una tabla y tres columnas).
+
+**Qué se aprendió.** Antes de publicar, comprobar que cada migración nueva existe en producción.
+
+---
+
 ## Notas de proceso (no son incidentes, pero conviene saberlo)
 
 1. **Publicación directa a `main`.** Varias veces se publicó con `git push origin <rama>:main` usando el permiso de administrador, que se salta la regla de GitHub «los cambios deben entrar por un pull request». Se hizo a propósito (un solo despliegue, para ahorrar créditos), pero implica que la prueba automática (`verificar`) corre DESPUÉS de publicar y que Netlify no la espera. Si entra un programador, conviene cerrar ese atajo.
