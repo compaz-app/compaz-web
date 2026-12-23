@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.15.6-beta.1 (2026-12-23)
+
+Una visita agendada que no ha empezado ya no dice «Visita en curso» en el chat, y su paso dice «Próxima». Sin migraciones.
+
 ## 1.15.5-beta.1 (2026-12-23)
 
 En el portal, elegir día y hora va debajo del chat. Sin migraciones.

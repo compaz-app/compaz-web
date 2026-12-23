@@ -46,5 +46,5 @@ export default function SeccionVisitas({ d, vistaPrevia }: { d: DatosPortal; vis
       case 'vacio': return <Tarjeta><h2 className="text-xl font-extrabold text-morado-profundo">Aún no tienes visitas</h2><p className="mt-1 text-lg text-morado-claro">Cuando elijas a tu compita y confirmemos tu pago, podrás agendar tu primera visita aquí.</p></Tarjeta>
     }
   }
-  return <div className="space-y-4">{recorrido && <RecorridoVisita pasos={recorrido} />}{bloques.map((b) => <div key={b}>{dibujar(b)}</div>)}</div>
+  return <div className="space-y-4">{recorrido && <RecorridoVisita pasos={recorrido} programada={visita?.estado === 'programada'} />}{bloques.map((b) => <div key={b}>{dibujar(b)}</div>)}</div>
 }
