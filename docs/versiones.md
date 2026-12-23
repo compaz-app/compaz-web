@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.15.4-beta.1 (2026-12-23)
+
+En iPhone el menú de abajo del portal ya no deja ver la página por debajo (pendiente de comprobar en un iPhone real). Sin migraciones.
+
 ## 1.15.3-beta.1 (2026-12-23)
 
 Arreglo grave: en el portal nuevo no aparecía el cuadro para elegir día y hora de la visita. Sin migraciones.

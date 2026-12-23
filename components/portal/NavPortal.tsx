@@ -13,7 +13,8 @@ export default function NavPortal({ actual, preview, insignias = {} }: { actual:
       <nav aria-label="Secciones del portal" className="hidden gap-1 rounded-2xl border border-borde bg-blanco p-1 lg:flex">
         {PESTANAS.map((p) => item(p.id, p.texto, `flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl text-base ${actual === p.id ? 'bg-morado-medio text-blanco' : 'text-morado-claro hover:bg-fondo-claro'}`))}
       </nav>
-      <nav aria-label="Secciones del portal" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-borde bg-blanco pb-[env(safe-area-inset-bottom)] lg:hidden [[data-teclado=abierto]_&]:hidden">
+      {/* El fondo blanco sigue por debajo de la barra: en iPhone, Safari deja ver la página bajo su barra flotante y el menú quedaba atravesado. */}
+      <nav aria-label="Secciones del portal" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-borde bg-blanco pb-[env(safe-area-inset-bottom)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-40 after:bg-blanco lg:hidden [[data-teclado=abierto]_&]:hidden">
         {PESTANAS.map((p) => item(p.id, p.texto, `flex min-h-14 flex-col items-center justify-center text-xs ${actual === p.id ? 'text-naranja-oscuro' : 'text-morado-claro'}`))}
       </nav>
     </>
