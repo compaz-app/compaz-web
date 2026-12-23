@@ -130,7 +130,7 @@ export default function FechaProgramada({ visitaId, fechaActual, horaInicioActua
           </div>
           {direccionOk === false && (
             <p role="alert" style={{ background: colors.amarilloClaro, borderRadius: '8px', padding: '8px 12px', color: colors.moradoProfundo, fontSize: '13px', fontWeight: 700, lineHeight: 1.5, margin: 0, fontFamily: 'Inter, sans-serif' }}>
-              Primero registra la dirección y el contacto en el sitio (en «¿Dónde será esta visita?»). Sin eso no se puede confirmar la visita.
+              Primero registra la dirección y los datos del beneficiario del servicio (en «¿Dónde será esta visita?»). Sin eso no se puede confirmar la visita.
             </p>
           )}
           {horaInicio && horaFin && horaFin <= horaInicio && (

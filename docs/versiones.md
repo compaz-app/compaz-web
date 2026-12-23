@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.14.7-beta.1 (2026-12-23)
+
+Al registrar la dirección, el cliente ve «beneficiario del servicio» en lugar de «contacto en el sitio». El dato guardado y los avisos al equipo no cambian. Sin migraciones.
+
 ## 1.14.6-beta.1 (2026-12-23)
 
 Todos los textos tratan al compita en masculino (portal, correos, Telegram, panel y manual). La prueba 150 lo vigila. Sin migraciones.

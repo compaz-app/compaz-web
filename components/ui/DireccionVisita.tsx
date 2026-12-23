@@ -66,8 +66,8 @@ export default function DireccionVisita() {
           <label style={etiqueta}>Dirección o punto de encuentro<input value={f.direccion} onChange={(e) => set('direccion', e.target.value)} maxLength={300} style={campo} /></label>
           <label style={etiqueta}>Cómo entrar <span style={{ fontWeight: 400, color: colors.textoSutil }}>(opcional)</span><input value={f.indicaciones ?? ''} onChange={(e) => set('indicaciones', e.target.value)} maxLength={200} style={campo} /></label>
           <label style={etiqueta}>Quién abre <span style={{ fontWeight: 400, color: colors.textoSutil }}>(opcional)</span><input value={f.quien_abre ?? ''} onChange={(e) => set('quien_abre', e.target.value)} maxLength={100} style={campo} /></label>
-          <label style={etiqueta}>Nombre del contacto en el sitio<input value={f.contacto_nombre} onChange={(e) => set('contacto_nombre', e.target.value)} maxLength={100} style={campo} /></label>
-          <label htmlFor="tel-sitio" style={etiqueta}>Teléfono del contacto en el sitio <span style={{ fontWeight: 400, color: colors.textoSutil }}>(solo lo ve el equipo de Compaz, nunca el compita)</span></label>
+          <label style={etiqueta}>Nombre del beneficiario del servicio<input value={f.contacto_nombre} onChange={(e) => set('contacto_nombre', e.target.value)} maxLength={100} style={campo} /></label>
+          <label htmlFor="tel-sitio" style={etiqueta}>Teléfono del beneficiario del servicio <span style={{ fontWeight: 400, color: colors.textoSutil }}>(solo lo ve el equipo de Compaz, nunca el compita)</span></label>
           <div style={{ marginTop: spacing.xs }}><CampoTelefono key={versionTel} etiquetaId="tel-sitio" valorInicial={f.contacto_tel} onChange={(v) => set('contacto_tel', v)} /></div>
           {error && <p role="alert" style={{ color: colors.rojo, fontWeight: 700, fontSize: '14px', margin: `${spacing.xs} 0 0` }}>{error}</p>}
           <div style={{ display: 'flex', gap: spacing.xs, flexWrap: 'wrap', marginTop: spacing.sm }}>

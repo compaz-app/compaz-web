@@ -33,9 +33,9 @@ export function validarDireccion(b: unknown): { ok: true; datos: DatosDireccion 
   if (indicaciones.length > 200) return { ok: false, error: 'Cómo entrar es demasiado largo (máximo 200 letras)' }
   if (quien.length > 100) return { ok: false, error: 'Quién abre es demasiado largo (máximo 100 letras)' }
   for (const [campo, valor] of [['la dirección', direccion], ['cómo entrar', indicaciones], ['quién abre', quien]] as const) {
-    if (valor && detectarContacto(valor).detectado) return { ok: false, error: `No pongas teléfonos ni correos en ${campo}. El contacto en el sitio tiene su propio campo y solo lo ve el equipo de Compaz.` }
+    if (valor && detectarContacto(valor).detectado) return { ok: false, error: `No pongas teléfonos ni correos en ${campo}. El teléfono del beneficiario tiene su propio campo y solo lo ve el equipo de Compaz.` }
   }
-  if (contacto_nombre.length < 2 || contacto_nombre.length > 100) return { ok: false, error: 'Escribe el nombre de la persona de contacto en el sitio' }
+  if (contacto_nombre.length < 2 || contacto_nombre.length > 100) return { ok: false, error: 'Escribe el nombre del beneficiario del servicio' }
   // El teléfono se valida por país y se guarda en formato internacional sin espacios (+584145550101): un error de tipeo no deja un número que no existe.
   const tel = validarTelefono(contacto_tel)
   if (!tel.ok) return { ok: false, error: tel.error }
