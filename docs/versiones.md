@@ -8,6 +8,8 @@ Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = ar
 
 En Más, Invitar: crear un compita o un cliente de prueba ya aprobado, con su enlace de entrada. Pide el permiso «cuentas». El cliente lleva un plan de cortesía de $0 (referencia PRUEBA). Van a la base real y llevan «(prueba)» en el nombre. Sin migraciones.
 
+Se quitó de la solicitud del cliente la casilla «Hay alguien con quien el compita no debe quedarse a solas».
+
 ## 1.13.4-beta.1 (2026-12-22)
 
 Al registrar o editar un compita desde el panel, la zona se elige en dos listas (estado y municipio), con varias zonas posibles. Ya no se escribe a mano. Sin migraciones.

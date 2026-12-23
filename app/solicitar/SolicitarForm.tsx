@@ -49,7 +49,6 @@ export default function SolicitarForm({ compitaId, compitaNombre, precioMandado,
   const [menores, setMenores] = useState<boolean | null>(null)
   const [permanencia, setPermanencia] = useState<'toda' | 'parte' | null>(null)
   const [animales, setAnimales] = useState<boolean | null>(null)
-  const [precaucion, setPrecaucion] = useState(false)
   const [avisoContacto, setAvisoContacto] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
@@ -106,7 +105,7 @@ export default function SolicitarForm({ compitaId, compitaNombre, precioMandado,
         body: JSON.stringify({
           compita_id: compitaId, tipo: modo, que: esMandado ? 'Mandado' : que, nota: nota.trim() || null,
           lugar_privado: privado, personas_en_lugar: privado ? (nadie ? [] : personas) : null, nadie_mas: privado ? nadie : undefined,
-          datos_lugar: privado ? { menores: nadie ? null : menores, permanencia: nadie ? null : permanencia, animales, precaucion } : undefined,
+          datos_lugar: privado ? { menores: nadie ? null : menores, permanencia: nadie ? null : permanencia, animales } : undefined,
           duracion_min: esMandado ? duracion : undefined, con_foto: tieneFoto,
         }),
       })
@@ -225,10 +224,6 @@ export default function SolicitarForm({ compitaId, compitaNombre, precioMandado,
             {privado === true && (
               <div style={{ marginTop: spacing.md }}>
                 <PreguntaOpciones titulo="¿Hay animales en el lugar (perros, gatos u otros)?" valor={animales === null ? null : animales ? 'si' : 'no'} opciones={[['si', 'Sí'], ['no', 'No']]} onElegir={(v) => setAnimales(v === 'si')} />
-                <label style={{ display: 'flex', alignItems: 'flex-start', gap: spacing.xs, marginTop: spacing.md, fontSize: '15px', color: colors.textoOscuro, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={precaucion} onChange={(e) => setPrecaucion(e.target.checked)} style={{ width: '20px', height: '20px', marginTop: '2px', flexShrink: 0 }} />
-                  <span>Hay alguien con quien el compita no debe quedarse a solas <span style={{ color: colors.textoSutil }}>(opcional)</span></span>
-                </label>
               </div>
             )}
             <p style={{ color: colors.textoMedio, fontSize: '14px', lineHeight: 1.5, margin: `${spacing.xs} 0 0` }}>
