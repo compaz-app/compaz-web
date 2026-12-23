@@ -4,15 +4,16 @@
 // Qué cuenta cada punto (se explica en pantalla y en el manual):
 //  - Bandeja: las tareas NUEVAS que todavía no has visto, como los mensajes sin leer. Se quita al abrir la Bandeja con la pestaña a la vista;
 //    "visto" se guarda en este navegador, por persona.
+//  - CML: familias nuevas sin responsable. Se quita al asignarlas.
 //  - Pagos: los pagos por confirmar. NO se quita al verlos: es dinero esperando, y se va cuando se confirma.
 
-export type TipoPendiente = 'bandeja' | 'pagos'
-const RUTA: Record<TipoPendiente, string> = { bandeja: '/api/admin/pendientes-bandeja', pagos: '/api/admin/pendientes-pagos' }
+export type TipoPendiente = 'bandeja' | 'pagos' | 'cml'
+const RUTA: Record<TipoPendiente, string> = { bandeja: '/api/admin/pendientes-bandeja', pagos: '/api/admin/pendientes-pagos', cml: '/api/admin/pendientes-cml' }
 export const EVENTO_PENDIENTES = 'compaz:pendientes'
 
-const valor: Record<TipoPendiente, number | null> = { bandeja: null, pagos: null }
-const usos: Record<TipoPendiente, number> = { bandeja: 0, pagos: 0 }
-const activa: Record<TipoPendiente, boolean> = { bandeja: false, pagos: false }
+const valor: Record<TipoPendiente, number | null> = { bandeja: null, pagos: null, cml: null }
+const usos: Record<TipoPendiente, number> = { bandeja: 0, pagos: 0, cml: 0 }
+const activa: Record<TipoPendiente, boolean> = { bandeja: false, pagos: false, cml: false }
 const oyentes = new Set<() => void>()
 let temporizador: ReturnType<typeof setTimeout> | null = null
 let tituloBase: string | null = null
@@ -26,7 +27,7 @@ const visible = () => typeof document !== 'undefined' && document.visibilityStat
 function actualizarTitulo() {
   if (typeof document === 'undefined') return
   if (tituloBase === null) tituloBase = quitarNumero(document.title || 'Panel')
-  const n = Math.max(valor.bandeja ?? 0, valor.pagos ?? 0)
+  const n = Math.max(valor.bandeja ?? 0, valor.pagos ?? 0, valor.cml ?? 0)
   document.title = n > 0 ? `(${n > 99 ? '99+' : n}) ${tituloBase}` : tituloBase
 }
 
@@ -51,6 +52,14 @@ async function consultar() {
       if (r.ok && j?.ok !== false && typeof j?.data?.n === 'number') valor.pagos = j.data.n
     } catch { /* igual */ }
   })())
+  if (usos.cml > 0) tareas.push((async () => {
+    try {
+      const r = await fetch(RUTA.cml, { cache: 'no-store' })
+      const j = await r.json().catch(() => null) as { ok?: boolean; data?: { n?: number } } | null
+      if (r.status === 429) { pausaHasta = Date.now() + 60_000; return }
+      if (r.ok && j?.ok !== false && typeof j?.data?.n === 'number') valor.cml = j.data.n
+    } catch { /* igual */ }
+  })())
   await Promise.all(tareas)
   actualizarTitulo()
   oyentes.forEach((f) => f())
@@ -58,7 +67,7 @@ async function consultar() {
 
 function programar() {
   if (temporizador) clearTimeout(temporizador)
-  if (usos.bandeja + usos.pagos === 0) { temporizador = null; return }
+  if (usos.bandeja + usos.pagos + usos.cml === 0) { temporizador = null; return }
   temporizador = setTimeout(() => { ahora() }, visible() ? 20_000 : 60_000)
 }
 
@@ -82,7 +91,7 @@ const alVolver = () => { if (visible()) ahora() }
 
 /** Se suscribe un punto. `esActiva` = la persona está en esa sección ahora; `correo` separa lo "visto" de cada persona en este navegador. */
 export function usar(tipo: TipoPendiente, oyente: () => void, opciones: { esActiva: boolean; correo: string }): () => void {
-  const primero = usos.bandeja + usos.pagos === 0
+  const primero = usos.bandeja + usos.pagos + usos.cml === 0
   usos[tipo]++; activa[tipo] = opciones.esActiva; oyentes.add(oyente); clave = `compaz_visto_bandeja:${opciones.correo}`
   if (primero) {
     document.addEventListener('visibilitychange', alVolver)
@@ -92,12 +101,12 @@ export function usar(tipo: TipoPendiente, oyente: () => void, opciones: { esActi
   ahora()
   return () => {
     usos[tipo]--; oyentes.delete(oyente)
-    if (usos.bandeja + usos.pagos === 0) {
+    if (usos.bandeja + usos.pagos + usos.cml === 0) {
       document.removeEventListener('visibilitychange', alVolver); window.removeEventListener(EVENTO_PENDIENTES, ahora)
       if (temporizador) clearTimeout(temporizador); temporizador = null
       if (trailing) clearTimeout(trailing); trailing = null
       if (tituloBase !== null) { document.title = tituloBase; tituloBase = null }
-      valor.bandeja = null; valor.pagos = null
+      valor.bandeja = null; valor.pagos = null; valor.cml = null
     }
   }
 }

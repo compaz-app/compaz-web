@@ -6,6 +6,7 @@ import { requierePermiso } from '@/lib/permisos'
 import { validarEventoCml } from '@/lib/cml-eventos'
 import { invitarCliente } from '@/lib/acciones-equipo'
 import { revisarCorreo } from '@/lib/validar'
+import { olvidarCuentaCml } from '@/lib/cml-pendientes'
 import type { FuenteCml } from '@/lib/cml-tipos'
 
 // CML · Familias. La fuente (hoja o Supabase) la elige el interruptor de la base; ver lib/cml-interruptor.ts.
@@ -45,6 +46,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const acceso = await requierePermiso('raiz')
   if (!acceso.ok) return acceso.res
+  olvidarCuentaCml()
   if (!req.headers.get('content-type')?.startsWith('application/json')) return err('Formato inválido.', 415)
   const input = registro(await req.json().catch(() => null))
   if (input && (input.operacion === 'evento' || input.operacion === 'contrato')) { const nombre = await nombreFuenteCml(); return eventoV3(input, acceso.actor.correo, fuenteCml(nombre), nombre) }

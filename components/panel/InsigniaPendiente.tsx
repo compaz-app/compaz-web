@@ -6,6 +6,7 @@ import { usar, leer, type TipoPendiente } from '@/components/panel/pendientes-st
 const QUE: Record<TipoPendiente, (n: number) => string> = {
   bandeja: (n) => `${n} ${n === 1 ? 'tarea nueva' : 'tareas nuevas'} sin ver en la Bandeja`,
   pagos: (n) => `${n} ${n === 1 ? 'pago por confirmar' : 'pagos por confirmar'}`,
+  cml: (n) => `${n} ${n === 1 ? 'familia sin responsable' : 'familias sin responsable'}`,
 }
 
 /**

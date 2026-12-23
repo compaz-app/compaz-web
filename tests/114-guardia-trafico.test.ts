@@ -53,6 +53,6 @@ describe('las rutas del punto rojo', () => {
 describe('el navegador respeta el 429', () => {
   test('el almacén se calla un minuto al recibir 429', () => {
     const s = readFileSync('components/panel/pendientes-store.ts', 'utf8')
-    assert.equal((s.match(/r\.status === 429\) \{ pausaHasta/g) ?? []).length, 2); assert.match(s, /Date\.now\(\) < pausaHasta/)
+    assert.equal((s.match(/r\.status === 429\) \{ pausaHasta/g) ?? []).length, 3); assert.match(s, /Date\.now\(\) < pausaHasta/)
   })
 })

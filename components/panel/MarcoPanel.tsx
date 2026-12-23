@@ -16,7 +16,7 @@ export default function MarcoPanel({ actor, actual, comoColaborador, puedeElegir
   const secciones = seccionesVisibles(actor)
   const enBarra = secciones.filter((s) => s.enBarraMovil !== false)
   // Punto rojo: solo en las secciones que tienen pendientes propios y que esta persona puede ver (el servidor lo comprueba otra vez).
-  const punto = (id: string, compacta = false) => presentacion ? null : (id === 'bandeja' && actor.permisos.atender === true ? <InsigniaPendiente tipo="bandeja" esActiva={actual === 'bandeja'} correo={correo} compacta={compacta} /> : id === 'pagos' && actor.permisos.pagos === true ? <InsigniaPendiente tipo="pagos" esActiva={actual === 'pagos'} correo={correo} compacta={compacta} /> : null)
+  const punto = (id: string, compacta = false) => presentacion ? null : (id === 'bandeja' && actor.permisos.atender === true ? <InsigniaPendiente tipo="bandeja" esActiva={actual === 'bandeja'} correo={correo} compacta={compacta} /> : id === 'pagos' && actor.permisos.pagos === true ? <InsigniaPendiente tipo="pagos" esActiva={actual === 'pagos'} correo={correo} compacta={compacta} /> : id === 'cml' && actor.rol === 'admin' ? <InsigniaPendiente tipo="cml" esActiva={actual === 'cml'} correo={correo} compacta={compacta} /> : null)
   const lateral = (s: (typeof secciones)[number]) => (
     <Link prefetch={false} key={s.id} href={hrefSeccion(s.id, comoColaborador)} aria-current={actual === s.id ? 'page' : undefined}
       className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-base ${actual === s.id ? 'bg-morado-medio font-extrabold text-blanco' : 'font-bold text-morado-claro hover:bg-fondo-claro'}`}>
@@ -27,6 +27,8 @@ export default function MarcoPanel({ actor, actual, comoColaborador, puedeElegir
     <Link prefetch={false} key={s.id} href={hrefSeccion(s.id, comoColaborador)} aria-current={actual === s.id ? 'page' : undefined}
       className={`relative flex min-h-16 flex-col items-center justify-center text-xs ${actual === s.id ? 'font-extrabold text-naranja-oscuro' : 'font-bold text-morado-claro'}`}>
       <span>{s.texto}</span>{punto(s.id, true)}
+      {/* En el teléfono el CML se abre desde Más: su punto rojo va en esa pestaña. */}
+      {s.id === 'mas' && punto('cml', true)}
     </Link>
   )
   const vista = (como: boolean, texto: string) => (

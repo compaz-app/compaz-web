@@ -29,7 +29,7 @@ const ESPERADO: Record<string, string> = {
   'latencia': 'raiz', 'verificacion-compita': 'raiz', 'revisar-verificacion': 'raiz', 'pedir-documento': 'raiz', 'enviar-planilla': 'raiz', 'velocidad-real': 'raiz', 'eliminar-cliente': 'raiz', 'eliminar-compita': 'raiz', 'eliminar-lote': 'raiz', 'equipo': 'raiz', 'cml': 'raiz', 'cml/importar': 'raiz',
   'flags': 'atender', 'resenas': 'atender', 'asignar-compita': 'atender', 'confirmar-solicitud': 'pagos',
   'completar-solicitud': 'atender', 'forzar-cierre-visita': 'atender', 'enviar-link-llamada': 'atender',
-  'bloqueos-compita': 'atender', 'reportes-compita': 'atender', 'dudas': 'monitorear', 'esperas': 'monitorear', 'pausas': 'cuentas', 'actividad': 'monitorear', 'portal-nuevo': 'cuentas', 'contacto': 'telefonos', 'notas': 'atender', 'confirmar-pago': 'pagos', 'ajustes': 'ajustes_editar', 'insistir-aviso': 'atender', 'pendientes-bandeja': 'atender', 'pendientes-pagos': 'pagos', 'responder-duda': 'atender', 'reintentar-aviso': 'atender', 'chat': 'chats',
+  'bloqueos-compita': 'atender', 'reportes-compita': 'atender', 'dudas': 'monitorear', 'esperas': 'monitorear', 'pausas': 'cuentas', 'actividad': 'monitorear', 'portal-nuevo': 'cuentas', 'contacto': 'telefonos', 'notas': 'atender', 'confirmar-pago': 'pagos', 'ajustes': 'ajustes_editar', 'insistir-aviso': 'atender', 'pendientes-bandeja': 'atender', 'pendientes-pagos': 'pagos', 'pendientes-cml': 'raiz', 'responder-duda': 'atender', 'reintentar-aviso': 'atender', 'chat': 'chats',
   'identidad-llegada': 'raiz', 'generar-invite': 'invitar', 'invitar-cliente': 'invitar', 'registrar-compita': 'invitar',
 }
 // Rutas que NO usan sesión de panel sino un enlace de un solo uso (token) enviado al administrador.
