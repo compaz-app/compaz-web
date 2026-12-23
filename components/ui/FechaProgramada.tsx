@@ -1,6 +1,7 @@
 'use client'
 
 import { colors } from '@/lib/design'
+import { hoyVE } from '@/lib/format'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
@@ -13,7 +14,7 @@ interface Props {
 }
 
 export default function FechaProgramada({ visitaId, fechaActual, horaInicioActual, horaFinActual, compitaNombre }: Props) {
-  const hoy = new Date().toISOString().split('T')[0]
+  const hoy = hoyVE() // el día de Venezuela, igual que el servidor (en UTC, de noche «hoy» quedaba rechazado)
   const [fecha, setFecha] = useState(fechaActual ?? '')
   const [horaVE, setHoraVE] = useState('')
   useEffect(() => {
@@ -42,6 +43,10 @@ export default function FechaProgramada({ visitaId, fechaActual, horaInicioActua
   }, [])
 
   const valido = fecha && fecha >= hoy && horaInicio && horaFin && horaFin > horaInicio && direccionOk !== false
+
+  // El botón apagado siempre dice qué falta (en el iPhone las casillas vacías no muestran nada).
+  const faltan = [!fecha && 'el día', !horaInicio && 'la hora de inicio', !horaFin && 'la hora de fin'].filter(Boolean)
+  const falta = faltan.length ? `Para confirmar falta elegir ${faltan.join(', ')}.` : fecha < hoy ? 'Ese día ya pasó en Venezuela. Elige otro.' : ''
 
   async function guardar() {
     if (!valido) return
@@ -106,27 +111,33 @@ export default function FechaProgramada({ visitaId, fechaActual, horaInicioActua
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <input
-              type="date"
-              value={fecha}
-              min={hoy}
-              onChange={(e) => { setFecha(e.target.value); setGuardada(false) }}
-              style={{ ...inputStyle, flex: 2, minWidth: '140px' }}
-            />
-            <input
-              type="time"
-              value={horaInicio}
-              onChange={(e) => { setHoraInicio(e.target.value); setGuardada(false) }}
-              style={{ ...inputStyle, flex: 1, minWidth: '100px' }}
-              placeholder="Inicio"
-            />
-            <input
-              type="time"
-              value={horaFin}
-              onChange={(e) => { setHoraFin(e.target.value); setGuardada(false) }}
-              style={{ ...inputStyle, flex: 1, minWidth: '100px' }}
-              placeholder="Fin"
-            />
+            <label style={{ flex: 2, minWidth: '140px', fontSize: '12px', fontWeight: 700, color: colors.verdeOscuro }}>Día
+    <input
+                type="date"
+                value={fecha}
+                min={hoy}
+                onChange={(e) => { setFecha(e.target.value); setGuardada(false) }}
+                style={{ ...inputStyle, width: '100%', boxSizing: 'border-box', minHeight: '44px', fontSize: '16px' }}
+              />
+            </label>
+            <label style={{ flex: 1, minWidth: '100px', fontSize: '12px', fontWeight: 700, color: colors.verdeOscuro }}>Desde
+    <input
+                type="time"
+                value={horaInicio}
+                onChange={(e) => { setHoraInicio(e.target.value); setGuardada(false) }}
+                style={{ ...inputStyle, width: '100%', boxSizing: 'border-box', minHeight: '44px', fontSize: '16px' }}
+                placeholder="Inicio"
+              />
+            </label>
+            <label style={{ flex: 1, minWidth: '100px', fontSize: '12px', fontWeight: 700, color: colors.verdeOscuro }}>Hasta
+    <input
+                type="time"
+                value={horaFin}
+                onChange={(e) => { setHoraFin(e.target.value); setGuardada(false) }}
+                style={{ ...inputStyle, width: '100%', boxSizing: 'border-box', minHeight: '44px', fontSize: '16px' }}
+                placeholder="Fin"
+              />
+            </label>
           </div>
           {direccionOk === false && (
             <p role="alert" style={{ background: colors.amarilloClaro, borderRadius: '8px', padding: '8px 12px', color: colors.moradoProfundo, fontSize: '13px', fontWeight: 700, lineHeight: 1.5, margin: 0, fontFamily: 'Inter, sans-serif' }}>
@@ -138,6 +149,7 @@ export default function FechaProgramada({ visitaId, fechaActual, horaInicioActua
               La hora de fin debe ser después de la hora de inicio.
             </p>
           )}
+          {falta && <p role="status" style={{ color: colors.moradoProfundo, fontSize: '13px', fontWeight: 700, margin: 0 }}>{falta}</p>}
           <button
             onClick={guardar}
             disabled={!valido || guardando}

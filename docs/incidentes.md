@@ -136,6 +136,18 @@ Cómo se escribe cada entrada: impacto, línea de tiempo, causa raíz, detecció
 
 ---
 
+## 2026-12-23: el cliente no podía confirmar la fecha de la visita
+
+**Qué pasó.** «Confirmar visita» salía apagado sin explicar por qué.
+
+**Causa probable.** En el iPhone las casillas vacías no tienen texto y no se veía cuál faltaba. Además, de noche el día de hoy quedaba rechazado porque la pantalla usaba la fecha UTC.
+
+**Arreglo (1.15.1-beta.1).** `components/ui/FechaProgramada.tsx`.
+
+**Qué se aprendió.** Un botón apagado siempre dice por qué.
+
+---
+
 ## Notas de proceso (no son incidentes, pero conviene saberlo)
 
 1. **Publicación directa a `main`.** Varias veces se publicó con `git push origin <rama>:main` usando el permiso de administrador, que se salta la regla de GitHub «los cambios deben entrar por un pull request». Se hizo a propósito (un solo despliegue, para ahorrar créditos), pero implica que la prueba automática (`verificar`) corre DESPUÉS de publicar y que Netlify no la espera. Si entra un programador, conviene cerrar ese atajo.

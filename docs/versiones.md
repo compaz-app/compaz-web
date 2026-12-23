@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.15.1-beta.1 (2026-12-23)
+
+Arreglo al registrar la fecha de la visita: «hoy» se calcula con la hora de Venezuela, las casillas tienen nombre y el botón apagado dice qué falta. Sin migraciones.
+
 ## 1.15.0-beta.1 (2026-12-23)
 
 Punto rojo en Seguimiento cuando hay mensajes nuevos entre cliente y compita (permiso de chats). Se quita al abrir Seguimiento. Sin migraciones.
