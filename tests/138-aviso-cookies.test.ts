@@ -47,10 +47,10 @@ describe('el aviso y los scripts', () => {
     assert.doesNotMatch(a, /[\u{1F300}-\u{1FAFF}]/u, 'sin emojis en la web')
     assert.match(leer('app/layout.tsx'), /<AvisoCookies \/>/)
   })
-  test('la página de privacidad explica qué se mide, avisa que el texto es provisional y deja cambiar la decisión', () => {
+  test('la página de privacidad explica qué se mide, no muestra avisos de texto provisional y deja cambiar la decisión', () => {
     const p = leer('app/privacidad/page.tsx')
     assert.match(p, /id: "cookies"/); assert.match(p, /Google Analytics/); assert.match(p, /Microsoft Clarity/); assert.match(p, /Meta Pixel/)
-    assert.match(p, /pendiente de revisión legal/); assert.match(p, /<CambiarCookies \/>/)
+    assert.doesNotMatch(p, /pendiente de revisión legal/); assert.match(p, /<CambiarCookies \/>/)
     assert.match(p, /no se usan en el portal/)
     const b = leer('components/CambiarCookies.tsx'); assert.match(b, /olvidarDecisionCookies/); assert.match(b, /guardarDecisionCookies\('si'\)/)
   })

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, Suspense } from 'react'
-import { DECLARACION_TEXTO, DECLARACION_PROVISIONAL } from '@/lib/declaracion-compita'
+import { DECLARACION_TEXTO } from '@/lib/declaracion-compita'
 import { useSearchParams } from 'next/navigation'
 import { ZONAS_MUNICIPIOS as ZONAS } from '@/lib/venezuela'
 import { colors } from '@/lib/design'
@@ -755,7 +755,6 @@ function OnboardingForm({ vistaPrevia }: { vistaPrevia: boolean }) {
                   {verDeclaracion && (
                     <span style={{ display: 'block', marginTop: '8px', color: colors.textoMedio }}>
                       {DECLARACION_TEXTO}
-                      {DECLARACION_PROVISIONAL && <span style={{ display: 'block', color: colors.textoSutil, fontSize: '12px', marginTop: '6px' }}>Texto provisional, pendiente de revisión legal.</span>}
                     </span>
                   )}
                 </span>

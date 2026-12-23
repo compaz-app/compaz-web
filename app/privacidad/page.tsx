@@ -27,7 +27,7 @@ const secciones: { id?: string; titulo: string; cuerpo: string }[] = [
     id: "cookies",
     titulo: "Cookies y medición",
     cuerpo:
-      "Para iniciar sesión usamos cookies necesarias; no piden permiso. Para saber qué funciona en esta página pública usamos tres servicios de medición: Google Analytics, Microsoft Clarity (que puede registrar cómo se usa la pantalla) y Meta Pixel (Facebook), con el que además medimos la efectividad de nuestra publicidad. Esto implica compartir cierta información de tu navegación en esta página pública con esas empresas, conforme a sus propias políticas. Solo se activan si tú aceptas en el aviso de cookies, y no se usan en el portal, ni en las pantallas con enlaces privados. Aparte medimos, sin cookies y sin guardar quién eres, cuánto tarda en cargar cada pantalla para hacerla más rápida. Puedes cambiar tu decisión cuando quieras aquí abajo. Este texto es provisional, pendiente de revisión legal.",
+      "Para iniciar sesión usamos cookies necesarias; no piden permiso. Para saber qué funciona en esta página pública usamos tres servicios de medición: Google Analytics, Microsoft Clarity (que puede registrar cómo se usa la pantalla) y Meta Pixel (Facebook), con el que además medimos la efectividad de nuestra publicidad. Esto implica compartir cierta información de tu navegación en esta página pública con esas empresas, conforme a sus propias políticas. Solo se activan si tú aceptas en el aviso de cookies, y no se usan en el portal, ni en las pantallas con enlaces privados. Aparte medimos, sin cookies y sin guardar quién eres, cuánto tarda en cargar cada pantalla para hacerla más rápida. Puedes cambiar tu decisión cuando quieras aquí abajo.",
   },
   {
     titulo: "Cómo pedir que borremos tus datos",

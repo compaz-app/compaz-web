@@ -72,9 +72,8 @@ export default function LecturaContrato(p: {
   return (
     <main className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
       <h1 className="mb-2 font-extrabold text-morado-profundo text-[length:clamp(1.4rem,5vw,1.9rem)]">{texto.titulo}</h1>
-      <p className="mb-4 text-sm text-morado-claro">Versión {texto.version}</p>
+      <p className="mb-4 text-sm text-morado-claro">Versión {texto.version.replace('-provisional', '')}</p>
 
-      {texto.provisional && <div className="mb-4"><Aviso tono="advertencia" tamano="compacto">Texto provisional, pendiente de revisión legal.</Aviso></div>}
       {listo && <div className="mb-4"><Aviso tono="exito" tamano="compacto">{p.mensajeListo ?? 'Listo, quedó guardada tu aceptación.'}</Aviso></div>}
       {aceptado && !listo && <div className="mb-4"><Aviso tono="exito" tamano="compacto">Ya aceptaste esta versión. Puedes releerla cuando quieras.</Aviso></div>}
       {!aceptado && !requerido && <div className="mb-4"><Aviso tono="info" tamano="compacto">{p.notaNoRequerido ?? 'No necesitas aceptarlo. Puedes leerlo aquí.'}</Aviso></div>}

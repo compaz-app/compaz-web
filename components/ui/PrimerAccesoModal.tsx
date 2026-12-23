@@ -224,9 +224,6 @@ export default function PrimerAccesoModal() {
           <Section title="Términos">
             {terminos && (
               <>
-                {terminos.provisional && (
-                  <p role="note" style={{ margin: 0, fontSize: '12px', fontWeight: 700, color: '#92400E', background: '#FEF3C7', borderRadius: '8px', padding: '6px 10px' }}>Texto provisional, pendiente de revisión legal.</p>
-                )}
                 <details style={{ background: '#F5F0E8', borderRadius: '12px', padding: '12px 14px', fontSize: '13px', color: '#4A3B6B' }}>
                   <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Leer los términos</summary>
                   <ol style={{ margin: '8px 0 0', paddingLeft: '18px', lineHeight: 1.6 }}>{terminos.puntos.map((p) => <li key={p}>{p}</li>)}</ol>

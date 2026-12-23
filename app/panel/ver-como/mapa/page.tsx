@@ -9,7 +9,7 @@ const GRUPOS: { titulo: string; pantallas: Pantalla[] }[] = [
   { titulo: 'Público (sin cuenta)', pantallas: [
     { texto: 'Inicio', que: 'La página principal con la lista de espera.', href: '/' },
     { texto: 'Para ser compita', que: 'Información y postulación de compitas.', href: '/se-compita' },
-    { texto: 'Privacidad y cookies', que: 'Texto provisional, pendiente de revisión legal.', href: '/privacidad' },
+    { texto: 'Privacidad y cookies', que: 'Qué datos se guardan y qué cookies se usan.', href: '/privacidad' },
     { texto: 'Compitas', que: 'El listado que ve una familia.', href: '/compitas' },
     { texto: 'Solicitar', que: 'Pedir una entrevista con un compita.', href: '/solicitar' },
     { texto: 'Entrar', que: 'Inicio de sesión.', href: '/login' },
