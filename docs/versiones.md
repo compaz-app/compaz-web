@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.15.2-beta.1 (2026-12-23)
+
+El día y las horas de la visita se eligen en listas desplegables (hora de Venezuela), porque en el teléfono el calendario no se veía. Sin migraciones.
+
 ## 1.15.1-beta.1 (2026-12-23)
 
 Arreglo al registrar la fecha de la visita: «hoy» se calcula con la hora de Venezuela, las casillas tienen nombre y el botón está siempre activo: si algo falta, lo dice al tocarlo. Sin migraciones.

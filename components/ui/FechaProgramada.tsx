@@ -5,6 +5,11 @@ import { hoyVE } from '@/lib/format'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
+// Listas desplegables en lugar del calendario del teléfono: en iPhone la casilla vacía no muestra nada y no se entendía dónde tocar.
+const HORAS = Array.from({ length: 33 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`) // 06:00 a 22:00
+const nombreHora = (h: string) => { const [a, m] = h.split(':').map(Number); return `${a % 12 || 12}:${String(m).padStart(2, '0')} ${a < 12 ? 'a. m.' : 'p. m.'}` }
+const nombreDia = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('es-VE', { weekday: 'long', day: 'numeric', month: 'long' })
+
 interface Props {
   visitaId: string
   fechaActual: string | null
@@ -25,8 +30,8 @@ export default function FechaProgramada({ visitaId, fechaActual, horaInicioActua
     const t = setInterval(actualizar, 30_000)
     return () => clearInterval(t)
   }, [])
-  const [horaInicio, setHoraInicio] = useState(horaInicioActual ?? '')
-  const [horaFin, setHoraFin] = useState(horaFinActual ?? '')
+  const [horaInicio, setHoraInicio] = useState(horaInicioActual?.slice(0, 5) ?? '')
+  const [horaFin, setHoraFin] = useState(horaFinActual?.slice(0, 5) ?? '')
   const [guardando, setGuardando] = useState(false)
   const [guardada, setGuardada] = useState(!!(fechaActual && horaInicioActual && horaFinActual))
   const [errorGuardar, setErrorGuardar] = useState('')
@@ -49,6 +54,9 @@ export default function FechaProgramada({ visitaId, fechaActual, horaInicioActua
   const falta = faltan.length ? `Para confirmar falta elegir ${faltan.join(', ')}.` : fecha < hoy ? 'Ese día ya pasó en Venezuela. Elige otro.' : ''
 
   const [intento, setIntento] = useState(false)
+
+  const dias = Array.from({ length: 60 }, (_, i) => hoyVE(i))
+  const horas = [...new Set([...HORAS, horaInicio, horaFin].filter(Boolean))].sort()
 
   async function guardar() {
     // El botón siempre se puede tocar: si algo falta, lo dice.
@@ -93,7 +101,7 @@ export default function FechaProgramada({ visitaId, fechaActual, horaInicioActua
         ¿Acordaron una fecha con {compitaNombre}?
       </p>
       <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '12px', color: '#166534', margin: '0 0 10px' }}>
-        Todos los horarios son en hora de Venezuela (VET){horaVE ? ` · Ahora en Venezuela: ${horaVE}` : ''}.
+        Todos los horarios son en hora de Venezuela (VET){horaVE ? ` · Ahora en Venezuela: ${horaVE.replace(/\.$/, '')}` : ''}.
       </p>
       {errorGuardar && (
         <p style={{ color: '#E05520', fontSize: '13px', margin: '0 0 8px', fontFamily: 'Inter, sans-serif' }}>{errorGuardar}</p>
@@ -114,32 +122,23 @@ export default function FechaProgramada({ visitaId, fechaActual, horaInicioActua
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <label style={{ flex: 2, minWidth: '140px', fontSize: '12px', fontWeight: 700, color: colors.verdeOscuro }}>Día
-    <input
-                type="date"
-                value={fecha}
-                min={hoy}
-                onChange={(e) => { setFecha(e.target.value); setGuardada(false) }}
-                style={{ ...inputStyle, width: '100%', boxSizing: 'border-box', minHeight: '44px', fontSize: '16px' }}
-              />
+            <label style={{ flex: '1 1 100%', fontSize: '12px', fontWeight: 700, color: colors.verdeOscuro }}>Día
+    <select value={fecha} onChange={(e) => { setFecha(e.target.value); setGuardada(false) }} style={{ ...inputStyle, width: '100%', minHeight: '48px', fontSize: '16px' }}>
+                <option value="">Elige el día</option>
+                {dias.map((x) => <option key={x} value={x}>{nombreDia(x)}</option>)}
+              </select>
             </label>
-            <label style={{ flex: 1, minWidth: '100px', fontSize: '12px', fontWeight: 700, color: colors.verdeOscuro }}>Desde
-    <input
-                type="time"
-                value={horaInicio}
-                onChange={(e) => { setHoraInicio(e.target.value); setGuardada(false) }}
-                style={{ ...inputStyle, width: '100%', boxSizing: 'border-box', minHeight: '44px', fontSize: '16px' }}
-                placeholder="Inicio"
-              />
+            <label style={{ flex: '1 1 130px', fontSize: '12px', fontWeight: 700, color: colors.verdeOscuro }}>Desde
+    <select value={horaInicio} onChange={(e) => { setHoraInicio(e.target.value); setGuardada(false) }} style={{ ...inputStyle, width: '100%', minHeight: '48px', fontSize: '16px' }}>
+                <option value="">Elige la hora</option>
+                {horas.map((x) => <option key={x} value={x}>{nombreHora(x)}</option>)}
+              </select>
             </label>
-            <label style={{ flex: 1, minWidth: '100px', fontSize: '12px', fontWeight: 700, color: colors.verdeOscuro }}>Hasta
-    <input
-                type="time"
-                value={horaFin}
-                onChange={(e) => { setHoraFin(e.target.value); setGuardada(false) }}
-                style={{ ...inputStyle, width: '100%', boxSizing: 'border-box', minHeight: '44px', fontSize: '16px' }}
-                placeholder="Fin"
-              />
+            <label style={{ flex: '1 1 130px', fontSize: '12px', fontWeight: 700, color: colors.verdeOscuro }}>Hasta
+    <select value={horaFin} onChange={(e) => { setHoraFin(e.target.value); setGuardada(false) }} style={{ ...inputStyle, width: '100%', minHeight: '48px', fontSize: '16px' }}>
+                <option value="">Elige la hora</option>
+                {horas.map((x) => <option key={x} value={x}>{nombreHora(x)}</option>)}
+              </select>
             </label>
           </div>
           {direccionOk === false && (

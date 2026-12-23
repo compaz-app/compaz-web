@@ -20,7 +20,7 @@ export default function PreVisitaActions({ compitaNombre, tieneFecha }: Props) {
 
   function scrollAFecha() {
     document.getElementById('fecha-programada')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    document.querySelector<HTMLInputElement>('#fecha-programada input')?.focus({ preventScroll: true })
+    document.querySelector<HTMLSelectElement>('#fecha-programada select')?.focus({ preventScroll: true })
   }
 
   async function abrirModal() {
