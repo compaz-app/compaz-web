@@ -26,7 +26,7 @@ describe('la tarjeta de cada estado se dibuja completa', () => {
     assert.ok(/<h2/.test(h), 'tiene un título de sección')
   })
   test('los botones con destino de ruta son enlaces reales y, en la vista previa del equipo, los de acción salen apagados', () => {
-    const decidir = html('decidir').h; assert.match(decidir, /href="\/pago"/); assert.match(decidir, /href="\/compitas"/)
+    const decidir = html('decidir').h; assert.match(decidir, /href="\/pago\?solicitud=[^"]*"/); assert.match(decidir, /href="\/compitas"/)
     const pagar = html('pagar').h; assert.match(pagar, /<button[^>]* disabled=""[^>]*>Ya hice el pago<\/button>/); assert.match(pagar, /aria-label="Qué hace: Ya hice el pago"/)
   })
   test('PRIVACIDAD: antes de pagar "María P." y nunca el apellido; con el pago, el nombre', () => {

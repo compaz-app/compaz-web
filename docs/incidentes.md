@@ -124,6 +124,18 @@ Cómo se escribe cada entrada: impacto, línea de tiempo, causa raíz, detecció
 
 ---
 
+## 2026-12-22: el cliente no podía llegar al pago
+
+**Qué pasó.** En el portal, «Ver cómo pagar» abría «Enlace inválido».
+
+**Causa raíz.** El portal enlazaba a `/pago` sin `?solicitud=`, que la pantalla exige. Pasaba en cuatro botones.
+
+**Arreglo (1.14.3-beta.1).** Ver `lib/portal-estados.ts`. Falta una pantalla para recargar el plan.
+
+**Qué se aprendió.** Probar cada botón del portal hasta la pantalla de destino.
+
+---
+
 ## Notas de proceso (no son incidentes, pero conviene saberlo)
 
 1. **Publicación directa a `main`.** Varias veces se publicó con `git push origin <rama>:main` usando el permiso de administrador, que se salta la regla de GitHub «los cambios deben entrar por un pull request». Se hizo a propósito (un solo despliegue, para ahorrar créditos), pero implica que la prueba automática (`verificar`) corre DESPUÉS de publicar y que Netlify no la espera. Si entra un programador, conviene cerrar ese atajo.

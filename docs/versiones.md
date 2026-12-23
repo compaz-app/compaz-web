@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.14.3-beta.1 (2026-12-22)
+
+Arreglo: cuatro botones del portal abrían «Enlace inválido» porque `/pago` necesita la solicitud. «Ver cómo pagar» y «Sí, quiero contratarla» ya la llevan. «Sin plan» y «Plan agotado» avisan al equipo («Pedir mi plan») hasta que haya pantalla de recarga. Sin migraciones.
+
 ## 1.14.2-beta.1 (2026-12-22)
 
 Se quitó de todas las pantallas el aviso «Texto provisional, pendiente de revisión legal», por decisión de Juan. Los textos siguen sin revisión de un abogado. Las versiones internas no cambian (nadie tiene que volver a aceptar).
