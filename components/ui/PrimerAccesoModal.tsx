@@ -41,7 +41,7 @@ export default function PrimerAccesoModal() {
       return
     }
     if (!acepto) { setError('Para continuar tienes que aceptar los términos.'); return }
-    if (lugarPrivado === null) { setError('Dinos si estará en una casa u otro lugar privado.'); return }
+    if (lugarPrivado === null) { setError('Dinos dónde será la visita.'); return }
     setCargando(true)
     setError(null)
     try {
@@ -198,12 +198,12 @@ export default function PrimerAccesoModal() {
           </Section>
 
           <Section title="Dónde será la visita">
-            <Field label="¿Estará en una casa u otro lugar privado?" required>
-              <div style={{ display: 'flex', gap: '8px' }}>
+            <Field label="¿La visita será en la casa de tu familiar o en otra vivienda?" required>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {[true, false].map((v) => (
                   <button key={String(v)} type="button" onClick={() => setLugarPrivado(v)} aria-pressed={lugarPrivado === v}
-                    style={{ flex: 1, minHeight: '44px', borderRadius: '9999px', fontWeight: 700, cursor: 'pointer', border: '2px solid #E8E0D4', background: lugarPrivado === v ? '#2D1464' : 'white', color: lugarPrivado === v ? 'white' : '#1A0A3C' }}>
-                    {v ? 'Sí' : 'No'}
+                    style={{ width: '100%', padding: '0 14px', minHeight: '44px', borderRadius: '9999px', fontWeight: 700, cursor: 'pointer', border: '2px solid #E8E0D4', background: lugarPrivado === v ? '#2D1464' : 'white', color: lugarPrivado === v ? 'white' : '#1A0A3C' }}>
+                    {v ? 'Sí, en una casa o apartamento' : 'No, en un lugar público (calle, iglesia, local)'}
                   </button>
                 ))}
               </div>
@@ -211,16 +211,16 @@ export default function PrimerAccesoModal() {
             {lugarPrivado && (
               <>
                 <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.6, color: '#4A3B6B' }}>
-                  <strong>Obligatorio.</strong> Como la visita es en un lugar privado y el compita estará adentro con tu familiar, necesita saber con quién se va a encontrar. Es por su seguridad.
+                  El compita entrará a la casa, así que por su seguridad necesita saber a quién va a encontrar.
                 </p>
                 {!sinNadie && (
-                  <Field label="Nombre de cada persona que estará" required>
+                  <Field label="¿Quién más estará en la casa durante la visita?" hint="Nombre de cada persona, sin contar a tu familiar" required>
                     <input type="text" value={personas} onChange={(e) => setPersonas(e.target.value)} maxLength={300} style={inputStyle} />
                   </Field>
                 )}
                 <button type="button" onClick={() => setSinNadie((s) => !s)} aria-pressed={sinNadie}
                   style={{ minHeight: '44px', borderRadius: '12px', fontWeight: 700, cursor: 'pointer', border: '2px solid #E8E0D4', background: sinNadie ? '#2D1464' : 'white', color: sinNadie ? 'white' : '#1A0A3C', padding: '0 14px' }}>
-                  No habrá nadie más, solo mi familiar
+                  Nadie más, mi familiar estará solo
                 </button>
               </>
             )}

@@ -192,17 +192,17 @@ export default function SolicitarForm({ compitaId, compitaNombre, precioMandado,
           )}
 
           <div>
-            <div style={{ fontWeight: 700, fontSize: '16px', color: colors.textoOscuro }}>¿Tu familiar estará en una casa u otro lugar privado?</div>
-            <div style={{ display: 'flex', gap: spacing.xs, marginTop: spacing.xs }}>
+            <div style={{ fontWeight: 700, fontSize: '16px', color: colors.textoOscuro }}>¿La visita será en la casa de tu familiar o en otra vivienda?</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.xs, marginTop: spacing.xs }}>
               {[true, false].map((v) => (
-                <button key={String(v)} type="button" aria-pressed={privado === v} onClick={() => { setPrivado(v); if (!v) { setPersonas([]); setNadie(false); setMenores(null); setPermanencia(null); setAnimales(null); } }} style={{ ...chip(privado === v), flex: 1 }}>{v ? 'Sí' : 'No'}</button>
+                <button key={String(v)} type="button" aria-pressed={privado === v} onClick={() => { setPrivado(v); if (!v) { setPersonas([]); setNadie(false); setMenores(null); setPermanencia(null); setAnimales(null); } }} style={{ ...chip(privado === v), width: '100%' }}>{v ? 'Sí, en una casa o apartamento' : 'No, en un lugar público (calle, iglesia, local)'}</button>
               ))}
             </div>
             {privado === true && (
               <div style={{ marginTop: spacing.md }}>
-                <div style={{ fontWeight: 700, fontSize: '16px', color: colors.textoOscuro }}>Además de tu familiar, ¿quién más estará en el lugar? <span style={{ background: colors.amarilloClaro, color: colors.moradoProfundo, borderRadius: '4px', padding: '1px 6px', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase' }}>Obligatorio</span></div>
-                <p style={{ color: colors.moradoProfundo, fontSize: '14px', fontWeight: 700, margin: `${spacing.xs} 0` }}>Lo pedimos por la seguridad del compita: tiene que saber con quién se va a encontrar. No se puede enviar la solicitud sin contestar.</p>
-                <p style={{ color: colors.textoMedio, fontSize: '14px', margin: `0 0 ${spacing.xs}` }}>Toca una vez por cada persona, o elige «Nadie más».</p>
+                <div style={{ fontWeight: 700, fontSize: '16px', color: colors.textoOscuro }}>¿Quién más estará en la casa durante la visita?</div>
+                <p style={{ color: colors.moradoProfundo, fontSize: '14px', fontWeight: 700, margin: `${spacing.xs} 0` }}>El compita entrará a la casa, así que por su seguridad necesita saber a quién va a encontrar.</p>
+                <p style={{ color: colors.textoMedio, fontSize: '14px', margin: `0 0 ${spacing.xs}` }}>Toca una vez por cada persona, sin contar a tu familiar, o elige «Nadie más».</p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: spacing.xs }}>
                   {TIPOS_PERSONA.map((q) => <button key={q} type="button" onClick={() => { setNadie(false); setPersonas((l) => (l.length < 10 ? [...l, q] : l)) }} style={chip(false)}>+ {q}</button>)}
                 </div>
@@ -211,7 +211,7 @@ export default function SolicitarForm({ compitaId, compitaNombre, precioMandado,
                     {personas.map((q, i) => <li key={i}><button type="button" aria-label={`Quitar: ${q}`} onClick={() => setPersonas((l) => l.filter((_, k) => k !== i))} style={{ ...chip(true), minHeight: '40px', fontSize: '14px' }}>{q} ✕</button></li>)}
                   </ul>
                 )}
-                <button type="button" aria-pressed={nadie} onClick={() => { setNadie((n) => !n); setPersonas([]) }} style={{ ...chip(nadie), marginTop: spacing.sm }}>Nadie más, solo mi familiar</button>
+                <button type="button" aria-pressed={nadie} onClick={() => { setNadie((n) => !n); setPersonas([]) }} style={{ ...chip(nadie), marginTop: spacing.sm }}>Nadie más, mi familiar estará solo</button>
                 <p style={{ color: colors.textoMedio, fontSize: '14px', lineHeight: 1.5, margin: `${spacing.xs} 0 0` }}>Por ahora, el compita solo verá quiénes estarán (por ejemplo, un familiar o un vecino), sin nombres. Los nombres te los pediremos más adelante.</p>
                 {!nadie && personas.length > 0 && (
                   <>

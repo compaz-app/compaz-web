@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.14.5-beta.1 (2026-12-23)
+
+Redacción más clara sobre dónde será la visita y quién más estará, en la solicitud y en la ficha del cliente. Sin migraciones.
+
 ## 1.14.4-beta.1 (2026-12-22)
 
 En la ficha del cliente, «País donde vives» es una lista desplegable. Sin migraciones.
