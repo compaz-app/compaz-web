@@ -32,8 +32,8 @@ export function bloquesDeVisitas(s: SituacionVisitas): BloqueVisitas[] {
   const propios = (...x: BloqueVisitas[]) => { if (!s.vistaPrevia) b.push(...x) }
   if (s.visita === 'en_curso') { propios('video'); b.push('chat') }
   else if (s.visita === 'confirmando_inicio') b.push('chat')
-  // La dirección va ANTES de la fecha: sin ella no se puede agendar (el servidor lo exige y la fecha queda apagada hasta que se registre).
-  else if (s.visita === 'pre_visita') { propios('direccion', 'fecha'); b.push('chat'); propios('acciones_coordinacion', 'lugar') }
+  // La dirección va ANTES de la fecha (sin ella el servidor no agenda). La fecha va DEBAJO del chat: primero se conversa y luego se registra lo acordado.
+  else if (s.visita === 'pre_visita') { propios('direccion'); b.push('chat'); propios('fecha', 'acciones_coordinacion', 'lugar') }
   // El chat con el compita nunca se pliega: es lo primero que el cliente busca cuando algo cambia.
   else if (s.visita === 'programada') { b.push('chat'); propios('reagendar', 'llegada', 'direccion', 'lugar') }
   if (s.puedeAgendarOtra && !s.vistaPrevia) b.push('agendar_otra')

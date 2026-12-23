@@ -184,6 +184,6 @@ describe('la dirección es requisito para agendar', () => {
   })
   test('la pantalla apaga la fecha sin dirección y la dirección va primero', () => {
     const f = readFileSync('components/ui/FechaProgramada.tsx', 'utf8'); assert.match(f, /direccionOk !== false/); assert.match(f, /compaz:direccion/)
-    assert.match(readFileSync('lib/portal-secciones.ts', 'utf8'), /propios\('direccion', 'fecha'\)/)
+    assert.match(readFileSync('lib/portal-secciones.ts', 'utf8'), /propios\('direccion'\); b\.push\('chat'\); propios\('fecha'/)
   })
 })
