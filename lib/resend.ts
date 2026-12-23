@@ -43,7 +43,7 @@ export async function generarResumenIA(
     : 'Esta es la primera visita registrada.'
 
   const prompt = `Eres el asistente de Compaz, servicio venezolano de cuidado de personas mayores.
-La compita ${compita.nombre} terminó una visita con el familiar de ${usuario.nombre}.
+El compita ${compita.nombre} terminó una visita con el familiar de ${usuario.nombre}.
 
 Indicadores de esta visita (escala 1-5, 5 = excelente, null = no aplica):
 Ánimo: ${reporte.animo ?? 'N/A'}

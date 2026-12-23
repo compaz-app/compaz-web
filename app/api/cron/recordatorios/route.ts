@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
           })
         } catch (e) {
           console.error('Email recordatorio cliente:', e)
-          await liberarFlag(solicitud.id, 'recordatorio_enviado') // reintento en 5 min, sin haber avisado a la compita
+          await liberarFlag(solicitud.id, 'recordatorio_enviado') // reintento en 5 min, sin haber avisado al compita
           continue
         }
       }

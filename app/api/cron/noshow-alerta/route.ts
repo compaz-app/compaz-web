@@ -40,10 +40,10 @@ export async function POST(req: NextRequest) {
     const cliente = visita.usuarios as unknown as { nombre: string; email: string } | null
     const enviado = await alertaAdmin('urgente', [
       `🚨 <b>Posible no-show</b>`, ``,
-      `La visita debía empezar a las <b>${esc(visita.hora_inicio_programada)}</b> y la compita aún no la inició.`, ``,
+      `La visita debía empezar a las <b>${esc(visita.hora_inicio_programada)}</b> y el compita aún no la inició.`, ``,
       `<b>Compita:</b> ${esc(compita?.nombre ?? '—')}`,
       `<b>Cliente:</b> ${esc(cliente?.nombre ?? '—')} (${esc(cliente?.email ?? '—')})`, ``,
-      `Contacta a la compita para confirmar.`,
+      `Contacta al compita para confirmar.`,
     ].join('\n'))
     if (enviado) alertas++
     else await admin.from('telegram_estados').delete().eq('chat_id', `noshow:${visita.id}`) // reintentar en el próximo ciclo

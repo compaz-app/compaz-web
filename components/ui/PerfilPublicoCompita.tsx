@@ -51,7 +51,7 @@ export default function PerfilPublicoCompita({ compita }: { compita: Compita }) 
         }
         <div style={{ minWidth: 0 }}>
           <h2 style={{ fontFamily: 'Bricolage Grotesque, sans-serif', fontWeight: 800, fontSize: '22px', color: '#1A0A3C', margin: '0 0 4px' }}>{compita.nombre}</h2>
-          {compita.verificado && <span style={estilo.badge}>✓ Verificada</span>}
+          {compita.verificado && <span style={estilo.badge}>✓ Verificado</span>}
         </div>
       </div>
 

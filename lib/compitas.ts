@@ -49,7 +49,7 @@ export async function getCompitasActivas(): Promise<Compita[]> {
 }
 
 /**
- * Todas las compitas para el panel admin, con todos los campos.
+ * Todas los compitas para el panel admin, con todos los campos.
  */
 export async function getCompitasAdmin(): Promise<Compita[]> {
   const supabase = createAdminSupabase()
@@ -63,7 +63,7 @@ export async function getCompitasAdmin(): Promise<Compita[]> {
 }
 
 /**
- * Perfil público de una compita por id.
+ * Perfil público de un compita por id.
  */
 export async function getCompitaById(id: string): Promise<Compita | null> {
   const supabase = createAdminSupabase()
@@ -83,10 +83,10 @@ export async function getCompitaById(id: string): Promise<Compita | null> {
   return sinAcuerdo(data as unknown as Compita)
 }
 
-/** El CMC no permite activar a esta Compita (no habilitada, pausada, suspendida, de baja o sin aceptar nuevos). */
+/** El CMC no permite activar a este Compita (no habilitada, pausada, suspendida, de baja o sin aceptar nuevos). */
 export class CompitaNoPermitidaPorCmc extends Error {
   constructor(public estadoCmc: string | null) {
-    super(`El CMC no permite activar a esta Compita${estadoCmc ? ` (${estadoCmc})` : ''}. Cámbialo primero en el CMC.`)
+    super(`El CMC no permite activar a este Compita${estadoCmc ? ` (${estadoCmc})` : ''}. Cámbialo primero en el CMC.`)
     this.name = 'CompitaNoPermitidaPorCmc'
   }
 }
@@ -172,7 +172,7 @@ export async function existePerfilCmcConEmail(email: string | null | undefined):
 }
 
 /**
- * Verifica una compita (la hace aparecer en el mapa). Exige el permiso del CMC y el perfil público lleno.
+ * Verifica un compita (la hace aparecer en el mapa). Exige el permiso del CMC y el perfil público lleno.
  */
 export async function verificarCompita(id: string): Promise<void> {
   await exigirPermisoCmc(id)
@@ -189,7 +189,7 @@ export async function verificarCompita(id: string): Promise<void> {
 }
 
 /**
- * Desactiva una compita (la quita del mapa).
+ * Desactiva un compita (la quita del mapa).
  */
 export async function desactivarCompita(id: string): Promise<void> {
   const supabase = createAdminSupabase()
@@ -202,7 +202,7 @@ export async function desactivarCompita(id: string): Promise<void> {
 }
 
 /**
- * Reactiva una compita previamente desactivada. Exige el permiso del CMC y el perfil público lleno.
+ * Reactiva un compita previamente desactivada. Exige el permiso del CMC y el perfil público lleno.
  */
 export async function reactivarCompita(id: string): Promise<void> {
   await exigirPermisoCmc(id)
@@ -308,7 +308,7 @@ export type CamposEditablesCompita = {
 }
 
 /**
- * Actualiza campos editables del perfil de una compita.
+ * Actualiza campos editables del perfil de un compita.
  * Solo admin puede llamar esto (verificado en la ruta API).
  */
 export const CAMPOS_EDITABLES_COMPITA = [
@@ -334,7 +334,7 @@ export async function actualizarCompita(id: string, campos: CamposEditablesCompi
 }
 
 /**
- * Obtiene una compita por id sin restricciones de estado (solo admin).
+ * Obtiene un compita por id sin restricciones de estado (solo admin).
  */
 export async function getCompitaAdminById(id: string): Promise<Compita | null> {
   const supabase = createAdminSupabase()

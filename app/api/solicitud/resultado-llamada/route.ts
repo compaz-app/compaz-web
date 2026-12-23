@@ -1,5 +1,5 @@
 // /api/solicitud/resultado-llamada?token=&resultado=contratar|reagendar|no_contratar|bien&quien=cliente|compita&s=<firma>
-// Acciones que cambian estado (no_contratar, bien, reagendar de la compita) exigen firma de rol y POST.
+// Acciones que cambian estado (no_contratar, bien, reagendar del compita) exigen firma de rol y POST.
 // contratar y reagendar del cliente solo redirigen (la autorización real ocurre en /pago y /compitas).
 import { NextRequest, NextResponse } from 'next/server'
 import { getSolicitudPorToken } from '@/lib/solicitudes'
@@ -88,7 +88,7 @@ async function ejecutar(req: NextRequest, p: NonNullable<ReturnType<typeof leer>
     admin.from('compitas').select('telegram_chat_id, nombre').eq('id', solicitud.compita_id).single(),
   ])
 
-  // ── La compita reporta que estuvo bien ────────────────────────────────────
+  // ── El compita reporta que estuvo bien ────────────────────────────────────
   if (quien === 'compita' && resultado === 'bien') {
     const { data: marcada } = await admin.from('solicitudes')
       .update({ estado: 'completada' })

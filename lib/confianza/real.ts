@@ -52,7 +52,7 @@ function proximaYAtencion(f: Omit<FilaReal, 'proxima' | 'atencion'>): Pick<FilaR
     case 'En verificación': return { proxima: 'Completar los requisitos de habilitación (ver ficha).', atencion: 'accion' }
     case 'Habilitado': return f.enWeb === 'catalogo'
       ? { proxima: 'Disponible para recibir solicitudes.', atencion: 'al-dia' }
-      : { proxima: 'Habilitada: falta activarla en el panel (perfil, Telegram y verificación).', atencion: 'accion' }
+      : { proxima: 'Habilitado: falta activarlo en el panel (perfil, Telegram y verificación).', atencion: 'accion' }
     case 'Descartado': return { proxima: 'Sin acciones pendientes.', atencion: 'cerrado' }
   }
 }

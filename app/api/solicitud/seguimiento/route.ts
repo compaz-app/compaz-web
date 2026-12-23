@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   if (!p) return pagina('Enlace inválido', 'Este enlace no es válido.', 400)
   if (p.respuesta === 'si') return ejecutar(p)
   if (!p.firmado) return pagina('Enlace inválido', 'Este enlace no es válido o está incompleto.', 400)
-  return puertaConfirmacion(req, '¿No quieres contratar por ahora?', 'Avisaremos a la compita con respeto y podrás explorar otros perfiles.', 'Confirmar')
+  return puertaConfirmacion(req, '¿No quieres contratar por ahora?', 'Avisaremos al compita con respeto y podrás explorar otros perfiles.', 'Confirmar')
 }
 
 export async function POST(req: NextRequest) {

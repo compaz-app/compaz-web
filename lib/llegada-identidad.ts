@@ -1,6 +1,6 @@
 // Visita detenida por «no es mi compita» (2026-12-17): el administrador comprueba la identidad y decide. Dos salidas:
-// 1. «Era ella, continuar»: se borra el rechazo, el cliente ve que el equipo verificó, y el compita sigue.
-// 2. «No era ella, cancelar»: la visita se cancela SIN costo para el cliente (justificada, crédito devuelto), el cliente recibe el aviso neutro y el compita queda bloqueado.
+// 1. «Era él, continuar»: se borra el rechazo, el cliente ve que el equipo verificó, y el compita sigue.
+// 2. «No era él, cancelar»: la visita se cancela SIN costo para el cliente (justificada, crédito devuelto), el cliente recibe el aviso neutro y el compita queda bloqueado.
 // El compita no espera sin límite: a los 10 minutos sale una segunda alerta urgente y a los 30 la visita se cancela sin costo (sin bloquear: nadie la resolvió), con el compita avisado.
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { registrarEvento } from '@/lib/eventos'

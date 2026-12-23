@@ -73,7 +73,7 @@ export async function cargarResumenOperativo(): Promise<ResumenOperativo> {
     db.from('cmc_sincronizaciones').select('recibida_en, estado').order('recibida_en', { ascending: false }).limit(1),
   ])
   if (post.error) throw new Error(`No se pudieron leer las postulaciones: ${post.error.message}`)
-  if (comp.error) throw new Error(`No se pudieron leer las Compitas: ${comp.error.message}`)
+  if (comp.error) throw new Error(`No se pudieron leer los Compitas: ${comp.error.message}`)
   const internos = adminsDeEntorno()
   const filas = (post.data ?? []) as { clasificacion: string; nombre_declarado: string | null; email_declarado: string | null; resolucion: string | null }[]
   const pruebas = filas.filter((f) => esPerfilDePrueba({ nombre: f.nombre_declarado, email: f.email_declarado }, internos))

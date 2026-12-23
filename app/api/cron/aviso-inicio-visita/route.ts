@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
         enviados++
       } catch (e) {
         console.error('[aviso-inicio-visita] Telegram falló:', e)
-        await alertaAdmin('tarea', `⚠️ No se pudo enviar el aviso de inicio a <b>${esc(compita.nombre)}</b> para la visita con <b>${esc(cliente?.nombre ?? '—')}</b> a las <b>${esc(visita.hora_inicio_programada!)}</b>. Contáctala manualmente.`)
+        await alertaAdmin('tarea', `⚠️ No se pudo enviar el aviso de inicio a <b>${esc(compita.nombre)}</b> para la visita con <b>${esc(cliente?.nombre ?? '—')}</b> a las <b>${esc(visita.hora_inicio_programada!)}</b>. Contáctalo manualmente.`)
       }
     } else {
       await alertaAdmin('tarea', `⚠️ <b>${esc(compita?.nombre ?? '—')}</b> no tiene Telegram registrado. Su visita con <b>${esc(cliente?.nombre ?? '—')}</b> empieza a las <b>${esc(visita.hora_inicio_programada!)}</b>. Avísale tú.`)

@@ -119,7 +119,7 @@ export default function SalaEntrevista({ token, quien, llamadaHref, compitaNombr
         window.location.href = `/api/solicitud/resultado-llamada?token=${token}&resultado=contratar&quien=cliente`
         return
       }
-      // no_contratar / reagendar de la compita cambian estado: POST firmado
+      // no_contratar / reagendar del compita cambian estado: POST firmado
       const res = await fetch(`/api/solicitud/resultado-llamada?token=${token}&resultado=${r}&${rolQs}`, { method: 'POST', redirect: 'manual' })
       if (res.type !== 'opaqueredirect' && !res.ok) {
         alert('No pudimos registrar tu decisión. Intenta de nuevo o escríbenos a hola@micompaz.com.')

@@ -73,7 +73,7 @@ export async function POST(req: Request) {
   }
 
   const clienteNombre = visita.usuarios?.nombre ?? 'El cliente'
-  const compitaNombre = visita.compitas?.nombre ?? 'la compita'
+  const compitaNombre = visita.compitas?.nombre ?? 'el compita'
   const etiqueta = e.cuentaComoUsada ? ' con poco aviso' : ''
 
   // Notificar al compita por Telegram

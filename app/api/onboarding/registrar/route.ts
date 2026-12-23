@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
   const { nombre, zona, descripcion, servicios, foto_url, youtube_url, horarios_disponibles, intereses_futuros } = v.datos
   const habil = typeof habilidades === 'string' ? habilidades.trim().slice(0, 500) : ''
 
-  // Una Compita habilitada en el CMC ya tiene perfil: no crear otro (se comprueba antes de gastar el token)
+  // Un Compita habilitada en el CMC ya tiene perfil: no crear otro (se comprueba antes de gastar el token)
   // Excepción: si la invitación es del propio compita del CMC, la planilla completa ese perfil (no crea otro).
   const invitacion = !esAdmin && token ? await leerInvitacion(token) : null
   const compitaCmcId = invitacion?.inv.compita_id ?? null
@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (error || !creada) {
-    // Liberar el token: la compita no debe quedarse sin invitación por un fallo nuestro
+    // Liberar el token: el compita no debe quedarse sin invitación por un fallo nuestro
     if (!esAdmin && token) await admin.from('onboarding_tokens').update({ usado: false }).eq('token', token)
     await alertaAdmin('tarea', `🚨 <b>Error en registro de onboarding</b>\n\n<b>Nombre:</b> ${nombre ?? '—'}\n<b>Email:</b> ${email ?? '—'}\n<b>Error DB:</b> ${error?.message ?? JSON.stringify(error)}`)
     return serverError(error ?? new Error('No se pudo crear el compita'))

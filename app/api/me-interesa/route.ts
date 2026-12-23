@@ -25,10 +25,10 @@ export async function POST(req: NextRequest) {
 
   const clienteNombre = perfil?.nombre ?? user.email ?? 'Cliente'
 
-  if (perfil?.compita_id === compita_id) return err('Ya tienes esta Compita asignada')
+  if (perfil?.compita_id === compita_id) return err('Ya tienes este Compita asignado')
 
 
-  // El nombre de la compita se lee de la BD (no del body: evita inyectar texto en mensajes al admin)
+  // El nombre del compita se lee de la BD (no del body: evita inyectar texto en mensajes al admin)
   const { data: compitaRow } = await admin.from('compitas').select('nombre, estado, verificado').eq('id', compita_id).maybeSingle()
   if (!compitaRow || compitaRow.estado !== 'activo' || !compitaRow.verificado) return err('Compita no disponible', 404)
   const compita_nombre = compitaRow.nombre

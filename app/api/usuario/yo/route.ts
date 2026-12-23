@@ -1,4 +1,4 @@
-// GET /api/usuario/yo — datos del cliente: compita asignada + compitas con historial
+// GET /api/usuario/yo — datos del cliente: compita asignado + compitas con historial
 import { getClienteActivo } from '@/lib/auth'
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { ok, unauthorized } from '@/lib/api'
@@ -16,7 +16,7 @@ export async function GET() {
 
   const compitaAsignadaId = usuarioRow?.compita_id ?? null
 
-  // IDs únicos de todas las compitas con las que tuvo visitas (además de la asignada)
+  // IDs únicos de todos los compitas con las que tuvo visitas (además de la asignada)
   const compitasConHistorial = [...new Set(
     (visitasRow ?? [])
       .map((v) => v.compita_id as string)

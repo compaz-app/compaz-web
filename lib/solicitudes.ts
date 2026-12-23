@@ -447,7 +447,7 @@ export async function getSolicitudPorToken(token: string): Promise<Solicitud | n
     .eq('token_respuesta', token)
     .single()
   if (!data) return null
-  // Los enlaces de una solicitud dejan de valer si el cliente o la compita fueron bloqueados
+  // Los enlaces de una solicitud dejan de valer si el cliente o el compita fueron bloqueados
   const fila = data as Record<string, unknown>
   const [{ data: cli }, { data: comp }] = await Promise.all([
     supabase.from('usuarios').select('plan').eq('id', fila.cliente_id as string).maybeSingle(),

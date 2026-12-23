@@ -15,5 +15,5 @@ export async function POST(req: NextRequest) {
   if (!s?.token_respuesta) return notFound()
   const r = await registrarRespuestaLlamada(String(s.token_respuesta), 'cliente', 'si')
   if (r.tipo === 'pagina' && (r.status ?? 200) >= 400) return err(r.texto, r.status ?? 400)
-  return ok({ resumen: 'Listo, gracias. Ahora puedes decidir si la contratas.' })
+  return ok({ resumen: 'Listo, gracias. Ahora puedes decidir si lo contratas.' })
 }

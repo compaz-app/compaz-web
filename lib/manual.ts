@@ -203,8 +203,8 @@ export const ENTRADAS: EntradaManual[] = [
     paraQue: 'El CMC, Centro de Mando Compitaz, reúne cómo se selecciona, verifica y habilita a cada Compita. Tiene dos modalidades: Operación real, para leer, y Demostración, con personas ficticias.',
     pasos: [
       'Entra a CMC en el menú (en el teléfono, desde Más).',
-      'En Operación real ves las postulaciones, las Compitas que el CMC habilitó y si ya están en el catálogo. Los perfiles de prueba, repetidos y demos no cuentan en las cifras.',
-      'Toca una Compita para abrir su ficha de siempre. Las entrevistas, verificaciones y el onboarding reales se siguen registrando en el Centro Compitas V2.',
+      'En Operación real ves las postulaciones, los Compitas que el CMC habilitó y si ya están en el catálogo. Los perfiles de prueba, repetidos y demos no cuentan en las cifras.',
+      'Toca un Compita para abrir su ficha de siempre. Las entrevistas, verificaciones y el onboarding reales se siguen registrando en el Centro Compitas V2.',
       'Si eres administrador y la conexión con el CMC está activa, Operación real muestra a todos los aspirantes del CMC por etapa, con búsqueda y filtros. Los colaboradores siguen viendo la vista de habilitadas.',
       'Al abrir un aspirante ves su ficha del CMC: requisitos de habilitación, preentrevista, entrevistas, verificaciones, onboarding, disponibilidad, alertas e historial. Es solo lectura: para decidir, usa Abrir la V2.',
       'Para enseñar el proceso, elige Demostración: abre un aspirante ficticio, regístrale la entrevista, las verificaciones y el onboarding, y habilítalo. Las reglas son las mismas del CMC: si falta algo, el botón Habilitar sale apagado y dice qué falta.',
@@ -278,8 +278,8 @@ export const ENTRADAS: EntradaManual[] = [
     pasos: [
       'El compita espera afuera: no entra. Nadie más puede decidir: solo el administrador.',
       'Llama al cliente y al compita, o haz una videollamada corta, para comprobar quién es. Nunca pidas datos por teléfono que no necesites.',
-      'En la tarea «Decidir sobre la identidad» elige «Era ella, continuar» si es el compita: la visita sigue, el compita recibe el aviso y el cliente ve que el equipo verificó.',
-      'Elige «No era ella, cancelar» si no lo es: la visita se cancela sin costo para el cliente, se le avisa de forma neutra y el compita queda bloqueado. Pide una confirmación antes.',
+      'En la tarea «Decidir sobre la identidad» elige «Era él, continuar» si es el compita: la visita sigue, el compita recibe el aviso y el cliente ve que el equipo verificó.',
+      'Elige «No era él, cancelar» si no lo es: la visita se cancela sin costo para el cliente, se le avisa de forma neutra y el compita queda bloqueado. Pide una confirmación antes.',
       'A los 10 minutos sin decidir sale una segunda alerta urgente. A los 30 la visita se cancela sola, sin costo para el cliente y SIN bloquear al compita: revisa el caso.',
     ],
     despues: 'Todo queda anotado con tu nombre. La selfie se conserva el plazo normal de las fotos privadas por si hace falta revisar.',

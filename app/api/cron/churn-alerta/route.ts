@@ -5,7 +5,7 @@ import { esc } from '@/lib/html'
 import { cronAutorizado, latido } from '@/lib/cron'
 
 // POST /api/cron/churn-alerta
-// Corre semanalmente. Detecta clientes con compita asignada cuya última visita
+// Corre semanalmente. Detecta clientes con compita asignado cuya última visita
 // terminada fue hace más de 30 días y sin visita activa.
 // Alerta al admin por Telegram para seguimiento personalizado.
 export async function POST(req: NextRequest) {
@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
 
   const hace30dias = new Date(Date.now() - 30 * 24 * 60 * 60_000).toISOString()
 
-  // Clientes con compita asignada
+  // Clientes con compita asignado
   const { data: usuarios } = await admin
     .from('usuarios')
     .select('id, nombre, email, compita:compitas(nombre)')

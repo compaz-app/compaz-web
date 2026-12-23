@@ -36,7 +36,7 @@ function emailDecision(s: Solicitud, asunto: string, titulo: string, intro: stri
         <h2 style="color:#2D1464;font-size:22px">${titulo}</h2>
         <p style="color:#4A3B6B;font-size:16px;line-height:1.6">${intro}</p>
         <div style="margin-top:24px">
-          <a href="${siUrl}" style="display:inline-block;background:#22C55E;color:white;padding:14px 28px;border-radius:9999px;text-decoration:none;font-weight:800;font-size:16px;margin-bottom:12px">Sí, quiero contratarla</a>
+          <a href="${siUrl}" style="display:inline-block;background:#22C55E;color:white;padding:14px 28px;border-radius:9999px;text-decoration:none;font-weight:800;font-size:16px;margin-bottom:12px">Sí, quiero contratarlo</a>
           <br>
           <a href="${noUrl}" style="display:inline-block;background:#E8E0D4;color:#1A0A3C;padding:14px 28px;border-radius:9999px;text-decoration:none;font-weight:700;font-size:15px;margin-top:8px">No por ahora</a>
         </div>
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
       try {
         await sendEmail({ to: cliente.email, ...emailDecision(
           s, `¿Cómo te fue con ${s.compita_nombre}?`, `¿Qué te pareció ${esc(s.compita_nombre)}?`,
-          `Esperamos que tu llamada con <strong>${esc(s.compita_nombre)}</strong> haya ido bien. ¿Te gustaría contratarla?`,
+          `Esperamos que tu llamada con <strong>${esc(s.compita_nombre)}</strong> haya ido bien. ¿Te gustaría contratarlo?`,
         ) })
         procesados++
       } catch (e) {

@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
 
   if (!sol) return notFound()
   if (sol.cliente_id !== user.id) return unauthorized()
-  // Tras la llamada la solicitud está 'aceptada' (o 'completada' si la compita la marcó como buena)
+  // Tras la llamada la solicitud está 'aceptada' (o 'completada' si el compita la marcó como buena)
   if (!['aceptada', 'completada'].includes(sol.estado)) return err('Esta solicitud no está en estado de pago', 400)
 
   return ok({

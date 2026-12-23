@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
   if (sol.cliente_id !== user.id) return unauthorized()
   if (sol.usuarios?.plan === 'bloqueado') return err('Tu cuenta está suspendida. Escríbenos a hola@micompaz.com.', 403)
   if (!['aceptada', 'completada'].includes(sol.estado)) return err('Esta solicitud ya fue procesada', 400)
-  if (sol.compitas?.estado !== 'activo' || !sol.compitas.verificado) return err('Esta compita ya no está disponible. Elige otra.', 409)
+  if (sol.compitas?.estado !== 'activo' || !sol.compitas.verificado) return err('Este compita ya no está disponible. Elige otro.', 409)
 
   const clienteNombre = sol.usuarios?.nombre ?? 'El cliente'
 
@@ -50,9 +50,9 @@ export async function POST(req: NextRequest) {
       `<b>Cliente:</b> ${esc(clienteNombre)} (${esc(sol.usuarios?.email ?? '')})`,
       `<b>Compita:</b> ${esc(sol.compitas?.nombre ?? '')}`,
       `<b>Plan:</b> ${esc(planInfo.nombre)}`, ``,
-      `Coordina el pago y luego asigna la compita desde el panel admin.`,
+      `Coordina el pago y luego asigna el compita desde el panel admin.`,
     ].join('\n'))
-    await emailAdminPago('Un cliente quiere contratar en Compaz', `${clienteNombre} (${sol.usuarios?.email ?? ''}) quiere contratar el plan ${planInfo.nombre} con ${sol.compitas?.nombre ?? 'una compita'}. El pago está pendiente: coordínalo y asigna la compita desde el panel.`)
+    await emailAdminPago('Un cliente quiere contratar en Compaz', `${clienteNombre} (${sol.usuarios?.email ?? ''}) quiere contratar el plan ${planInfo.nombre} con ${sol.compitas?.nombre ?? 'un compita'}. El pago está pendiente: coordínalo y asigna el compita desde el panel.`)
     return ok({ plan, pendiente: true })
   }
 
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
   }
 
   // La visita de coordinación: buscar cualquier visita activa del cliente (el constraint es por cliente, no por compita).
-  // Si existe con otra compita, reasignarla a la nueva; si no existe, crearla.
+  // Si existe con otro compita, reasignarla a la nueva; si no existe, crearla.
   const { data: existente } = await admin
     .from('visitas').select('id, compita_id')
     .eq('usuario_id', sol.cliente_id)
@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
     await admin.from('visitas').update({ compita_id: sol.compita_id, estado: 'pre_visita' }).eq('id', visitaId)
   }
 
-  // Asignar la compita al cliente (sin esto el bot no encuentra al cliente de la compita)
+  // Asignar el compita al cliente (sin esto el bot no encuentra al cliente del compita)
   const { error: eAsig } = await admin.from('usuarios').update({ compita_id: sol.compita_id }).eq('id', sol.cliente_id)
   if (eAsig) { await revertir(); return serverError(eAsig) }
 
@@ -126,10 +126,10 @@ export async function POST(req: NextRequest) {
       )
     } catch (e) {
       console.error('Telegram compita contratado:', e)
-      await alertaAdmin('tarea', `⚠️ No se pudo avisar a <b>${esc(sol.compitas.nombre)}</b> que fue contratada por <b>${esc(clienteNombre)}</b>. Contáctala.`)
+      await alertaAdmin('tarea', `⚠️ No se pudo avisar a <b>${esc(sol.compitas.nombre)}</b> que fue contratado por <b>${esc(clienteNombre)}</b>. Contáctalo.`)
     }
   } else {
-    await alertaAdmin('tarea', `⚠️ <b>${esc(sol.compitas?.nombre ?? 'La compita')}</b> fue contratada por <b>${esc(clienteNombre)}</b> pero no tiene Telegram vinculado.`)
+    await alertaAdmin('tarea', `⚠️ <b>${esc(sol.compitas?.nombre ?? 'El compita')}</b> fue contratado por <b>${esc(clienteNombre)}</b> pero no tiene Telegram vinculado.`)
   }
 
   if (u?.email) {

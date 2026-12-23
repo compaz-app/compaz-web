@@ -83,12 +83,12 @@ export default function PrimerAccesoModal() {
           Antes de continuar
         </h2>
         <p style={{ color: '#6B5C90', fontSize: '14px', lineHeight: 1.6, margin: '0 0 28px' }}>
-          Necesitamos algunos datos para que tu compita pueda prepararse. Tu teléfono solo lo veremos nosotros — la compita no lo recibirá.
+          Necesitamos algunos datos para que tu compita pueda prepararse. Tu teléfono solo lo veremos nosotros — el compita no lo recibirá.
         </p>
 
         <form onSubmit={guardar}>
           <Section title="Tus datos de contacto">
-            <Field label="Tu teléfono / WhatsApp" hint="Solo Compaz lo verá, la compita no">
+            <Field label="Tu teléfono / WhatsApp" hint="Solo Compaz lo verá, el compita no">
               <input
                 type="tel"
                 value={form.telefono}
@@ -185,7 +185,7 @@ export default function PrimerAccesoModal() {
                 style={inputStyle}
               />
             </Field>
-            <Field label="Notas sobre TU FAMILIAR" hint="Rutinas, preferencias, lo que la compita debería saber">
+            <Field label="Notas sobre TU FAMILIAR" hint="Rutinas, preferencias, lo que el compita debería saber">
               <textarea
                 value={form.familiar_notas}
                 onChange={(e) => set('familiar_notas', e.target.value)}

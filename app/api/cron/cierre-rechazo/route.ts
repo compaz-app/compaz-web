@@ -1,5 +1,5 @@
 // POST /api/cron/cierre-rechazo — cada 30 min
-// Solicitudes 'pendiente' sin respuesta de la compita: recordatorio a las 24 h, cierre a las 72 h.
+// Solicitudes 'pendiente' sin respuesta del compita: recordatorio a las 24 h, cierre a las 72 h.
 // (Antes también cerraba las «sugerencias de horarios» del compita; ya no existen: las horas se acuerdan solo con las horas libres.)
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabase } from '@/lib/supabase-server'
@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   const ahora = new Date()
   let recordatorios = 0, pendientesCerradas = 0
 
-  // ── Solicitudes pendientes sin respuesta de la compita ────────────────────
+  // ── Solicitudes pendientes sin respuesta del compita ────────────────────
   const hace24h = new Date(Date.now() - 24 * 3600_000).toISOString()
   const hace72h = new Date(Date.now() - 72 * 3600_000).toISOString()
   const { data: sinResponder, error: e3 } = await supabase
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
   if (e3) console.error('[cierre-rechazo] consulta sin responder:', e3)
 
   for (const sol of sinResponder ?? []) {
-    const nombreCompita = sol.compitas?.nombre ?? 'la compita'
+    const nombreCompita = sol.compitas?.nombre ?? 'el compita'
     if (sol.created_at < hace72h) {
       if (!(await reclamarUnaVez(`pend_cierre:${sol.id}`))) continue
       const { data: cerrada } = await supabase.from('solicitudes').update({ estado: 'rechazada' }).eq('id', sol.id).eq('estado', 'pendiente').select('id').maybeSingle()
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
             html: `
               <div style="font-family:Inter,sans-serif;max-width:600px;margin:0 auto;padding:32px">
                 <h2 style="color:#2D1464;font-size:22px">Tu solicitud no recibió respuesta</h2>
-                <p style="color:#4A3B6B;font-size:16px;line-height:1.6"><strong>${esc(nombreCompita)}</strong> no alcanzó a responder tu solicitud de entrevista. Puedes elegir a otra compita disponible.</p>
+                <p style="color:#4A3B6B;font-size:16px;line-height:1.6"><strong>${esc(nombreCompita)}</strong> no alcanzó a responder tu solicitud de entrevista. Puedes elegir a otro compita disponible.</p>
                 <a href="${SITE_URL}/compitas" style="display:inline-block;background:#FF6B2B;color:white;padding:14px 28px;border-radius:9999px;text-decoration:none;font-weight:800;font-size:16px;margin-top:4px">Ver compitas →</a>
 </div>`,
           })

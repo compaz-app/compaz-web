@@ -57,7 +57,7 @@ export async function PUT(req: NextRequest) {
   try {
     await actualizarCompita(compitaId, v.datos)
   } catch (e) {
-    await restaurarTokenPerfil(token) // el guardado falló: la compita conserva su enlace
+    await restaurarTokenPerfil(token) // el guardado falló: el compita conserva su enlace
     console.error('[compita/perfil] error guardando:', e)
     return serverError(e)
   }
@@ -65,7 +65,7 @@ export async function PUT(req: NextRequest) {
   // Si cambió sus horas, los clientes que esperaban para elegir hora se enteran (campana y correo).
   if (horariosAntes && v.datos.horarios_disponibles) await avisarHorasNuevas(compitaId, horariosAntes, v.datos.horarios_disponibles as HorarioDisponible[])
 
-  // Confirmar por Telegram si la compita está vinculada
+  // Confirmar por Telegram si el compita está vinculada
   const admin = createAdminSupabase()
   const { data: compita } = await admin.from('compitas').select('telegram_chat_id').eq('id', compitaId).single()
   if (compita?.telegram_chat_id) {

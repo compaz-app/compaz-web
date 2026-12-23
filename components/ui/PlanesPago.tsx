@@ -10,7 +10,7 @@ import { PLANES, PLANES_IDS, ETIQUETA_METODO, HORAS_MINIMAS_EXTRA, etiquetaHoras
 type Pendiente = { id: string; tipo: string; plan: string | null; horas: number | null; monto_usd: number; metodo: 'zelle' | 'transferencia'; referencia: string; lineas: string[]; configurado: boolean }
 const titulo = { fontFamily: 'Bricolage Grotesque, sans-serif', fontWeight: 800 } as const
 
-/** Sección del dashboard: elegir y pagar un plan sin pasar antes por una compita. */
+/** Sección del dashboard: elegir y pagar un plan sin pasar antes por un compita. */
 export default function PlanesPago({ pendiente }: { pendiente: Pendiente | null }) {
   const router = useRouter()
   const precios = usePrecios()

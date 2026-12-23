@@ -1,5 +1,5 @@
 // POST /api/cron/recordatorio-visita — cada 30 min
-// Visitas en curso: empuja a la compita a mandar una foto/mensaje si lleva 30 min en silencio
+// Visitas en curso: empuja al compita a mandar una foto/mensaje si lleva 30 min en silencio
 // (máx. 6 recordatorios por visita) y alerta al admin una vez si pasan de 8 h (probable olvido de "Terminar").
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabase } from '@/lib/supabase-server'
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
 
     if (visita.inicio && visita.inicio < hace8h) {
       if (await reclamarUnaVez(`alerta_visita_larga:${visita.id}`)) {
-        await alertaAdmin('urgente', `⏳ <b>Visita en curso hace más de 8 horas</b>\n\n<b>Compita:</b> ${esc(compita?.nombre ?? '—')}\n<b>Cliente:</b> ${esc(cliente?.nombre ?? '—')}\n\nProbablemente olvidó tocar "Terminar visita". Contáctala para cerrarla.`)
+        await alertaAdmin('urgente', `⏳ <b>Visita en curso hace más de 8 horas</b>\n\n<b>Compita:</b> ${esc(compita?.nombre ?? '—')}\n<b>Cliente:</b> ${esc(cliente?.nombre ?? '—')}\n\nProbablemente olvidó tocar "Terminar visita". Contáctalo para cerrarla.`)
       }
       continue // no seguir insistiendo con recordatorios de foto
     }

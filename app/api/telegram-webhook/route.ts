@@ -233,7 +233,7 @@ async function guardarReporteYEnviarEmail(
     .single()
 
   if (reporteError?.code === '23505') {
-    // Otro toque simultáneo ya registró el cuestionario: no es un error para la compita
+    // Otro toque simultáneo ya registró el cuestionario: no es un error para el compita
     await sendTelegramMessage(chatId, `Ese cuestionario ya fue registrado. ¡Gracias! 💙`, TECLADO_SIN_VISITA)
     return
   }
@@ -310,7 +310,7 @@ function enmascarar(email: string): string {
 const MAX_FALLOS_VINCULO = 10          // fallos acumulados por compita (no por chat)
 const VENTANA_FALLOS_MS = 24 * 3600_000
 
-/** Fallos de código acumulados contra una compita en las últimas 24 h (fila `codfail:<id>`: pendiente_accion = "n:<fallos>"). */
+/** Fallos de código acumulados contra un compita en las últimas 24 h (fila `codfail:<id>`: pendiente_accion = "n:<fallos>"). */
 async function fallosDeVinculo(supabase: ReturnType<typeof createAdminSupabase>, compitaId: string): Promise<number> {
   const { data } = await supabase.from('telegram_estados').select('pendiente_accion, pendiente_expira').eq('chat_id', `codfail:${compitaId}`).maybeSingle()
   if (!data?.pendiente_expira || new Date(data.pendiente_expira).getTime() < Date.now()) return 0
@@ -327,7 +327,7 @@ async function registrarFalloVinculo(supabase: ReturnType<typeof createAdminSupa
     updated_at: new Date().toISOString(),
   }, { onConflict: 'chat_id' })
   if (n === MAX_FALLOS_VINCULO) {
-    await alertaAdmin('urgente', `🚨 Posible intento de suplantar a <b>${esc(nombre)}</b>: ${MAX_FALLOS_VINCULO} códigos de vinculación incorrectos en 24 h. La vinculación de Telegram de esa compita queda bloqueada hasta que pase la ventana o la liberes.`)
+    await alertaAdmin('urgente', `🚨 Posible intento de suplantar a <b>${esc(nombre)}</b>: ${MAX_FALLOS_VINCULO} códigos de vinculación incorrectos en 24 h. La vinculación de Telegram de ese compita queda bloqueada hasta que pase la ventana o la liberes.`)
   }
 }
 
@@ -337,7 +337,7 @@ async function iniciarVerificacion(
   chatId: string,
   c: Pick<Compita, 'id' | 'nombre' | 'email'>,
 ): Promise<void> {
-  // Una compita ya vinculada no se re-vincula desde otro chat (solo el admin puede liberarla)
+  // Un compita ya vinculada no se re-vincula desde otro chat (solo el admin puede liberarla)
   const { data: yaVinc } = await supabase.from('compitas').select('telegram_chat_id').eq('id', c.id).maybeSingle()
   if (yaVinc?.telegram_chat_id) {
     await sendTelegramMessage(chatId, `Esa cuenta ya está vinculada a un Telegram. Si cambiaste de teléfono o es un error, escríbenos a hola@micompaz.com.`, QUITAR_TECLADO)
@@ -406,7 +406,7 @@ type VisitaObj = {
   usuario: { nombre: string; email: string } | null
 }
 
-/** Visita sobre la que actúa la compita: la de hoy/ayer, si no la próxima con fecha, si no una sin fecha. */
+/** Visita sobre la que actúa el compita: la de hoy/ayer, si no la próxima con fecha, si no una sin fecha. */
 async function visitaObjetivo(supabase: ReturnType<typeof createAdminSupabase>, compitaId: string): Promise<VisitaObj | null> {
   const { data } = await supabase
     .from('visitas')
@@ -623,7 +623,7 @@ async function procesarUpdate(update: TelegramUpdate): Promise<NextResponse> {
     }
     if (text.trim() !== codigo) {
       const { data: cf } = await supabase.from('compitas').select('nombre').eq('id', compitaId).maybeSingle()
-      await registrarFalloVinculo(supabase, compitaId, cf?.nombre ?? 'una compita')
+      await registrarFalloVinculo(supabase, compitaId, cf?.nombre ?? 'un compita')
       const nuevosIntentos = intentosFallidos + 1
       if (nuevosIntentos >= 5) {
         // Bloquear: invalidar el código y pedir que empiece de nuevo
@@ -743,7 +743,7 @@ async function procesarUpdate(update: TelegramUpdate): Promise<NextResponse> {
   if (compita.estado !== 'activo' || !compita.verificado) {
     await sendTelegramMessage(
       chatId,
-      `Tu cuenta todavía está en revisión. Mientras tanto puedes completar tu perfil con /perfil. Te avisaremos por aquí cuando esté verificada.`,
+      `Tu cuenta todavía está en revisión. Mientras tanto puedes completar tu perfil con /perfil. Te avisaremos por aquí cuando estés verificado.`,
     )
     return NextResponse.json({ ok: true })
   }
@@ -934,7 +934,7 @@ async function procesarUpdate(update: TelegramUpdate): Promise<NextResponse> {
     await sendTelegramMessage(chatId, `¿Qué pasó?`, makeInlineKeyboard((Object.keys(MOTIVOS_REPORTE) as MotivoReporte[]).map((m) => [{ text: MOTIVOS_REPORTE[m], callback_data: `xpm:${uid}:${m}` }])))
     return NextResponse.json({ ok: true })
   }
-  // ── «¿Cómo estuvo la llamada?»: el compita responde con un toque y todo queda en Telegram (callback `ll:<si|no>:<solicitud>`). Solo la compita de ESA solicitud.
+  // ── «¿Cómo estuvo la llamada?»: el compita responde con un toque y todo queda en Telegram (callback `ll:<si|no>:<solicitud>`). Solo el compita de ESA solicitud.
   if (isCallback && text.startsWith('ll:')) {
     const [, respuesta, solicitudId] = text.split(':')
     if (!compita || (respuesta !== 'si' && respuesta !== 'no') || !/^[0-9a-f-]{36}$/i.test(solicitudId ?? '')) return NextResponse.json({ ok: true })

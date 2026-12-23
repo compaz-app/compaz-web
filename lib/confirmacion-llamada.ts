@@ -55,7 +55,7 @@ export async function registrarRespuestaLlamada(token: string, quien: 'cliente' 
   if (!ocurrio) {
     await alertaAdmin('actividad', [
       `⚠️ <b>Llamada no ocurrió</b>`, ``,
-      `<b>${quien === 'cliente' ? 'El cliente' : 'La compita'}</b> reportó que la llamada con <b>${esc(solicitud.compita_nombre)}</b>${quien === 'compita' ? ` y <b>${esc(cliente?.nombre ?? 'el cliente')}</b>` : ''} no se realizó.`, ``,
+      `<b>${quien === 'cliente' ? 'El cliente' : 'El compita'}</b> reportó que la llamada con <b>${esc(solicitud.compita_nombre)}</b>${quien === 'compita' ? ` y <b>${esc(cliente?.nombre ?? 'el cliente')}</b>` : ''} no se realizó.`, ``,
       `El cliente recibirá un link para proponer nuevos horarios.`,
     ].join('\n'))
 

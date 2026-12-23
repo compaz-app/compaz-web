@@ -176,7 +176,7 @@ export async function registrarCompitaManual(body: Record<string, unknown>, acto
   if (!v.ok) return mal(400, v.error)
   const { nombre, zona, descripcion, servicios, foto_url, youtube_url } = v.datos
   const apellido = typeof body.apellido === 'string' && body.apellido.trim() ? body.apellido.trim() : null
-  // Una compita habilitada en el CMC ya tiene perfil: no se crea otro con el mismo correo.
+  // Un compita habilitada en el CMC ya tiene perfil: no se crea otro con el mismo correo.
   if (await existePerfilCmcConEmail(email)) return mal(409, 'Ya existe un perfil creado desde el CMC con ese correo')
   const { data, error } = await createAdminSupabase().from('compitas').insert({
     nombre, apellido, zona, descripcion, servicios, email, telefono, foto_url: foto_url ?? null, youtube_url: youtube_url ?? null,
@@ -190,7 +190,7 @@ export async function registrarCompitaManual(body: Record<string, unknown>, acto
   return bien(data as Record<string, unknown>)
 }
 
-/** Al verificar a un compita hay que avisarle (el bot le dijo que "le avisaríamos cuando estuviera verificada"). */
+/** Al verificar a un compita hay que avisarle (el bot le dijo que "le avisaríamos cuando estuviera verificado"). */
 export async function avisarCompitaVerificada(compitaId: string): Promise<'telegram' | 'correo' | null> {
   const { data: c } = await createAdminSupabase().from('compitas').select('nombre, email, telegram_chat_id, estado, verificado, acuerdo_exento, acuerdo_version').eq('id', compitaId).maybeSingle()
   if (!c || c.estado !== 'activo' || !c.verificado) return null
@@ -203,7 +203,7 @@ export async function avisarCompitaVerificada(compitaId: string): Promise<'teleg
         ? `✅ <b>¡Tu cuenta fue verificada, ${esc(c.nombre)}!</b>\n\nÚltimo paso: lee y acepta el acuerdo de vinculación. Apareces ante las familias en cuanto lo aceptes.\n\n<a href="${enlaceAcuerdo}">Leer y aceptar el acuerdo</a>\n\nEl enlace sirve por 7 días. Si vence, escríbenos a hola@micompaz.com y te mandamos otro.`
         : `✅ <b>¡Tu cuenta fue verificada, ${esc(c.nombre)}!</b>\n\nYa apareces ante las familias. Cuando una quiera conocerte, te llegará aquí un mensaje con los horarios para elegir. Si quieres mejorar tu perfil, escribe /perfil. Para ver todo lo que puedes hacer, escribe /menu.`, TECLADO_SIN_VISITA)
       return 'telegram'
-    } catch (e) { console.error('[verificar] Telegram a la compita falló:', e) }
+    } catch (e) { console.error('[verificar] Telegram al compita falló:', e) }
   }
   if (c.email) {
     const bot = process.env.TELEGRAM_BOT_USERNAME
@@ -218,7 +218,7 @@ export async function avisarCompitaVerificada(compitaId: string): Promise<'teleg
 </div>`,
       })
       return 'correo'
-    } catch (e) { console.error('[verificar] correo a la compita falló:', e) }
+    } catch (e) { console.error('[verificar] correo al compita falló:', e) }
   }
   return null
 }
@@ -264,10 +264,10 @@ export async function asignarPorEnlace(token: string): Promise<ResultadoAsignaci
         ].join('\n'))
       } catch (e) { console.error('Telegram asignar-rapido compita:', e) }
     }
-    await novedadInformativa({ usuarioId: actionToken.cliente_id, tipo: 'compita_asignada', titulo: `Tu compita está lista: ${compita.nombre.split(' ')[0]}. Ya puedes escribirle.`, entidad: 'cliente', entidadId: actionToken.cliente_id, clave: `compita_asignada:${actionToken.cliente_id}:${actionToken.compita_id}` })
+    await novedadInformativa({ usuarioId: actionToken.cliente_id, tipo: 'compita_asignada', titulo: `Tu compita está listo: ${compita.nombre.split(' ')[0]}. Ya puedes escribirle.`, entidad: 'cliente', entidadId: actionToken.cliente_id, clave: `compita_asignada:${actionToken.cliente_id}:${actionToken.compita_id}` })
     try {
       await sendEmail({
-        to: cliente.email, subject: `Tu Compita está lista: ${compita.nombre}`,
+        to: cliente.email, subject: `Tu Compita está listo: ${compita.nombre}`,
         html: `<div style="font-family: Inter, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px;">
           <h2 style="color: #2D1464; font-size: 24px; margin-bottom: 16px;">¡Hola, ${esc(cliente.nombre)}!</h2>
           <p style="color: #4A3B6B; font-size: 16px; line-height: 1.6;">Te asignamos a <strong>${esc(compita.nombre)}</strong> como tu Compita. ${compita.zona ? `Cubre la zona de <strong>${esc(compita.zona)}</strong>.` : ''}</p>

@@ -46,8 +46,8 @@ export async function actualizarUsuario(
 }
 
 /**
- * Asigna (o desasigna con null) una compita a un cliente. Al asignar, garantiza que exista una visita
- * 'pre_visita' para el chat de coordinación y que la compita esté activa y verificada.
+ * Asigna (o desasigna con null) un compita a un cliente. Al asignar, garantiza que exista una visita
+ * 'pre_visita' para el chat de coordinación y que el compita esté activa y verificada.
  */
 export async function asignarCompita(usuarioId: string, compitaId: string | null): Promise<void> {
   const supabase = createAdminSupabase()
@@ -57,14 +57,14 @@ export async function asignarCompita(usuarioId: string, compitaId: string | null
     return
   }
   const { data: compita } = await supabase.from('compitas').select('estado, verificado, cmc_permite').eq('id', compitaId).maybeSingle()
-  if (!compita) throw new Error('La compita no existe')
-  if (compita.estado !== 'activo' || !compita.verificado) throw new Error('La compita no está activa y verificada')
-  if (compita.cmc_permite === false) throw new Error('La compita no tiene permiso del CMC para nuevos clientes')
+  if (!compita) throw new Error('El compita no existe')
+  if (compita.estado !== 'activo' || !compita.verificado) throw new Error('El compita no está activo y verificado')
+  if (compita.cmc_permite === false) throw new Error('El compita no tiene permiso del CMC para nuevos clientes')
 
   const { error } = await supabase.from('usuarios').update({ compita_id: compitaId }).eq('id', usuarioId)
   if (error) throw new Error(error.message)
 
-  // Cerrar cualquier solicitud pendiente de este cliente con esta compita para que el cron
+  // Cerrar cualquier solicitud pendiente de este cliente con este compita para que el cron
   // de seguimiento no les mande el email de "¿quieres contratar?" una vez que ya contrataron.
   await supabase
     .from('solicitudes')

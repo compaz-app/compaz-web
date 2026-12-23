@@ -22,7 +22,7 @@ export function pasosActivacion(c: DatosCmc): PasoActivacion[] {
     { listo: !!c.descripcion?.trim(), texto: 'Descripción' },
     { listo: (c.servicios ?? []).length > 0, texto: 'Servicios' },
     { listo: (c.horarios_disponibles ?? []).length > 0, texto: 'Horarios' },
-    { listo: c.estado === 'activo' && c.verificado, texto: 'Verificada por el equipo' },
+    { listo: c.estado === 'activo' && c.verificado, texto: 'Verificado por el equipo' },
   ]
 }
 

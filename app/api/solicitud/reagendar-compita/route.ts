@@ -1,5 +1,5 @@
 // /api/solicitud/reagendar-compita?token=&quien=compita&s=<firma>
-// La compita inicia un reagendado desde Telegram. GET confirma; POST ejecuta.
+// El compita inicia un reagendado desde Telegram. GET confirma; POST ejecuta.
 import { NextRequest } from 'next/server'
 import { getSolicitudPorToken } from '@/lib/solicitudes'
 import { esEntrevistaConHoras, reagendarEntrevista } from '@/lib/reagendar'

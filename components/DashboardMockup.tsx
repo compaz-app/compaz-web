@@ -217,7 +217,7 @@ function Compita() {
           <div className="text-[10px] text-morado-sutil">Tu compita</div>
           <div className="text-xs font-extrabold text-morado-profundo">Ana Colmenares</div>
         </div>
-        <span className="ml-auto shrink-0 rounded-full bg-verde-claro px-2 py-0.5 text-[9px] font-extrabold text-verde-oscuro">Verificada</span>
+        <span className="ml-auto shrink-0 rounded-full bg-verde-claro px-2 py-0.5 text-[9px] font-extrabold text-verde-oscuro">Verificado</span>
       </div>
       <p className="m-0 mt-2.5 text-xs font-extrabold leading-tight text-morado-profundo">Carmen estuvo bien en la visita</p>
       <p className="m-0 mt-1 text-[10.5px] leading-snug text-morado-claro">Hoy, 4 de julio, 1 h 52 min de visita.</p>

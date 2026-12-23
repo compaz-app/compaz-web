@@ -210,8 +210,8 @@ function DialogoIdentidad({ visitaId, onCerrar, onHecho }: { visitaId: string; o
       {fallo && <div className="mt-3"><Aviso tamano="compacto" tono="peligro">{fallo}</Aviso></div>}
       {!confirmando ? (
         <div className="mt-4 grid gap-2">
-          <div className="flex items-center gap-1"><div className="flex-1"><Boton tamano="compacto" variante="primario" info={INFO_IDENTIDAD_CONTINUAR} cargando={enCurso === 'continuar'} disabled={!!enCurso} onClick={() => decidir('continuar')}>Era ella, continuar</Boton></div></div>
-          <div className="flex items-center gap-1"><div className="flex-1"><Boton tamano="compacto" variante="peligro" info={INFO_IDENTIDAD_CANCELAR} disabled={!!enCurso} onClick={() => setConfirmando(true)}>No era ella, cancelar</Boton></div></div>
+          <div className="flex items-center gap-1"><div className="flex-1"><Boton tamano="compacto" variante="primario" info={INFO_IDENTIDAD_CONTINUAR} cargando={enCurso === 'continuar'} disabled={!!enCurso} onClick={() => decidir('continuar')}>Era él, continuar</Boton></div></div>
+          <div className="flex items-center gap-1"><div className="flex-1"><Boton tamano="compacto" variante="peligro" info={INFO_IDENTIDAD_CANCELAR} disabled={!!enCurso} onClick={() => setConfirmando(true)}>No era él, cancelar</Boton></div></div>
         </div>
       ) : (
         <div className="mt-4 space-y-3">

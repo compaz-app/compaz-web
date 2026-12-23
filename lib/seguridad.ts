@@ -67,7 +67,7 @@ export async function salidaPorSeguridad(compita: { id: string; nombre: string }
     v && cliente ? `<b>Cliente:</b> ${esc(cliente.nombre)}${cliente.email ? ` (${esc(cliente.email)})` : ''}` : `No hay una visita registrada en este momento.`,
     ...(v && cliente?.zona ? [`<b>Zona:</b> ${esc(cliente.zona)}`] : []),
     ...(v?.contacto_nombre ? [`<b>Contacto en el sitio:</b> ${esc(v.contacto_nombre)} ${esc(v.contacto_tel ?? '')}`] : []),
-    ``, `Contáctala ahora. Sin penalización para ella; si cobra la visita se decide caso por caso.`,
+    ``, `Contáctalo ahora. Sin penalización para él; si cobra la visita se decide caso por caso.`,
   ].join('\n')
   await alertaAdmin('urgente', detalle, { critica: true, sinTarea: true, categoria: 'salida_seguridad', entidad: { tipo: 'compita', id: compita.id, nombre: compita.nombre } })
   await emailAdminPago('URGENTE: un compita no se siente seguro', detalle.replace(/<[^>]+>/g, ''))

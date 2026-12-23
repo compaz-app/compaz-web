@@ -50,7 +50,7 @@ export async function consumirTokenPerfil(token: string): Promise<string | null>
   return data ? (data.compita_id as string) : null
 }
 
-/** Revierte el consumo si el guardado falló, para que la compita no pierda su enlace. */
+/** Revierte el consumo si el guardado falló, para que el compita no pierda su enlace. */
 export async function restaurarTokenPerfil(token: string): Promise<void> {
   const supabase = createAdminSupabase()
   await supabase.from('compita_edit_tokens').update({ usado: false }).eq('token', token)

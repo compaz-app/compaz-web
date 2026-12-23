@@ -1,4 +1,4 @@
-// Lógica de visitas recurrentes: de la 2ª visita en adelante el cliente agenda otra con su compita asignada.
+// Lógica de visitas recurrentes: de la 2ª visita en adelante el cliente agenda otra con su compita asignado.
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { PLANES, CICLO_PAGO_DIAS, type PlanId } from '@/lib/planes'
 import { calcularCreditos, type PaqueteCredito } from '@/lib/creditos'
@@ -15,7 +15,7 @@ export type ResultadoNuevaVisita =
   | { ok: false; motivo: Exclude<MotivoNuevaVisita, 'limite_plan'>; mensaje: string }
 
 const MENSAJES: Record<MotivoNuevaVisita, string> = {
-  sin_compita: 'Todavía no tienes una compita asignada.',
+  sin_compita: 'Todavía no tienes un compita asignado.',
   compita_no_disponible: 'Tu compita no está disponible en este momento. Escríbenos a hola@micompaz.com.',
   cliente_bloqueado: 'Tu cuenta está suspendida. Escríbenos a hola@micompaz.com.',
   cuenta_pausada: 'Tu cuenta está en pausa: por ahora no puedes agendar visitas. El equipo se comunica contigo por correo.',
@@ -119,8 +119,8 @@ export async function cuposDelPlan(ids: string[]): Promise<Map<string, CupoPlan 
 }
 
 /**
- * Crea la siguiente visita (estado 'pre_visita') del cliente con su compita asignada.
- * Reglas: compita asignada, activa y verificada; cliente no bloqueado; sin otra visita activa;
+ * Crea la siguiente visita (estado 'pre_visita') del cliente con su compita asignado.
+ * Reglas: compita asignado, activa y verificada; cliente no bloqueado; sin otra visita activa;
  * al menos una visita terminada (la primera nace al contratar). El mismo flujo de chat, fecha,
  * recordatorios, inicio, cierre, cuestionario y valoración aplica a cada visita.
  */

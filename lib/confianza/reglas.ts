@@ -47,7 +47,7 @@ export interface Verificacion { id: string; atributo: VerifAtributo; metodo: Ver
 export interface Onboarding { id: string; fecha: string; realizadoPor: string; controles: boolean[]; resultado: OnboardingResultado; observaciones: string }
 export interface Alerta { id: string; tipo: string; severidad: 'Baja' | 'Media' | 'Alta'; motivo: string; abierta: boolean; bloquea: boolean }
 
-/** Lo que la regla necesita saber de una Compita. */
+/** Lo que la regla necesita saber de un Compita. */
 export interface ExpedienteSeleccion {
   etapa: Etapa
   entrevistas: Entrevista[]
@@ -131,7 +131,7 @@ export const CAPACIDADES: Capacidad[] = [
   { id: 'onboarding', texto: 'Onboarding', madurez: 'simulado', detalle: 'El registro funciona; en la prueba integral fue simulado.' },
   { id: 'habilitacion', texto: 'Habilitación con 7 controles', madurez: 'comprobado', detalle: 'El CMC impide habilitar si falta un control.' },
   { id: 'publicacion', texto: 'Publicación automática en la web', madurez: 'comprobado', detalle: 'Cada hora, con correo de bienvenida.' },
-  { id: 'perfil', texto: 'Perfil, disponibilidad y Telegram', madurez: 'comprobado', detalle: 'La Compita completa su perfil y vincula Telegram.' },
+  { id: 'perfil', texto: 'Perfil, disponibilidad y Telegram', madurez: 'comprobado', detalle: 'El Compita completa su perfil y vincula Telegram.' },
   { id: 'solicitud', texto: 'Solicitud de una familia y aviso por Telegram', madurez: 'comprobado', detalle: 'Probado con una contratación de prueba.' },
   { id: 'pago', texto: 'Pago del cliente', madurez: 'pendiente', detalle: 'Aún no hay pagos reales: el cobro está en modo simulado.' },
   { id: 'visita', texto: 'Visita real y reporte', madurez: 'pendiente', detalle: 'Aún no se ha hecho una visita real con el flujo completo.' },

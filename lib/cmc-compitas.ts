@@ -12,12 +12,12 @@
 //
 // Reglas (ver docs/cmc/compitas-desde-cmc.md):
 //   1. La sincronización solo RESTRINGE: nunca pone estado = activo ni verificado = true.
-//      Una Compita suspendida que el CMC reactiva sigue oculta hasta que Juan la verifica.
+//      Un Compita suspendida que el CMC reactiva sigue oculta hasta que Juan la verifica.
 //   2. Compitas nuevas: se insertan inactivas y sin verificar. Antes de insertar se buscan
 //      conflictos con perfiles existentes (mismo email o, en perfiles sin código, mismo
 //      nombre): con conflicto no se crea nada y se avisa.
 //   3. Nunca se tocan estado/verificado de filas bloqueadas, ni ninguna columna de las
-//      demos ni de las Compitas anteriores sin código.
+//      demos ni de los Compitas anteriores sin código.
 //   4. Restringir conserva clientes, visitas y solicitudes existentes, y avisa a Juan.
 //   5. Fotos anómalas (vacías, incompletas, con muchos códigos inválidos o duplicados,
 //      con caída brusca de filas leídas o que restringirían demasiadas Compitas a la

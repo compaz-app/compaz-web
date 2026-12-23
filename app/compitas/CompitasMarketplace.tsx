@@ -266,7 +266,7 @@ export default function CompitasMarketplace({ compitas, usuarioNombre, usuarioEm
               </div>
               {lleno && (
                 <p style={{ color: '#C84B0E', fontSize: '13px', fontWeight: 600, marginTop: '12px', marginBottom: 0 }}>
-                  Límite alcanzado — cuando una compita responda podrás enviar otra.
+                  Límite alcanzado — cuando un compita responda podrás enviar otra.
                 </p>
               )}
             </div>
@@ -305,7 +305,7 @@ export default function CompitasMarketplace({ compitas, usuarioNombre, usuarioEm
           if (zonaFiltro && disponibles.length === 0 && lista.length > 0) {
             return (
               <div style={{ background: 'white', border: '2px solid #E8E0D4', borderRadius: '16px', padding: '32px', textAlign: 'center' }}>
-                <p style={{ color: '#6B5C90', fontSize: '15px', marginBottom: '6px' }}>Ya enviaste solicitudes a todas las compitas de {zonaFiltro}.</p>
+                <p style={{ color: '#6B5C90', fontSize: '15px', marginBottom: '6px' }}>Ya enviaste solicitudes a todos los compitas de {zonaFiltro}.</p>
                 <p style={{ color: '#9B8AB8', fontSize: '13px' }}>Espera su respuesta o busca en otra zona.</p>
               </div>
             )
@@ -329,7 +329,7 @@ export default function CompitasMarketplace({ compitas, usuarioNombre, usuarioEm
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginBottom: '3px' }}>
                       <span style={{ fontFamily: 'Bricolage Grotesque, sans-serif', fontWeight: 800, fontSize: '15px', color: '#1A0A3C' }}>{compita.nombre}</span>
-                      {compita.verificado && <span style={{ ...s.badge, fontSize: '10px', padding: '1px 7px' }}>✓ Verificada</span>}
+                      {compita.verificado && <span style={{ ...s.badge, fontSize: '10px', padding: '1px 7px' }}>✓ Verificado</span>}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <span style={{ color: '#9B8AB8', fontSize: '12px' }}>{compita.zona?.split(',')[0]?.split('—')[1]?.trim() ?? compita.zona}</span>
@@ -361,7 +361,7 @@ export default function CompitasMarketplace({ compitas, usuarioNombre, usuarioEm
               <PerfilPublicoCompita compita={seleccionada} />
 
               {(seleccionada.id === compitaAsignadaId || compitasConHistorial.includes(seleccionada.id)) ? (
-                /* Cliente que ya tiene esta compita asignada — ir directo al agendamiento */
+                /* Cliente que ya tiene este compita asignado — ir directo al agendamiento */
                 <div>
                   <p style={{ color: '#6B5C90', fontSize: '14px', marginBottom: '12px', lineHeight: 1.5 }}>
                     Ya trabajas con {seleccionada.nombre}. Abre el chat en tu portal y coordinen la fecha de la próxima visita juntos.
