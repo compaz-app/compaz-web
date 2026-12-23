@@ -5,6 +5,7 @@ import Boton from '@/components/ui/base/Boton'
 import InfoBoton from '@/components/ui/InfoBoton'
 import { TituloSeccion } from '@/components/panel/ui'
 import FormCompita from '@/components/panel/FormCompita'
+import PersonaPrueba from '@/components/panel/mas/PersonaPrueba'
 import { cuandoLinea } from '@/lib/panel-personas-tipos'
 import type { InvitadoPendiente } from '@/lib/panel-invitaciones'
 
@@ -104,6 +105,8 @@ export default function Invitar({ pendientes = [] }: { pendientes?: InvitadoPend
         <div className="flex items-center gap-1"><TituloSeccion>Registrar un compita a mano</TituloSeccion><InfoBoton que="Cuándo usarlo" texto="Para dar de alta a un compita cuando ya tienes sus datos (por ejemplo, tras una entrevista) sin esperar a que llene el formulario. Queda inactivo y sin verificar: verifícalo y actívalo desde su ficha en Personas. Si pones su correo, recibe la bienvenida." /></div>
         <div className="rounded-xl border border-borde bg-blanco p-3"><FormCompita modo="registrar" /></div>
       </div>
+
+      <PersonaPrueba />
     </section>
   )
 }

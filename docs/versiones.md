@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.14.0-beta.1 (2026-12-22)
+
+En Más, Invitar: crear un compita o un cliente de prueba ya aprobado, con su enlace de entrada. Pide el permiso «cuentas». El cliente lleva un plan de cortesía de $0 (referencia PRUEBA). Van a la base real y llevan «(prueba)» en el nombre. Sin migraciones.
+
 ## 1.13.4-beta.1 (2026-12-22)
 
 Al registrar o editar un compita desde el panel, la zona se elige en dos listas (estado y municipio), con varias zonas posibles. Ya no se escribe a mano. Sin migraciones.

@@ -24,7 +24,7 @@ const j = (path: string, method: string, json: unknown = {}) => req(path, { meth
 // ── Rutas y el permiso que cada una exige. Una ruta nueva que no esté aquí hace fallar la prueba estática. ──
 const ESPERADO: Record<string, string> = {
   'anular-pago': 'pagos', 'pagos': 'pagos', 'registrar-pago': 'pagos',
-  'bloquear-cliente': 'cuentas', 'bloquear-compita': 'cuentas', 'toggle-estado': 'cuentas', 'toggle-verificado': 'cuentas', 'rechazar-compita': 'cuentas', 'enviar-acuerdo': 'cuentas',
+  'bloquear-cliente': 'cuentas', 'bloquear-compita': 'cuentas', 'toggle-estado': 'cuentas', 'toggle-verificado': 'cuentas', 'rechazar-compita': 'cuentas', 'enviar-acuerdo': 'cuentas', 'persona-prueba': 'cuentas',
   'compita': 'cuentas', 'upload-foto': 'cuentas', 'postulaciones/resolver': 'cuentas',
   'latencia': 'raiz', 'verificacion-compita': 'raiz', 'revisar-verificacion': 'raiz', 'pedir-documento': 'raiz', 'enviar-planilla': 'raiz', 'velocidad-real': 'raiz', 'eliminar-cliente': 'raiz', 'eliminar-compita': 'raiz', 'eliminar-lote': 'raiz', 'equipo': 'raiz', 'cml': 'raiz', 'cml/importar': 'raiz',
   'flags': 'atender', 'resenas': 'atender', 'asignar-compita': 'atender', 'confirmar-solicitud': 'pagos',
