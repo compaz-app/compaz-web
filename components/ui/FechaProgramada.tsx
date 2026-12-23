@@ -48,8 +48,11 @@ export default function FechaProgramada({ visitaId, fechaActual, horaInicioActua
   const faltan = [!fecha && 'el día', !horaInicio && 'la hora de inicio', !horaFin && 'la hora de fin'].filter(Boolean)
   const falta = faltan.length ? `Para confirmar falta elegir ${faltan.join(', ')}.` : fecha < hoy ? 'Ese día ya pasó en Venezuela. Elige otro.' : ''
 
+  const [intento, setIntento] = useState(false)
+
   async function guardar() {
-    if (!valido) return
+    // El botón siempre se puede tocar: si algo falta, lo dice.
+    if (!valido) { setIntento(true); return }
     setGuardando(true)
     setErrorGuardar('')
     try {
@@ -149,15 +152,15 @@ export default function FechaProgramada({ visitaId, fechaActual, horaInicioActua
               La hora de fin debe ser después de la hora de inicio.
             </p>
           )}
-          {falta && <p role="status" style={{ color: colors.moradoProfundo, fontSize: '13px', fontWeight: 700, margin: 0 }}>{falta}</p>}
+          {intento && (falta || direccionOk === false) && <p role="alert" style={{ color: colors.rojo, fontSize: '13px', fontWeight: 700, margin: 0 }}>{falta || 'Primero registra la dirección en «¿Dónde será esta visita?».'}</p>}
           <button
             onClick={guardar}
-            disabled={!valido || guardando}
+            disabled={guardando}
             style={{
-              background: (!valido || guardando) ? '#D4C9E8' : '#22C55E',
+              background: guardando ? '#D4C9E8' : '#22C55E',
               color: 'white', border: 'none', borderRadius: '9999px', padding: '8px 20px',
               fontFamily: 'Bricolage Grotesque, sans-serif', fontWeight: 800, fontSize: '13px',
-              cursor: (!valido || guardando) ? 'not-allowed' : 'pointer', alignSelf: 'flex-start',
+              cursor: guardando ? 'not-allowed' : 'pointer', alignSelf: 'flex-start',
             }}
           >
             {guardando ? 'Confirmando…' : '✓ Confirmar visita'}

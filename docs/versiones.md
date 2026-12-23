@@ -6,7 +6,7 @@ Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = ar
 
 ## 1.15.1-beta.1 (2026-12-23)
 
-Arreglo al registrar la fecha de la visita: «hoy» se calcula con la hora de Venezuela, las casillas tienen nombre y el botón apagado dice qué falta. Sin migraciones.
+Arreglo al registrar la fecha de la visita: «hoy» se calcula con la hora de Venezuela, las casillas tienen nombre y el botón está siempre activo: si algo falta, lo dice al tocarlo. Sin migraciones.
 
 ## 1.15.0-beta.1 (2026-12-23)
 
