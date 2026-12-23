@@ -195,7 +195,7 @@ export default function SolicitarForm({ compitaId, compitaNombre, precioMandado,
             <div style={{ fontWeight: 700, fontSize: '16px', color: colors.textoOscuro }}>¿Tu familiar estará en una casa u otro lugar privado?</div>
             <div style={{ display: 'flex', gap: spacing.xs, marginTop: spacing.xs }}>
               {[true, false].map((v) => (
-                <button key={String(v)} type="button" aria-pressed={privado === v} onClick={() => { setPrivado(v); if (!v) { setPersonas([]); setNadie(false); setMenores(null); setPermanencia(null); setAnimales(null); setPrecaucion(false) } }} style={{ ...chip(privado === v), flex: 1 }}>{v ? 'Sí' : 'No'}</button>
+                <button key={String(v)} type="button" aria-pressed={privado === v} onClick={() => { setPrivado(v); if (!v) { setPersonas([]); setNadie(false); setMenores(null); setPermanencia(null); setAnimales(null); } }} style={{ ...chip(privado === v), flex: 1 }}>{v ? 'Sí' : 'No'}</button>
               ))}
             </div>
             {privado === true && (
