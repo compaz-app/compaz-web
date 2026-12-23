@@ -28,7 +28,8 @@ export default function SeccionVisitas({ d, vistaPrevia }: { d: DatosPortal; vis
   })
   const recorrido = recorridoDeVisita({ visita: (visita?.estado as 'en_curso' | 'confirmando_inicio' | 'pre_visita' | 'programada' | undefined) ?? null, tieneDireccion: !!visita && !faltaDireccion(visita as never), tieneFecha: !!visita?.fecha_programada })
   const nombre = visita?.compita.nombre ?? d.compita?.nombre ?? 'tu compita'
-  const dibujar = (b: BloqueVisitas) => {
+  // El tipo de retorno obliga a dibujar TODOS los bloques: si falta uno, no compila.
+  const dibujar = (b: BloqueVisitas): React.JSX.Element => {
     switch (b) {
       case 'video': return <VideoCall visitaId={d.visitaActiva!.id} compitaNombre={nombre} roomUrlInicial={d.visitaActiva?.room_url ?? null} />
       // El chat con marco propio: borde morado, fondo tenue y altura fija con desplazamiento adentro, para que se distinga de las demás tarjetas de la pestaña.
@@ -37,6 +38,7 @@ export default function SeccionVisitas({ d, vistaPrevia }: { d: DatosPortal; vis
       case 'reagendar': return <ReagendarButton visitaId={visita!.id} compitaNombre={nombre} />
       case 'llegada': return <LlegadaVisita />
       case 'direccion': return <DireccionVisita />
+      case 'fecha': return <div id="fecha-programada"><FechaProgramada visitaId={visita!.id} fechaActual={visita!.fecha_programada ?? null} horaInicioActual={visita!.hora_inicio_programada ?? null} horaFinActual={visita!.hora_fin_programada ?? null} compitaNombre={nombre} /></div>
       case 'lugar': return <LugarPersonas />
       case 'agendar_otra': return <AgendarOtraVisita compitaNombre={d.compita!.nombre} cupo={d.cupo} />
       case 'bienestar': return <SeguimientoBienestar reportes={d.reportes} compitaNombre={d.compita?.nombre ?? nombre} />
