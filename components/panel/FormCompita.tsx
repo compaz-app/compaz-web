@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Boton from '@/components/ui/base/Boton'
 import { reducirFoto } from '@/lib/reducir-foto'
+import { ZONAS_MUNICIPIOS } from '@/lib/venezuela'
 
 const CAMPO = 'min-h-9 w-full rounded-lg border border-borde bg-blanco px-2 text-sm'
 export interface PerfilCompita { zona: string; descripcion: string; servicios: string[]; youtube: string; fotoUrl: string | null; intereses?: string[] }
@@ -17,6 +18,7 @@ export default function FormCompita({ modo, id, inicial, onListo }: { modo: 'reg
   const [correo, setCorreo] = useState('')
   const [telefono, setTelefono] = useState('')
   const [zona, setZona] = useState(inicial?.zona ?? '')
+  const [estado, setEstado] = useState('')
   const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? '')
   const [servicios, setServicios] = useState((inicial?.servicios ?? []).join(', '))
   const [youtube, setYoutube] = useState(inicial?.youtube ?? '')
@@ -24,6 +26,12 @@ export default function FormCompita({ modo, id, inicial, onListo }: { modo: 'reg
   const [cargando, setCargando] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null)
 
+  // La zona se guarda como "Estado — Municipio", varias separadas por coma: el mismo formato de la planilla, para que el filtro del mapa las encuentre.
+  const zonas = zona.split(',').map((x) => x.trim()).filter(Boolean)
+  function agregarZona(municipio: string) {
+    const nueva = `${estado} — ${municipio}`
+    if (municipio && !zonas.includes(nueva)) setZona([...zonas, nueva].join(', '))
+  }
   const lista = servicios.split(',').map((x) => x.trim()).filter(Boolean)
   const completo = zona.trim() && descripcion.trim() && lista.length > 0 && (modo === 'editar' || nombre.trim().length >= 2)
 
@@ -63,8 +71,33 @@ export default function FormCompita({ modo, id, inicial, onListo }: { modo: 'reg
             <label className="text-xs text-texto-medio">Teléfono con código de país (opcional)<input value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="+58 412 123 4567" disabled={cargando} className={`${CAMPO} mt-1`} /></label>
           </>
         )}
-        <label className="text-xs text-texto-medio">Zona<input value={zona} onChange={(e) => setZona(e.target.value)} maxLength={100} disabled={cargando} className={`${CAMPO} mt-1`} /></label>
         <label className="text-xs text-texto-medio">Video de YouTube (opcional)<input value={youtube} onChange={(e) => setYoutube(e.target.value)} placeholder="https://youtu.be/..." disabled={cargando} className={`${CAMPO} mt-1`} /></label>
+      </div>
+      <div className="space-y-1">
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className="text-xs text-texto-medio">Estado
+            <select value={estado} onChange={(e) => setEstado(e.target.value)} disabled={cargando} className={`${CAMPO} mt-1`}>
+              <option value="">Elige un estado</option>
+              {Object.keys(ZONAS_MUNICIPIOS).map((e) => <option key={e} value={e}>{e}</option>)}
+            </select>
+          </label>
+          <label className="text-xs text-texto-medio">Municipio (puedes agregar varios)
+            <select value="" onChange={(e) => agregarZona(e.target.value)} disabled={cargando || !estado} className={`${CAMPO} mt-1`}>
+              <option value="">{estado ? 'Elige un municipio' : 'Primero elige el estado'}</option>
+              {(ZONAS_MUNICIPIOS[estado] ?? []).map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </label>
+        </div>
+        {zonas.length > 0 && (
+          <ul className="flex flex-wrap gap-1">
+            {zonas.map((z) => (
+              <li key={z} className="flex items-center gap-1 rounded-lg border border-borde bg-blanco pl-2 text-xs">
+                {z}
+                <button type="button" aria-label={`Quitar ${z}`} onClick={() => setZona(zonas.filter((x) => x !== z).join(', '))} disabled={cargando} className="min-h-8 min-w-8 font-bold">×</button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <label className="block text-xs text-texto-medio">Servicios, separados por comas
         <input value={servicios} onChange={(e) => setServicios(e.target.value)} placeholder="Compañía, paseos, mandados" disabled={cargando} className={`${CAMPO} mt-1`} />
