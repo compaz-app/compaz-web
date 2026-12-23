@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { ZONAS_MUNICIPIOS } from '@/lib/venezuela'
+import { PAISES_FRECUENTES, OTROS_PAISES } from '@/lib/paises'
 import { PARENTESCOS } from '@/lib/ficha-opciones'
 
 export default function PrimerAccesoModal() {
@@ -101,7 +102,11 @@ export default function PrimerAccesoModal() {
           <Section title="Tus datos">
             <p style={{ margin: 0, fontSize: '13px', fontWeight: 700, color: '#991B1B', lineHeight: 1.5 }}>Estos datos solo se escriben aquí. Compaz nunca te los pedirá por teléfono ni por mensaje.</p>
             <Field label="País donde vives" required>
-              <input type="text" value={form.pais} onChange={(e) => set('pais', e.target.value)} maxLength={60} required style={inputStyle} />
+              <select value={form.pais} onChange={(e) => set('pais', e.target.value)} required style={inputStyle}>
+                <option value="">Elige un país…</option>
+                <optgroup label="Más comunes">{PAISES_FRECUENTES.map((p) => <option key={p} value={p}>{p}</option>)}</optgroup>
+                <optgroup label="Otros">{OTROS_PAISES.map((p) => <option key={p} value={p}>{p}</option>)}<option value="Otro país">Otro país</option></optgroup>
+              </select>
             </Field>
             <Field label="¿Qué eres de tu familiar?" required>
               <select value={form.parentesco} onChange={(e) => set('parentesco', e.target.value)} required style={inputStyle}>
