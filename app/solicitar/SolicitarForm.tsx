@@ -212,7 +212,7 @@ export default function SolicitarForm({ compitaId, compitaNombre, precioMandado,
                   </ul>
                 )}
                 <button type="button" aria-pressed={nadie} onClick={() => { setNadie((n) => !n); setPersonas([]) }} style={{ ...chip(nadie), marginTop: spacing.sm }}>Nadie más, solo mi familiar</button>
-                <p style={{ color: colors.textoMedio, fontSize: '14px', lineHeight: 1.5, margin: `${spacing.xs} 0 0` }}>El compita ve el tipo de cada persona antes de aceptar. Sus nombres los cuentas después, en la ficha.</p>
+                <p style={{ color: colors.textoMedio, fontSize: '14px', lineHeight: 1.5, margin: `${spacing.xs} 0 0` }}>Por ahora, el compita solo verá quiénes estarán (por ejemplo, un familiar o un vecino), sin nombres. Los nombres te los pediremos más adelante.</p>
                 {!nadie && personas.length > 0 && (
                   <>
                     <PreguntaOpciones titulo="¿Habrá menores de edad?" valor={menores === null ? null : menores ? 'si' : 'no'} opciones={[['si', 'Sí'], ['no', 'No']]} onElegir={(v) => setMenores(v === 'si')} />
