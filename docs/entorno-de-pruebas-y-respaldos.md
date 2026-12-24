@@ -1,6 +1,13 @@
 # Entorno de pruebas y respaldos (auditoría O-01)
 
-Hoy **local y producción comparten la misma base de Supabase**: cualquier prueba hecha desde tu computadora (cerrar una visita, eliminar una cuenta, registrar un pago) escribe en producción. Mientras todos los datos sean de prueba no pasa nada; **antes del primer cliente real que pague** hay que separarlas y tener respaldos. Esto es lo que debes hacer tú (necesita tu cuenta de Supabase y Netlify), en orden.
+## Estado al 2026-12-23
+- **Base de pruebas:** `qrhkzlzblaknzsxqfney` (São Paulo). Misma estructura que producción, comprobada columna por columna. Toda migración nueva se aplica primero ahí.
+- **Local:** `.env.development.local` (no se sube al repositorio) apunta a esa base y deja vacías las claves de Resend, Telegram, Daily, Google, estadísticas y Anthropic. Next lo lee antes que `.env.local`. Solo rige con `next dev`: `next build` y `next start` usan `.env.local`.
+- **Vistas previas de Netlify:** todavía usan `compaz-prod`. Lo que se pruebe en ellas escribe en producción.
+- **Datos:** quedan clientes y compitas copiados de producción en noviembre; falta decidir cuáles se borran.
+- **Pausa:** el plan gratuito pausa la base si pasa días sin uso; se reactiva desde Supabase.
+
+Lo que sigue es el plan original (2026-11-12). Entonces **local y producción compartían la misma base de Supabase**: cualquier prueba hecha desde tu computadora (cerrar una visita, eliminar una cuenta, registrar un pago) escribe en producción. Mientras todos los datos sean de prueba no pasa nada; **antes del primer cliente real que pague** hay que separarlas y tener respaldos. Esto es lo que debes hacer tú (necesita tu cuenta de Supabase y Netlify), en orden.
 
 ## 1. Proyecto de pruebas (≈ 30 minutos)
 1. En Supabase, "New project": llámalo `compaz-pruebas` (el plan gratuito basta). Anota su URL, la clave `anon` y la clave `service_role`.

@@ -47,7 +47,7 @@ Pendientes de seguridad antes de abrir al público (informes completos en `~/sec
 Datos y respaldo antes de abrir al público (decidido 2026-11-03, no olvidar):
 1. Hoy todos los datos de la base de Supabase (clientes y compitas) son de prueba y se pueden borrar sin problema (confirmado por el usuario, 2026-11-03). No hay copias de seguridad configuradas y no hace falta guardar nada de lo actual. Se decidió dejarlo para antes del lanzamiento.
 2. Antes de que entre el primer cliente real que pague: activar copias de seguridad automáticas en Supabase (confirmar plan y retención) y probar una restauración.
-3. Antes de lanzar: separar la base de desarrollo de la de producción. Hoy local y producción comparten la misma base.
+3. Antes de lanzar: separar la base de desarrollo de la de producción. Estado al 2026-12-23: en el computador de Juan, `.env.development.local` hace que `next dev` use la base de pruebas (`qrhkzlzblaknzsxqfney`) sin correo, Telegram, videollamadas, hoja de Google, estadísticas ni IA. Falta: que cada colaborador tenga ese archivo y que las vistas previas de Netlify dejen de usar `compaz-prod` (comprobado: hoy la usan). Toda migración se aplica primero en la base de pruebas. Detalle en `docs/entorno-de-pruebas-y-respaldos.md`.
 4. Mientras tanto, toda migración solo AGREGA tablas o columnas, nunca cambia ni borra lo existente (para poder volver al código viejo).
 5. Cuando se registren los primeros compitas reales, repetir la pregunta de qué datos hay que respaldar.
 

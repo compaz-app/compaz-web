@@ -175,5 +175,5 @@ Cómo se escribe cada entrada: impacto, línea de tiempo, causa raíz, detecció
 ## Notas de proceso (no son incidentes, pero conviene saberlo)
 
 1. **Publicación directa a `main`.** Varias veces se publicó con `git push origin <rama>:main` usando el permiso de administrador, que se salta la regla de GitHub «los cambios deben entrar por un pull request». Se hizo a propósito (un solo despliegue, para ahorrar créditos), pero implica que la prueba automática (`verificar`) corre DESPUÉS de publicar y que Netlify no la espera. Si entra un programador, conviene cerrar ese atajo.
-2. **Base de datos compartida.** Local y producción usan la misma base de Supabase (`compaz-prod`). Toda migración debe ser aditiva (solo agrega) y se aplica antes de publicar el código que la usa. Ver `CLAUDE.md`, sección «Datos y respaldo antes de abrir al público».
-3. **El proyecto de Supabase archivado** (`qrhkzlzblaknzsxqfney`) no se toca.
+2. **Base de datos compartida.** Las vistas previas de Netlify y producción usan la misma base de Supabase (`compaz-prod`); en local ya se usa la de pruebas. Toda migración debe ser aditiva (solo agrega) y se aplica antes de publicar el código que la usa. Ver `CLAUDE.md`, sección «Datos y respaldo antes de abrir al público».
+3. **El proyecto viejo de Supabase** (`qrhkzlzblaknzsxqfney`) es la base de pruebas desde el 2026-12-23, aunque en Supabase todavía se llame `ARCHIVO-NO-USAR-saopaulo-viejo`.
