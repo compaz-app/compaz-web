@@ -1,5 +1,5 @@
 -- Botón «Ayuda» del portal: lo que el cliente le escribe al equipo y lo que el equipo le responde.
--- NO aplicada todavía. Solo agrega una tabla. Seguro de repetir. Aplicar ANTES de publicar la versión 1.16.0.
+-- Aplicada a compaz-prod el 2026-12-23. Solo agrega una tabla. Seguro de repetir.
 -- El texto vive SOLO aquí (la tarea del panel no lo copia): al eliminar la cuenta se borra de un único lugar.
 create table if not exists public.mensajes_ayuda (
   id          uuid primary key default gen_random_uuid(),
