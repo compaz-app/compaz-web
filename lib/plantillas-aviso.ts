@@ -35,7 +35,7 @@ export type NombrePlantilla = 'solicitud_nueva' | 'directa_aceptada' | 'pago_con
   | 'entrevista_aceptada' | 'reserva_pedida' | 'reserva_rechazada' | 'reserva_vencida' | 'lugar_respuesta' | 'direccion_visita' | 'direccion_faltante_cliente' | 'compita_en_camino'
   | 'compita_llego' | 'nadie_abre_cliente' | 'visita_sin_acceso_cliente' | 'nadie_abre_cerrar'
   | 'salida_seguridad_cliente' | 'todo_bien' | 'recordatorio_cliente' | 'cancelacion_equipo_cliente' | 'pausa_cuenta_cliente' | 'pausa_cuenta_decision' | 'cita_propuesta_cliente' | 'cita_rechazada_cliente' | 'cita_sin_respuesta_cliente'
-  | 'visita_resumen' | 'visita_reporte' | 'pago_anulado' | 'horas_actualizadas' | 'solicitud_rechazada_cliente'
+  | 'visita_resumen' | 'visita_reporte' | 'pago_anulado' | 'horas_actualizadas' | 'solicitud_rechazada_cliente' | 'ayuda_respondida_cliente'
 
 const etiquetaSlot = (iso: string) =>
   new Date(iso).toLocaleString('es-VE', {
@@ -699,6 +699,19 @@ const citaRechazadaCliente: Plantilla = {
       ${boton(`${SITE_URL}/dashboard`, 'Elegir otra hora →')}`) } }
   },
 }
+// El equipo respondió un mensaje del botón Ayuda. El correo no lleva la respuesta (puede tener datos de salud): se lee en el portal.
+const ayudaRespondidaCliente: Plantilla = {
+  canales: ['correo'],
+  async render(v) {
+    const { data } = await createAdminSupabase().from('usuarios').select('nombre').eq('id', String(v.usuarioId ?? '')).maybeSingle()
+    if (!data) return null
+    const nombre = String((data as { nombre: string | null }).nombre ?? '').trim().split(' ')[0]
+    return { correo: { asunto: 'Respondimos tu mensaje', html: marco(`
+      <h2 style="color:#2D1464;font-size:22px">Respondimos tu mensaje</h2>
+      <p style="color:#4A3B6B;font-size:16px;line-height:1.6">Hola${nombre ? `, ${esc(nombre)}` : ''}. El equipo de Compaz respondió tu mensaje. Léelo en tu portal.</p>
+      ${boton(`${SITE_URL}/portal?ayuda=1`, 'Ver la respuesta')}`) } }
+  },
+}
 const citaSinRespuestaCliente: Plantilla = {
   canales: ['correo'],
   async render(v) {
@@ -850,6 +863,7 @@ export const PLANTILLAS: Record<NombrePlantilla, Plantilla> = {
   cita_rechazada_cliente: citaRechazadaCliente,
   cita_sin_respuesta_cliente: citaSinRespuestaCliente,
   todo_bien: todoBien,
+  ayuda_respondida_cliente: ayudaRespondidaCliente,
   recordatorio_cliente: recordatorioCliente,
   visita_resumen: visitaResumen,
   visita_reporte: visitaReporte,

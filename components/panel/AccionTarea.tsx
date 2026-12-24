@@ -134,28 +134,28 @@ function DialogoLlamada({ reporte, onCerrar, onHecho }: { reporte: ReporteLlamad
   )
 }
 
-/** Responder una duda del compita: el texto se envía por el bot de Telegram y la tarea se cierra. */
-function DialogoResponder({ tarea, onCerrar, onHecho }: { tarea: TareaBandeja; onCerrar: () => void; onHecho: () => void }) {
+/** Responder una duda del compita (por el bot de Telegram) o un mensaje de Ayuda del cliente (en su portal, con aviso por correo). La tarea se cierra. */
+function DialogoResponder({ tarea, a, onCerrar, onHecho }: { tarea: TareaBandeja; a: 'compita' | 'cliente'; onCerrar: () => void; onHecho: () => void }) {
   const [texto, setTexto] = useState('')
   const [cargando, setCargando] = useState(false); const [fallo, setFallo] = useState<string | null>(null)
   async function mandar() {
     setCargando(true); setFallo(null)
-    const r = await enviar('/api/admin/responder-duda', 'POST', { flag_id: tarea.id, texto })
+    const r = await enviar(a === 'cliente' ? '/api/admin/responder-ayuda' : '/api/admin/responder-duda', 'POST', { flag_id: tarea.id, texto })
     setCargando(false)
     if (!r.ok) { setFallo(r.error ?? 'No se pudo enviar'); return }
     onHecho()
   }
   return (
-    <DialogoPanel titulo="Responder al compita por Telegram" onCerrar={onCerrar}>
-      <p className="mt-1 text-sm text-texto-medio">{limpiarNota(tarea.nota)}</p>
+    <DialogoPanel titulo={a === 'cliente' ? 'Responder al cliente' : 'Responder al compita por Telegram'} onCerrar={onCerrar}>
+      <p className="mt-1 max-h-60 overflow-y-auto whitespace-pre-wrap break-words text-sm text-texto-medio">{limpiarNota(tarea.nota)}</p>
       <label className="mt-3 block text-xs text-texto-medio">Tu respuesta
         <textarea value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={MAX_RESPUESTA_DUDA} disabled={cargando} className="mt-1 min-h-28 w-full rounded-lg border border-borde bg-blanco p-2 text-sm" />
       </label>
-      <p className="mt-1 text-xs text-texto-sutil">{texto.length} de {MAX_RESPUESTA_DUDA}. Le llega al Telegram del compita como mensaje del equipo. Sin teléfonos ni correos.</p>
+      <p className="mt-1 text-xs text-texto-sutil">{texto.length} de {MAX_RESPUESTA_DUDA}. {a === 'cliente' ? 'La lee en su portal y le avisamos por correo.' : 'Le llega al Telegram del compita como mensaje del equipo.'} Sin teléfonos ni correos.</p>
       {fallo && <div className="mt-3"><Aviso tamano="compacto" tono="peligro">{fallo}</Aviso></div>}
       <div className="mt-4 flex items-center justify-end gap-2">
         <Boton tamano="compacto" variante="fantasma" navegacion onClick={onCerrar}>Cancelar</Boton>
-        <Boton tamano="compacto" info="Envía tu respuesta al Telegram del compita y cierra la tarea. Si Telegram falla, la tarea sigue abierta para que lo intentes de nuevo." disabled={!texto.trim()} cargando={cargando} onClick={mandar}>Enviar respuesta</Boton>
+        <Boton tamano="compacto" info={a === 'cliente' ? 'Deja tu respuesta en el portal del cliente, le avisa por correo y cierra la tarea.' : 'Envía tu respuesta al Telegram del compita y cierra la tarea. Si Telegram falla, la tarea sigue abierta para que lo intentes de nuevo.'} disabled={!texto.trim()} cargando={cargando} onClick={mandar}>Enviar respuesta</Boton>
       </div>
     </DialogoPanel>
   )
@@ -271,7 +271,7 @@ export default function AccionTarea({ tarea, cerrando, onCerrar, onHecho, onRefr
       {abierto && a.tipo === 'pago' && <DialogoPago tarea={tarea} monto={a.monto} onCerrar={cerrar} onHecho={hecho} />}
       {abierto && a.tipo === 'decidir' && <DialogoDecision accion={a} onCerrar={cerrar} onHecho={hecho} />}
       {abierto && a.tipo === 'llamada' && <DialogoLlamada reporte={a.reporte} onCerrar={cerrar} onHecho={hecho} />}
-      {abierto && a.tipo === 'responder' && <DialogoResponder tarea={tarea} onCerrar={cerrar} onHecho={hecho} />}
+      {abierto && a.tipo === 'responder' && <DialogoResponder tarea={tarea} a={a.a} onCerrar={cerrar} onHecho={hecho} />}
       {abierto && a.tipo === 'identidad' && <DialogoIdentidad visitaId={a.visitaId} onCerrar={cerrar} onHecho={hecho} />}
       {abierto && a.tipo === 'sitio' && <DialogoSitio visitaId={a.visitaId} pideMotivo={pideMotivo} onCerrar={cerrar} />}
     </>

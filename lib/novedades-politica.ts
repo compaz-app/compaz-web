@@ -26,6 +26,7 @@ export const NIVEL_POR_PLANTILLA: Partial<Record<NombrePlantilla, NivelNovedad>>
   reserva_vencida: 'accionable', direccion_faltante_cliente: 'accionable', cita_rechazada_cliente: 'accionable', cita_sin_respuesta_cliente: 'accionable',
   recordatorio_cliente: 'accionable',
   compita_en_camino: 'informativo', lugar_respuesta: 'informativo', cita_propuesta_cliente: 'informativo', pago_confirmado: 'informativo', pago_anulado: 'accionable', horas_actualizadas: 'accionable', solicitud_rechazada_cliente: 'accionable',
+  ayuda_respondida_cliente: 'accionable',
   visita_resumen: 'informativo', visita_reporte: 'informativo',
 }
 
@@ -52,11 +53,14 @@ export const TITULO_NOVEDAD: Partial<Record<NombrePlantilla, string>> = {
   cita_propuesta_cliente: 'Pediste una hora. Esperando a tu compita.',
   cita_rechazada_cliente: 'Tu compita no puede a esa hora. Elige otra.',
   cita_sin_respuesta_cliente: 'Tu compita aún no confirma la hora.',
+  ayuda_respondida_cliente: 'El equipo de Compaz respondió tu mensaje.',
   todo_bien: '¿Todo bien en la visita?',
   recordatorio_cliente: 'Tienes un recordatorio.',
   visita_resumen: 'La visita terminó. Ya puedes calificarla.',
   visita_reporte: 'El reporte de bienestar de la visita está listo.',
 }
+/** A dónde lleva el aviso de la campana cuando no es el inicio del portal. */
+export const RUTA_NOVEDAD: Partial<Record<NombrePlantilla, string>> = { ayuda_respondida_cliente: '/portal?ayuda=1' }
 export const TITULO_NOVEDAD_GENERICO = 'Tienes una novedad en tu portal.'
 
 /** Avisos que NO mandan correo: el portal los muestra y, si el cliente no entró, los recoge el resumen diario (lib/resumen-diario.ts). Decidido 2026-11-18. */

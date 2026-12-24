@@ -344,6 +344,17 @@ export const ENTRADAS: EntradaManual[] = [
     permiso: 'atender', pantalla: 'estado', busca: ['ayuda', 'bot', 'duda sin resolver', 'atascado'],
   },
   {
+    id: 'sit-ayuda-cliente', seccion: 'situaciones', titulo: 'Un cliente escribió desde el botón Ayuda',
+    paraQue: 'El cliente puede escribirle al equipo desde cualquier pantalla de su portal: un problema con una visita, una duda del plan, algo que no funciona, una sugerencia u otra cosa.',
+    pasos: [
+      'Lee la tarea «Mensaje de cliente» en la Bandeja. Un problema con una visita entra como urgente y también suena por Telegram; lo demás espera en la Bandeja.',
+      'Toca «Responder al cliente», escribe la respuesta y envíala: la lee en su portal, le llega un correo que avisa y la tarea se cierra sola. Sin teléfonos ni correos.',
+      'Si agrega más detalles antes de que respondas, se suman a la misma tarea.',
+    ],
+    despues: 'El compita nunca ve estos mensajes. Si la tarea se cierra sin responder, el cliente no recibe nada: responde siempre, aunque sea para decir que lo estás revisando.',
+    permiso: 'atender', pantalla: 'bandeja', busca: ['ayuda', 'mensaje', 'queja', 'sugerencia', 'cliente escribe'],
+  },
+  {
     id: 'sit-cancelaciones', seccion: 'situaciones', titulo: 'Un compita cancela con poco aviso',
     paraQue: 'Las cancelaciones del compita con menos de 24 horas de aviso suman en su historial.',
     pasos: [

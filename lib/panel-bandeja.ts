@@ -11,8 +11,9 @@ import { reportesPendientes } from '@/lib/bloqueos-compita'
 import { pendientesDeTodos } from '@/lib/solicitudes-pago'
 import { avisoParaInsistir, esperaDeReenvio, estadoInsistenciaCita, reenviosDe } from '@/lib/insistir-aviso'
 import { citaVigente, claveDeTareaCita } from '@/lib/tareas-obsoletas'
+import { TIPO_TAREA_AYUDA, textosDeTareasAyuda } from '@/lib/ayuda-portal'
 import {
-  INFO_DECIDIR_CUENTA, INFO_IDENTIDAD_ABRIR, INFO_LLAMADA, INFO_PAGO, INFO_RESPONDER_DUDA, INFO_SITIO, PERMISO_FALTA, claseInsistir, idReporteDeNota, ordenarTareas, sinEmojis, textoCerrar, tipoDeAccion,
+  INFO_DECIDIR_CUENTA, INFO_IDENTIDAD_ABRIR, INFO_LLAMADA, INFO_PAGO, INFO_RESPONDER_AYUDA, INFO_RESPONDER_DUDA, INFO_SITIO, PERMISO_FALTA, claseInsistir, idReporteDeNota, ordenarTareas, sinEmojis, textoCerrar, tipoDeAccion,
   type AccionTarea, type TareaBandeja,
 } from '@/lib/panel-bandeja-tipos'
 
@@ -50,6 +51,8 @@ async function conAcciones(actor: Actor, tareas: TareaBandeja[], reporteDe: Map<
   const [pausas, reportes, pagos] = await Promise.all([
     necesita('decidir') ? pausasActivas() : [], necesita('llamada') ? reportesPendientes() : [], necesita('pago') ? pendientesDeTodos() : new Map(),
   ])
+  // Lo que escribió el cliente desde Ayuda solo viaja a quien puede atenderlo.
+  const ayudas = puede(actor, 'atender') ? await textosDeTareasAyuda(tareas.filter((t) => t.tipo === TIPO_TAREA_AYUDA).map((t) => t.id)) : new Map<string, string>()
   return Promise.all(tareas.map(async (t): Promise<TareaBandeja> => {
     const cerrar = (): AccionTarea => ({ tipo: 'cerrar', ...textoCerrar(t.tipo) })
     const bloqueada = (texto: string, motivo: string = PERMISO_FALTA, resumen?: string): AccionTarea => ({ tipo: 'bloqueada', texto, motivo, ...(resumen ? { resumen } : {}) })
@@ -75,7 +78,11 @@ async function conAcciones(actor: Actor, tareas: TareaBandeja[], reporteDe: Map<
       default: {
         // Insistir con un aviso (solo si hay un aviso que reenviar) o contactar al sitio de una visita donde nadie abre.
         if (t.tipo === 'duda_sin_resolver' && t.entidad_tipo === 'compita') {
-          return { ...t, accion: puede(actor, 'atender') ? { tipo: 'responder', texto: 'Responder por Telegram', info: INFO_RESPONDER_DUDA } : cerrar() }
+          return { ...t, accion: puede(actor, 'atender') ? { tipo: 'responder', texto: 'Responder por Telegram', info: INFO_RESPONDER_DUDA, a: 'compita' } : cerrar() }
+        }
+        if (t.tipo === TIPO_TAREA_AYUDA) {
+          const texto = ayudas.get(t.id)
+          return texto ? { ...t, nota: `${t.nota}\n\n${sinEmojis(recortarTexto(actor, texto))}`, accion: { tipo: 'responder', texto: 'Responder al cliente', info: INFO_RESPONDER_AYUDA, a: 'cliente' } } : { ...t, accion: cerrar() }
         }
         if (t.tipo === 'cita_sin_confirmar') {
           // Insistir con una cita no depende de ningún aviso: se le recuerda al compita la propuesta pendiente. Si la cita ya se resolvió, solo queda cerrar la tarea.

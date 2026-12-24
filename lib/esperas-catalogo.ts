@@ -2,6 +2,7 @@
 // para que el equipo pueda responder "¿por qué no deja hacer esto otra vez?" sin tocar el código.
 import { getAjustes } from '@/lib/ajustes'
 import { CATALOGO, type ClaveEspera } from '@/lib/esperas'
+import { MAX_AYUDA_HORA } from '@/lib/ayuda-portal-tipos'
 import { TOPE_CONSULTAS_PANEL } from '@/lib/guardia-trafico'
 
 export interface FilaLimite { clave: ClaveEspera; quien: 'compita' | 'cliente' | 'equipo'; limita: string; porQue: string; valor: string }
@@ -20,6 +21,7 @@ export async function catalogoEsperas(): Promise<FilaLimite[]> {
     acceso_correo: 'Un enlace por minuto y correo',
     reconexion_llamada: 'Una reconexión cada 2 minutos',
     ayuda_cliente: 'Un aviso por hora por cliente',
+    ayuda_mensajes: `Máximo ${MAX_AYUDA_HORA} mensajes por hora por cliente`,
     eliminar_cuenta_enlace: 'Un enlace cada 10 minutos por cliente',
     chat_limite: '10 mensajes por hora y 50 por día por conexión',
     postulacion_conexion: '50 postulaciones por hora por conexión',

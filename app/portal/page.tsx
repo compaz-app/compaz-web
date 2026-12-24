@@ -1,7 +1,7 @@
 // Portal nuevo del cliente (por etapas reemplaza a /dashboard). Una sola tarjeta que dice dónde está y qué sigue, con la barra de 6 pasos.
 // Hoy solo lo ve el equipo en vista previa de un cliente (?preview=<id>) mientras el ajuste `portal_nuevo` esté en 0.
 import { redirect } from 'next/navigation'
-import { requireAuth, getClienteActivo, isAdminEmail } from '@/lib/auth'
+import { requireAuth, usuarioVerificado, getClienteActivo, isAdminEmail } from '@/lib/auth'
 import { clienteVePortalNuevo } from '@/lib/portal-activacion'
 import { accesoPortal, cargarPortal, refrescoRapido } from '@/lib/portal'
 import Pasos from '@/components/ui/base/Pasos'
@@ -22,6 +22,10 @@ import { ventanaVigente, marcarVentana } from '@/lib/cron'
 import { pestanaDeSec, esParteCuenta } from '@/lib/portal-secciones'
 import { contarNovedadesSinAbrir, marcarNovedadesAbiertas, listarAvisosPortal, type AvisoPortal } from '@/lib/novedades'
 import AjusteMovil from '@/components/portal/AjusteMovil'
+import Link from 'next/link'
+import AyudaPortal from '@/components/portal/AyudaPortal'
+import { mensajesDeAyuda } from '@/lib/ayuda-portal'
+import { esTemaAyuda, rutaAyuda } from '@/lib/ayuda-portal-tipos'
 import CampanaAvisos from '@/components/portal/CampanaAvisos'
 import { marcarReporteVisto } from '@/lib/reporte-visto'
 import { contarMensajesSinLeer, marcarChatLeido } from '@/lib/portal-mensajes'
@@ -29,10 +33,13 @@ import { contarMensajesSinLeer, marcarChatLeido } from '@/lib/portal-mensajes'
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Mi portal', robots: { index: false, follow: false } }
 
-export default async function PortalPage({ searchParams }: { searchParams: Promise<{ preview?: string; sec?: string }> }) {
+export default async function PortalPage({ searchParams }: { searchParams: Promise<{ preview?: string; sec?: string; ayuda?: string; tema?: string }> }) {
+  const { preview, sec, ayuda, tema } = await searchParams
+  const enAyuda = ayuda === '1'
+  // El correo de respuesta trae aquí: sin sesión, el login recuerda el destino.
+  if (enAyuda && !(await usuarioVerificado()).data.user) redirect(`/login?returnTo=${encodeURIComponent(rutaAyuda())}`)
   const session = await requireAuth()
-  const { preview, sec } = await searchParams
-  const pestana = pestanaDeSec(sec)
+  const pestana = enAyuda ? null : pestanaDeSec(sec)
   const esAdmin = isAdminEmail(session.user.email ?? '')
   // Cliente bloqueado o eliminado: fuera, aunque su sesión siga vigente.
   if (!esAdmin && !(await getClienteActivo())) redirect('/login?error=bloqueado')
@@ -61,16 +68,18 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
     else [avisosNuevos, mensajesNuevos] = await Promise.all([contarNovedadesSinAbrir(uid), contarMensajesSinLeer(uid)])
     avisos = await listarAvisosPortal(uid)
   }
-  const datos = pestana === 'inicio' ? null : await cargarDatosPortal(uid)
+  const datos = !pestana || pestana === 'inicio' ? null : await cargarDatosPortal(uid)
+  const mensajes = enAyuda ? await mensajesDeAyuda(uid) : []
   return (
     <main className="mx-auto max-w-xl space-y-5 px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-2xl lg:pb-12">
       {esAdmin && <Aviso tono="advertencia">Vista previa del portal nuevo de {portal.nombre || 'este cliente'}. Los botones de acción no se ejecutan en la vista previa.</Aviso>}
       <header className="flex items-center justify-between">
         <span className="text-lg font-extrabold text-morado-medio">Compaz</span>
-        <span className="flex items-center gap-1 text-base text-morado-claro">Hola, {portal.nombre.split(' ')[0] || 'bienvenido'}{!esAdmin && <CampanaAvisos avisos={avisos} nuevos={avisosNuevos} />}</span>
+        <span className="flex items-center gap-1 text-base text-morado-claro">Hola, {portal.nombre.split(' ')[0] || 'bienvenido'}<Link href={rutaAyuda({ preview: esAdmin ? preview : null })} aria-current={enAyuda ? 'page' : undefined} className={`ml-1 inline-flex min-h-11 items-center rounded-full border px-3 text-base font-bold ${enAyuda ? 'border-morado-medio bg-morado-medio text-blanco' : 'border-borde bg-blanco text-morado-medio hover:bg-fondo-claro'}`}>Ayuda</Link>{!esAdmin && <CampanaAvisos avisos={avisos} nuevos={avisosNuevos} />}</span>
       </header>
       <NavPortal actual={pestana} preview={esAdmin ? preview : null} insignias={{ visitas: mensajesNuevos }} />
-      {pestana !== 'inicio' && <TarjetaEstado tarjeta={tarjetaParaPestana(portal.tarjeta, pestana)} compita={null} visitaId={portal.estado.visitaId} solicitudId={portal.estado.solicitudId} estado={portal.estado.codigo} vistaPrevia={esAdmin} />}
+      {enAyuda && <AyudaPortal mensajes={mensajes} tema={esTemaAyuda(tema) ? tema : null} preview={esAdmin ? preview : null} />}
+      {pestana && pestana !== 'inicio' && <TarjetaEstado tarjeta={tarjetaParaPestana(portal.tarjeta, pestana)} compita={null} visitaId={portal.estado.visitaId} solicitudId={portal.estado.solicitudId} estado={portal.estado.codigo} vistaPrevia={esAdmin} />}
       {pestana === 'inicio' && (
         <>
           <Pasos pasos={portal.pasos} actual={portal.estado.paso} />

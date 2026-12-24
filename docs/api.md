@@ -236,3 +236,9 @@ Pública. Devuelve los precios vigentes (`hora`, `mandado`, `planes.{carta,quinc
 - `POST /api/admin/anular-pago { pago_id, motivo }`: el motivo es obligatorio.
 - `GET /api/llamada/info?sala=` y `/llamada/<sala>`: piden enlace firmado, administrador o el cliente de esa visita; la sala de Daily es privada.
 - `asignar-rapido` lleva el token en la URL a propósito (un solo uso, vence, confirmación por POST).
+
+## Ayuda del portal
+
+`POST /api/portal/ayuda` `{ tema, texto }`: el cliente con sesión le escribe al equipo. `tema`: `visita`, `plan`, `pagina`, `sugerencia` u `otra`. Responde `{ agregado }` (true si se sumó a una tarea abierta) o 429 con la razón al pasar de 5 mensajes por hora.
+
+`POST /api/admin/responder-ayuda` `{ flag_id, texto }`: permiso `atender`. Guarda la respuesta, avisa al cliente y cierra la tarea. Responde `{ enviado, correo }` (`correo: false` si el correo falló; la respuesta queda en el portal).

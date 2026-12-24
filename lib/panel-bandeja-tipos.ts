@@ -24,7 +24,7 @@ export const ETIQUETA_TIPO: Record<string, string> = {
   visita_alargada: 'Visita alargada',
   pago_escalado: 'Pago', pago_insistido: 'Pago',
   cita_sin_confirmar: 'Cita sin confirmar', cita_sin_telegram: 'Cita sin confirmar',
-  cliente_pide_ayuda: 'Duda sin resolver',
+  cliente_pide_ayuda: 'Duda sin resolver', ayuda_portal: 'Mensaje de cliente',
   cliente_sin_respuesta: 'Sin respuesta',
   contacto_externo: 'Contacto bloqueado',
   cuenta_pausada: 'Cuenta en pausa',
@@ -97,7 +97,7 @@ export type AccionTarea =
   | { tipo: 'sitio'; texto: string; info: string; visitaId: string }
   /** Visita detenida porque el cliente dijo «no es mi compita»: el administrador decide si continúa o se cancela. */
   | { tipo: 'identidad'; texto: string; info: string; visitaId: string }
-  | { tipo: 'responder'; texto: string; info: string }
+  | { tipo: 'responder'; texto: string; info: string; /** A quién: el compita por Telegram o el cliente en su portal. */ a: 'compita' | 'cliente' }
   /** `resumen`: una línea corta y visible de por qué está apagado y cuándo vuelve (el detalle va en el ⓘ, en `motivo`). */
   | { tipo: 'bloqueada'; texto: string; motivo: string; resumen?: string }
 
@@ -139,6 +139,7 @@ export function claseInsistir(t: { tipo: string | null; reportado_por: string; e
   return null
 }
 export const INFO_RESPONDER_DUDA = 'Escribes la respuesta aquí y el bot la envía al Telegram del compita, como mensaje del equipo de Compaz. Al enviarla, la tarea se cierra y queda anotado quién respondió. No incluyas teléfonos ni correos: el sistema no los pasa.'
+export const INFO_RESPONDER_AYUDA = 'Escribes la respuesta aquí y el cliente la lee en su portal, como mensaje del equipo de Compaz. También le llega un correo que avisa que hay respuesta. Al enviarla, la tarea se cierra y queda anotado quién respondió. No incluyas teléfonos ni correos: el sistema no los pasa.'
 export const INFO_IDENTIDAD_ABRIR = 'Abre una ventana con las dos decisiones: continuar si ya comprobaste que es el compita, o cancelar la visita sin costo para el cliente y bloquear al compita. Solo el administrador puede decidir.'
 export const INFO_IDENTIDAD_CONTINUAR = 'Úsalo solo si ya comprobaste que la persona es el compita: llamaste al cliente y al compita, o hiciste una videollamada corta. La visita continúa, el compita recibe el aviso por Telegram y el cliente ve que el equipo verificó. Queda anotado quién lo decidió.'
 export const INFO_IDENTIDAD_CANCELAR = 'Cancela la visita sin costo para el cliente (no se descuenta de su plan) y le avisa de forma neutra. Bloquea al compita hasta que revises el caso y le avisa que no entre. Queda anotado quién lo decidió. No se puede deshacer desde aquí.'

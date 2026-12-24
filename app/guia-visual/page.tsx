@@ -1,4 +1,6 @@
 // Guía visual interna: los componentes base y los tokens, para revisar a 375, 768 y 1280 px. No existe en producción.
+import AyudaPortal from '@/components/portal/AyudaPortal'
+import type { MensajeAyuda } from '@/lib/ayuda-portal-tipos'
 import { notFound } from 'next/navigation'
 import Boton from '@/components/ui/base/Boton'
 import Tarjeta from '@/components/ui/base/Tarjeta'
@@ -10,6 +12,12 @@ import { CODIGOS_ESTADO, pasoDe } from '@/lib/estado-cliente'
 import { tarjetaDelEstado } from '@/lib/portal-estados'
 
 export const metadata = { title: 'Guía visual', robots: { index: false, follow: false } }
+
+const AYUDA_EJEMPLO: MensajeAyuda[] = [
+  { id: '1', tema: 'plan', autor: 'cliente', texto: '¿Hasta cuándo puedo usar las visitas de este mes?', creado_en: '2026-12-20T14:00:00Z', abierto: false },
+  { id: '2', tema: 'plan', autor: 'equipo', texto: 'Hasta el 5 de enero. La fecha exacta está en Mi cuenta, Mi plan y pagos.', creado_en: '2026-12-20T16:30:00Z', abierto: false },
+  { id: '3', tema: 'visita', autor: 'cliente', texto: 'El compita llegó una hora tarde y nadie nos avisó.', creado_en: '2026-12-22T19:10:00Z', abierto: true },
+]
 
 export default function GuiaVisual() {
   if (process.env.NODE_ENV === 'production') notFound()
@@ -59,6 +67,14 @@ export default function GuiaVisual() {
               </div>
             )
           })}
+        </div>
+      </Tarjeta>
+
+      <Tarjeta>
+        <h2 className="text-lg font-extrabold text-morado-profundo">Portal del cliente: Ayuda</h2>
+        <div className="mt-4 grid gap-6">
+          <AyudaPortal tema={null} mensajes={AYUDA_EJEMPLO} preview="ejemplo" />
+          <AyudaPortal tema="visita" mensajes={AYUDA_EJEMPLO.slice(2)} preview="ejemplo" />
         </div>
       </Tarjeta>
 

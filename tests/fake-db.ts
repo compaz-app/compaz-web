@@ -56,6 +56,7 @@ const DEFAULTS: Record<string, () => Row> = {
   ajustes_historial: () => ({ cambiado_en: nowIso(), vigente_desde: nowIso() }),
   cancelaciones: () => ({ id: randomUUID(), horas_de_aviso: null, tardia: false, motivo: null, justificada: false, justificada_por: null, justificada_en: null, visita_id: null, solicitud_id: null, cuenta_como_usada: false, visita_creada_en: null, creado_en: nowIso() }),
   fotos_privadas: () => ({ id: randomUUID(), visita_id: null, solicitud_id: null, usuario_id: null, borrada_en: null, creado_en: nowIso() }),
+  mensajes_ayuda: () => ({ id: randomUUID(), creado_en: nowIso() }),
   avisos: () => ({ id: randomUUID(), estado: 'pendiente', intentos: 0, variables: {}, error: null, accion_en: null, plazo_accion_hasta: null, ultimo_intento_en: null, respaldo_de: null, entidad: null, entidad_id: null, paso: null, programado_para: nowIso(), creado_en: nowIso() }),
   cmc_sincronizaciones: () => ({ id: randomUUID(), recibida_en: nowIso(), motivo: null, resumen: {}, cambios: [] }),
   postulaciones: () => ({ id: randomUUID(), clasificacion: 'nueva', resolucion: null, airtable_id: null, airtable_estado: 'pendiente', utm_source: null, utm_medium: null, utm_campaign: null, recibida_en: nowIso() }),

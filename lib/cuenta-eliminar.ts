@@ -206,6 +206,7 @@ async function cerrarCuentaCliente(id: string, ahora: Date, actor: ActorEvento, 
       bien = (await paso('reportes de visita', admin.from('reportes_visita').update({ novedad: null, resumen_ia: null }).in('visita_id', visitaIds))) && bien
       bien = (await paso('visitas', admin.from('visitas').update({ direccion: null, ficha_personas: null }).eq('usuario_id', id))) && bien
     }
+    bien = (await paso('mensajes de ayuda', admin.from('mensajes_ayuda').delete().eq('usuario_id', id))) && bien
     bien = (await paso('reseñas', admin.from('resenas').update({ texto: '(texto eliminado)' }).eq('cliente_id', id))) && bien
     bien = (await paso('solicitudes', admin.from('solicitudes').update({ mensaje: '' }).eq('cliente_id', id))) && bien
     bien = (await olvidarNombreEn('cliente', id, antes?.nombre)) && bien
