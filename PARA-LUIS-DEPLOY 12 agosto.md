@@ -1,3 +1,5 @@
+> **VENCIDO (2026-12-23). No sigas estas instrucciones.** Se conservan solo como historia. Los PR y las ramas que menciona ya no aplican, y la rama de producción es siempre `main`. La forma de trabajar vigente está en `CLAUDE.md`, sección 0.
+
 # Para Luis — Publicar cambios en micompaz.com
 
 Hay dos PRs listos en GitHub. Hazlos en orden.

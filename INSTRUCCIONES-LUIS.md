@@ -1,3 +1,5 @@
+> **VENCIDO (2026-12-23). No sigas estas instrucciones.** Se conservan solo como historia. Los PR y las ramas que menciona ya no aplican, y la rama de producción es siempre `main`. La forma de trabajar vigente está en `CLAUDE.md`, sección 0.
+
 # Instrucciones para Luis — Compaz
 
 Hay tres cosas que hacer. La primera activa todos los cambios visuales y de copy en el sitio. La segunda blinda el formulario contra bots. La tercera protege el código fuente.

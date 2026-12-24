@@ -20,6 +20,8 @@ npm install
 
 ### 2. Variables de entorno
 
+> Antes de nada, prepara el ambiente de prueba: [`docs/entorno-de-pruebas-y-respaldos.md`](docs/entorno-de-pruebas-y-respaldos.md). En tu computador nunca se trabaja con la base de producción.
+
 Crea `.env.local` con:
 
 ```env

@@ -7,6 +7,29 @@
 - **Datos:** quedan clientes y compitas copiados de producción en noviembre; falta decidir cuáles se borran.
 - **Pausa:** el plan gratuito pausa la base si pasa días sin uso; se reactiva desde Supabase.
 
+## Preparar un computador nuevo (Luis o un programador)
+1. Pide acceso al proyecto de prueba en Supabase. Las claves se copian de Settings, API: no se mandan por chat ni se suben al repositorio.
+2. Crea `.env.development.local` en la raíz con esto:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://qrhkzlzblaknzsxqfney.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+RESEND_API_KEY=
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_ADMIN_CHAT_ID=
+DAILY_API_KEY=
+GOOGLE_SHEET_ID=
+GOOGLE_SERVICE_ACCOUNT_EMAIL=
+GOOGLE_PRIVATE_KEY=
+NEXT_PUBLIC_GA_MEASUREMENT_ID=
+ANTHROPIC_API_KEY=
+```
+
+3. Llena solo las dos claves de Supabase, las del proyecto de prueba. Las demás se dejan vacías a propósito: así nada le escribe a gente real.
+4. Corre `npm run dev`. Next debe mostrar `.env.development.local` en la línea «Environments».
+
 Lo que sigue es el plan original (2026-11-12). Entonces **local y producción compartían la misma base de Supabase**: cualquier prueba hecha desde tu computadora (cerrar una visita, eliminar una cuenta, registrar un pago) escribe en producción. Mientras todos los datos sean de prueba no pasa nada; **antes del primer cliente real que pague** hay que separarlas y tener respaldos. Esto es lo que debes hacer tú (necesita tu cuenta de Supabase y Netlify), en orden.
 
 ## 1. Proyecto de pruebas (≈ 30 minutos)
