@@ -1,3 +1,4 @@
+import { DIAS_ENLACE_INSCRIPCION } from '@/lib/vigencia-planilla'
 import Anthropic from '@anthropic-ai/sdk'
 import { sendEmail, SITE_URL } from '@/lib/email'
 import { esc as escapeHtml } from '@/lib/html'
@@ -95,7 +96,7 @@ export async function sendInvitacionPlanillaCmc(email: string, nombre: string, e
         <p style="font-size: 16px; color: #1A0A3C;">Hola <strong>${escapeHtml(nombre)}</strong>, fuiste habilitado para trabajar con Compaz. El siguiente paso es completar tu inscripción: tus datos, tu cédula y tu certificado de antecedentes penales.</p>
         <p style="font-size: 15px; color: #4A3B6B;">Ten a la mano tu cédula, tu certificado de antecedentes (PDF o foto) y el nombre y teléfono de 2 personas con quienes trabajaste hace poco. Reserva unos 5 minutos.</p>
         <p style="text-align: center; padding: 12px 0;"><a href="${enlace}" style="background: #FF6B2B; color: #FFFFFF; padding: 14px 28px; border-radius: 12px; text-decoration: none; font-weight: 700;">Completar mi inscripción</a></p>
-        <p style="font-size: 14px; color: #6B5C90;">El enlace es personal y vale 14 días. Al terminar, te explicamos cómo activar Telegram.</p>
+        <p style="font-size: 14px; color: #6B5C90;">El enlace es personal y <strong>tienes solo ${DIAS_ENLACE_INSCRIPCION} días</strong> para completar tu inscripción: después se vence. Si ya venció, escríbenos a hola@micompaz.com y te enviamos uno nuevo. Al terminar, te explicamos cómo activar Telegram.</p>
         <p style="font-size: 13px; color: #6B5C90;">${AVISO_FRAUDE}</p>
       </div>
     `,

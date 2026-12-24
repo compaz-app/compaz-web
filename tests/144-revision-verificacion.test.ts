@@ -278,7 +278,7 @@ describe('«Enviar planilla» a un compita del CMC que no la completó (2026-12-
   test('la vista previa no envía nada; confirmar manda el correo con el enlace y lo devuelve', async () => {
     const c = sinPlanilla(); adm()
     const p = await (await previaPlanilla(req(`/api/admin/enviar-planilla?compita_id=${c.id}`))).json()
-    assert.equal(p.data.nombre, 'Carlos Lira'); assert.equal(p.data.correo, true); assert.equal(p.data.vigencia, 14)
+    assert.equal(p.data.nombre, 'Carlos Lira'); assert.equal(p.data.correo, true); assert.equal(p.data.vigencia, 3)
     assert.equal(emailsA('carlos@mail.test').length, 0); assert.equal(db.rows('onboarding_tokens').length, 0)
     const r = await (await enviar(c.id)).json()
     assert.equal(r.data.correo, true); assert.match(r.data.enlace, /\/onboarding\?token=/)

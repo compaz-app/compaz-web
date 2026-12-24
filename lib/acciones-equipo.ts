@@ -1,5 +1,6 @@
 // Acciones del equipo sobre cuentas, visitas, tareas y reseñas (A-02 de la auditoría). Antes cada ruta de /api/admin tenía sus consultas dentro; ahora
 // viven aquí y las rutas solo autentican, validan el cuerpo y responden. Cada función devuelve un resultado, nunca una respuesta HTTP.
+import { DIAS_ENLACE_INSCRIPCION } from '@/lib/vigencia-planilla'
 import { limpiarImagen } from '@/lib/imagen'
 import { novedadInformativa } from '@/lib/novedades'
 import { anotarEventoChat } from '@/lib/chat-eventos'
@@ -94,7 +95,7 @@ export async function forzarCierreVisita(visitaId: string, actorCorreo: string):
 // ── Cuentas ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export async function generarInvitacionCompita(actorCorreo: string): Promise<Res<{ url: string; token: string }>> {
   const token = randomBytes(20).toString('hex')
-  const { error } = await createAdminSupabase().from('onboarding_tokens').insert({ token, expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(), usado: false })
+  const { error } = await createAdminSupabase().from('onboarding_tokens').insert({ token, expires_at: new Date(Date.now() + DIAS_ENLACE_INSCRIPCION * 86_400_000).toISOString(), usado: false })
   if (error) return mal(500, 'No se pudo generar el enlace')
   await anotarAccion(actorCorreo, 'generó un enlace de registro de compita')
   return bien({ url: `${process.env.NEXT_PUBLIC_SITE_URL}/onboarding?token=${token}`, token })

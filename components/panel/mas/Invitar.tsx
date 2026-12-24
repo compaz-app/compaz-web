@@ -9,7 +9,7 @@ import PersonaPrueba from '@/components/panel/mas/PersonaPrueba'
 import { cuandoLinea } from '@/lib/panel-personas-tipos'
 import type { InvitadoPendiente } from '@/lib/panel-invitaciones'
 
-const INFO = 'Para sumar personas sin que se registren solas. A un cliente se le crea la cuenta y recibe un correo con su enlace de acceso. Para un compita se genera un enlace de registro que dura 7 días y que tú le mandas. Si el cliente ya está registrado no se le reinvita: que pida un enlace nuevo en la página de entrada.'
+const INFO = 'Para sumar personas sin que se registren solas. A un cliente se le crea la cuenta y recibe un correo con su enlace de acceso. Para un compita se genera un enlace de registro que dura 3 días y que tú le mandas. Si el cliente ya está registrado no se le reinvita: que pida un enlace nuevo en la página de entrada.'
 const CAMPO = 'min-h-9 w-full rounded-lg border border-borde bg-blanco px-2 text-sm'
 
 // Invitar: un cliente por correo, o un enlace de registro para un compita. Las rutas piden el permiso "invitar" en el servidor.
@@ -88,9 +88,9 @@ export default function Invitar({ pendientes = [] }: { pendientes?: InvitadoPend
       </div>
 
       <div className="space-y-2">
-        <div className="flex items-center gap-1"><TituloSeccion>Enlace de registro para un compita</TituloSeccion><InfoBoton que="Qué es esto" texto="Genera un enlace de un solo uso, válido 7 días, que lleva al formulario de registro del compita. Tú se lo mandas por el canal que prefieras." /></div>
+        <div className="flex items-center gap-1"><TituloSeccion>Enlace de registro para un compita</TituloSeccion><InfoBoton que="Qué es esto" texto="Genera un enlace de un solo uso, válido 3 días, que lleva al formulario de registro del compita. Tú se lo mandas por el canal que prefieras." /></div>
         <div className="space-y-2 rounded-xl border border-borde bg-blanco p-3">
-          <Boton tamano="compacto" variante="secundario" cargando={generando} onClick={generarEnlace} info="Crea un enlace nuevo de registro de compita, válido 7 días. Cada vez que lo pulsas se crea uno distinto.">Generar enlace</Boton>
+          <Boton tamano="compacto" variante="secundario" cargando={generando} onClick={generarEnlace} info="Crea un enlace nuevo de registro de compita, válido 3 días. Cada vez que lo pulsas se crea uno distinto.">Generar enlace</Boton>
           {enlace && (
             <div className="flex flex-wrap items-center gap-2">
               <input readOnly value={enlace} aria-label="Enlace de registro" onFocus={(e) => e.currentTarget.select()} className={`${CAMPO} min-w-56 flex-1`} />

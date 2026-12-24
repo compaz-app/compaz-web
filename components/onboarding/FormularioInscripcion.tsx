@@ -356,8 +356,8 @@ function OnboardingForm({ vistaPrevia }: { vistaPrevia: boolean }) {
     return (
       <div style={s.center}>
         <div style={s.card}>
-          <h2 style={s.h2}>Enlace inválido o vencido</h2>
-          <p style={{ color: '#6B5C90', marginTop: '8px' }}>Este enlace no sirve o ya se usó. Pide uno nuevo al equipo de Compaz.</p>
+          <h2 style={s.h2}>Este enlace ya venció o no sirve</h2>
+          <p style={{ color: '#6B5C90', marginTop: '8px' }}>Los enlaces de inscripción valen 3 días y se usan una sola vez. Escríbenos a <a href="mailto:hola@micompaz.com">hola@micompaz.com</a> y te enviamos uno nuevo.</p>
         </div>
       </div>
     )

@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.16.1-beta.1 (2026-12-24)
+
+El enlace para completar la inscripción del compita vale 3 días (antes 14, o 7 el de Invitar). El correo y la pantalla de enlace vencido dicen que escriban para recibir otro. Los ya enviados conservan su plazo. Sin migraciones.
+
 ## 1.16.0-beta.1 (2026-12-23)
 
 Botón «Ayuda» en el portal del cliente, junto a la campana y visible en todas las pestañas (`/portal?ayuda=1`, con el tema en la dirección). El cliente elige un tema y le escribe al equipo; el mensaje abre una tarea «Mensaje de cliente» en la Bandeja (una por tema; lo que agregue se suma) y el equipo responde desde ahí. La respuesta se lee en el portal, suena en la campana y sale un correo que avisa sin copiar el texto. Un problema con una visita es urgente y suena por Telegram, también sin el texto. Máximo 5 mensajes por hora. El texto vive solo en `mensajes_ayuda` y se borra al anonimizar la cuenta. Lógica en `lib/ayuda-portal.ts`, prueba 154. Migración `20261223_mensajes_ayuda.sql`, ya aplicada en producción. Además, la prueba 153 impide que el código vuelva a crear o usar contraseñas.

@@ -458,7 +458,7 @@ export const ENTRADAS: EntradaManual[] = [
     pasos: [
       'Abre Más, Invitar.',
       'Para un cliente: escribe su nombre y correo y toca "Enviar invitación". Recibe un correo con su enlace para entrar, sin contraseña.',
-      'Para un compita: toca "Generar enlace", cópialo y mándaselo. Lleva al formulario de registro y vale 7 días.',
+      'Para un compita: toca "Generar enlace", cópialo y mándaselo. Lleva al formulario de registro y vale 3 días.',
     ],
     despues: 'Si el cliente ya estaba registrado no se le reinvita: que pida un enlace nuevo en la página de entrada. Los postulantes que llegan por la página se ven en Más, Postulaciones y origen, con la campaña desde la que llegaron.',
     permiso: 'invitar', pantalla: 'invitar', busca: ['invitacion', 'registro', 'postulacion', 'reclutar'],

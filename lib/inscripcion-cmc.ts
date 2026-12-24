@@ -3,8 +3,9 @@
 import { randomBytes } from 'crypto'
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { sendInvitacionPlanillaCmc } from '@/lib/resend'
+import { DIAS_ENLACE_INSCRIPCION } from '@/lib/vigencia-planilla'
 
-const VIGENCIA_DIAS = 14
+const VIGENCIA_DIAS = DIAS_ENLACE_INSCRIPCION
 
 /** Lo que la planilla ya sabe del compita del CMC: se precarga para que solo corrija y complete lo que falta. */
 export interface PrecargaCmc {
