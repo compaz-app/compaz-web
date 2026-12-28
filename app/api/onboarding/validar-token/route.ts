@@ -11,5 +11,5 @@ export async function GET(req: NextRequest) {
   if (new Date(r.inv.expires_at) < new Date()) return NextResponse.json({ valido: false })
 
   // Si la invitación es de un compita del CMC, se devuelve su nombre y correo para precargar el formulario.
-  return NextResponse.json({ valido: true, precarga: r.precarga })
+  return NextResponse.json({ valido: true, precarga: r.precarga, vence: r.inv.expires_at })
 }

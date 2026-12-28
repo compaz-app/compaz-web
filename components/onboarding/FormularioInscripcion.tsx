@@ -7,7 +7,7 @@ import { ZONAS_MUNICIPIOS as ZONAS } from '@/lib/venezuela'
 import { colors } from '@/lib/design'
 import { horasLibresSemana, HORAS_MINIMAS_SEMANA } from '@/lib/compita-perfil'
 import TelefonoVE from '@/components/onboarding/TelefonoVE'
-import PantallaInicio from '@/components/onboarding/PantallaInicio'
+import PantallaInicio, { AvisoPlazo } from '@/components/onboarding/PantallaInicio'
 import EjemplosFotoDocumento from '@/components/onboarding/EjemplosFotoDocumento'
 import SubidaDocumento, { type DocumentoSubido } from '@/components/onboarding/SubidaDocumento'
 import { AVISO_FRAUDE } from '@/lib/avisos-seguridad'
@@ -102,6 +102,7 @@ function OnboardingForm({ vistaPrevia }: { vistaPrevia: boolean }) {
   const [editToken, setEditToken] = useState<string | null>(null)
   const [corrigiendo, setCorrigiendo] = useState(false)
   const [tokenValido, setTokenValido] = useState<boolean | null>(null)
+  const [vence, setVence] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [errorForm, setErrorForm] = useState<string | null>(null)
   const [fotoPreview, setFotoPreview] = useState<string | null>(null)
@@ -206,6 +207,7 @@ function OnboardingForm({ vistaPrevia }: { vistaPrevia: boolean }) {
       .then((r) => r.json())
       .then((d) => {
         setTokenValido(d.valido ?? false)
+        setVence(d.vence ?? null)
         // Compita del CMC: su nombre y correo ya se conocen.
         if (d.precarga) {
           const p = d.precarga
@@ -409,7 +411,7 @@ function OnboardingForm({ vistaPrevia }: { vistaPrevia: boolean }) {
     return (
       <div style={{ minHeight: '100vh', background: colors.fondoCrudo, fontFamily: 'Inter, sans-serif' }}>
         <BarraProgreso paso={1} />
-        <PantallaInicio onEmpezar={() => setPaso(1)} />
+        <PantallaInicio vence={vence} onEmpezar={() => setPaso(1)} />
       </div>
     )
   }
@@ -419,6 +421,7 @@ function OnboardingForm({ vistaPrevia }: { vistaPrevia: boolean }) {
       <BarraProgreso paso={Math.max(paso, 1)} />
       <div style={{ maxWidth: '640px', margin: '0 auto', padding: '40px 20px 100px' }}>
         <h1 style={s.h1}>Bienvenido a Compaz</h1>
+        {vence && <AvisoPlazo vence={vence} />}
         <p style={{ color: '#6B5C90', marginBottom: tieneBorrador ? '12px' : '32px', lineHeight: '1.6' }}>
           Completa tu perfil para recibir solicitudes. Mientras más datos llenes, más posibilidades tienes de ser habilitado en la plataforma.
         </p>

@@ -8,10 +8,17 @@ const A_MANO = [
   'Una foto tuya, de frente y con buena luz',
 ]
 
-export default function PantallaInicio({ onEmpezar }: { onEmpezar: () => void }) {
+/** Hasta cuándo sirve el enlace, en la hora del teléfono de quien lo abre. */
+export function AvisoPlazo({ vence }: { vence: string }) {
+  const hasta = new Date(vence).toLocaleString('es-VE', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })
+  return <p role="status" className="mt-4 rounded-2xl bg-amarillo-claro px-4 py-3 text-base font-bold leading-relaxed text-morado-profundo">Tienes hasta el {hasta} para completar tu inscripción. Después el enlace se vence.</p>
+}
+
+export default function PantallaInicio({ onEmpezar, vence = null }: { onEmpezar: () => void; vence?: string | null }) {
   return (
     <div className="mx-auto max-w-xl px-5 pb-16 pt-10">
       <h1 className="font-display text-3xl font-extrabold text-morado-profundo">Antes de empezar</h1>
+      {vence && <AvisoPlazo vence={vence} />}
       <p className="mt-6 text-base font-semibold text-texto-oscuro">Ten a la mano:</p>
       <ol className="mt-3 space-y-3">
         {A_MANO.map((t, i) => (

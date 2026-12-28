@@ -6,7 +6,7 @@ Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = ar
 
 ## 1.16.1-beta.1 (2026-12-24)
 
-El enlace para completar la inscripción del compita vale 3 días (antes 14, o 7 el de Invitar). El correo y la pantalla de enlace vencido dicen que escriban para recibir otro. Los ya enviados conservan su plazo. Sin migraciones.
+El enlace para completar la inscripción del compita vale 3 días (antes 14, o 7 el de Invitar). El correo y la pantalla de enlace vencido dicen que escriban para recibir otro. El formulario muestra hasta qué día y hora se puede completar. Los ya enviados conservan su plazo. Sin migraciones.
 
 ## 1.16.0-beta.1 (2026-12-23)
 
