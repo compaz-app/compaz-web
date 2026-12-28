@@ -10,7 +10,7 @@
   "app/globals.css": 2,
   "app/login/LoginForm.tsx": 27,
   "app/page.tsx": 54,
-  "app/pago/page.tsx": 53,
+  "app/pago/page.tsx": 52,
   "app/privacidad/page.tsx": 6,
   "app/reagendar/[token]/page.tsx": 17,
   "app/sala/[token]/SalaEntrevista.tsx": 34,

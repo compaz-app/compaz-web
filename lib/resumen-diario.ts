@@ -27,7 +27,7 @@ export async function enviarResumenesDiarios(admin: Admin = createAdminSupabase(
   const r = { enviados: 0, omitidos: 0 }
   try {
     const desde = new Date(ahora.getTime() - 24 * 3_600_000).toISOString()
-    const { data } = await admin.from('novedades_cliente').select('usuario_id, titulo').in('tipo', [...TIPOS_RESUMEN_DIARIO]).is('vista_en', null).gte('created_at', desde).limit(500)
+    const { data } = await admin.from('novedades_cliente').select('usuario_id, titulo').in('tipo', [...TIPOS_RESUMEN_DIARIO]).is('vista_en', null).gte('creada_en', desde).limit(500)
     const porCliente = new Map<string, string[]>()
     for (const n of (data ?? []) as { usuario_id: string; titulo: string }[]) porCliente.set(n.usuario_id, [...(porCliente.get(n.usuario_id) ?? []), n.titulo])
     const hoy = hoyVE()

@@ -46,11 +46,11 @@ export async function cargarVistaCompita(id: string): Promise<VistaCompita | nul
   const { data: c } = await db.from('compitas').select(CAMPOS).eq('id', id).maybeSingle()
   if (!c) return null
   const [{ data: sol }, { data: vis }] = await Promise.all([
-    db.from('solicitudes').select('id, estado, created_at, usuario_id').eq('compita_id', id).order('created_at', { ascending: false }).limit(15),
+    db.from('solicitudes').select('id, estado, created_at, cliente_id').eq('compita_id', id).order('created_at', { ascending: false }).limit(15),
     db.from('visitas').select('id, estado, created_at').eq('compita_id', id).order('created_at', { ascending: false }).limit(15),
   ])
-  const filas = (sol ?? []) as { id: string; estado: string; created_at: string; usuario_id: string | null }[]
-  const ids = [...new Set(filas.map((s) => s.usuario_id).filter((x): x is string => !!x))]
+  const filas = (sol ?? []) as { id: string; estado: string; created_at: string; cliente_id: string | null }[]
+  const ids = [...new Set(filas.map((s) => s.cliente_id).filter((x): x is string => !!x))]
   const nombres = new Map<string, string>()
   if (ids.length) {
     const { data: us } = await db.from('usuarios').select('id, nombre').in('id', ids)
@@ -59,7 +59,7 @@ export async function cargarVistaCompita(id: string): Promise<VistaCompita | nul
   const { telegram_chat_id, ...perfil } = c as Record<string, unknown> & { telegram_chat_id?: string | null }
   return {
     perfil, telegramVinculado: !!telegram_chat_id,
-    solicitudes: filas.map((s) => ({ id: s.id, estado: s.estado, cliente: (s.usuario_id && nombres.get(s.usuario_id)) || 'Cliente', fecha: s.created_at })),
+    solicitudes: filas.map((s) => ({ id: s.id, estado: s.estado, cliente: (s.cliente_id && nombres.get(s.cliente_id)) || 'Cliente', fecha: s.created_at })),
     visitas: ((vis ?? []) as { id: string; estado: string; created_at: string }[]).map((v) => ({ id: v.id, estado: v.estado, fecha: v.created_at })),
   }
 }

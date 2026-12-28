@@ -114,11 +114,11 @@ export async function confirmarEliminacion(token: string, ahora: Date = new Date
   if (!ok) return { ok: false, motivo: 'enlace_invalido' }
   const visitasCanceladas = await cancelarAbiertas(u.id, ahora)
   await registrarEvento({ entidad: 'cliente', entidadId: u.id, tipo: 'eliminacion_confirmada', actor: `cliente:${u.id}`, datos: { borra_el: borraEl, visitas_canceladas: visitasCanceladas } })
-  await alertaAdmin('actividad', `🗑️ <b>${esc(u.nombre ?? 'Un cliente')}</b> pidió eliminar su cuenta. Se borra el ${borraEl.slice(0, 10)}${visitasCanceladas ? ` y se cancelaron ${visitasCanceladas} visita(s) abiertas sin costo` : ''}. Si tenía saldo, los reembolsos se tratan con el equipo.`, { categoria: 'cuenta_eliminada', entidad: { tipo: 'cliente', id: u.id, nombre: u.nombre ?? 'cliente' } })
+  await alertaAdmin('actividad', `🗑️ <b>${esc(u.nombre ?? 'Un cliente')}</b> pidió eliminar su cuenta. Se cierra el ${borraEl.slice(0, 10)}${visitasCanceladas ? ` y se cancelaron ${visitasCanceladas} visita(s) abiertas sin costo` : ''}. Si tenía saldo, los reembolsos se tratan con el equipo.`, { categoria: 'cuenta_eliminada', entidad: { tipo: 'cliente', id: u.id, nombre: u.nombre ?? 'cliente' } })
   try {
     await sendEmail({
-      to: u.email ?? '', subject: 'Tu cuenta de Compaz se borrará en 7 días',
-      html: `<div style="font-family:Inter,sans-serif;max-width:560px;margin:0 auto;padding:32px;background:#FDFAF6"><p style="color:#4A3B6B;font-size:16px;line-height:1.6">Tu cuenta quedó desactivada y se borrará por completo el ${borraEl.slice(0, 10)}. Si cambias de idea, entra con tu correo antes de esa fecha y la reactivas.</p></div>`,
+      to: u.email ?? '', subject: 'Tu cuenta de Compaz se cerrará en 7 días',
+      html: `<div style="font-family:Inter,sans-serif;max-width:560px;margin:0 auto;padding:32px;background:#FDFAF6"><p style="color:#4A3B6B;font-size:16px;line-height:1.6">Tu cuenta quedó desactivada y se cerrará el ${borraEl.slice(0, 10)}. Si cambias de idea, entra con tu correo antes de esa fecha y la reactivas.</p></div>`,
     })
   } catch (e) { console.error('[cuenta-eliminar] correo de confirmación:', e) }
   return { ok: true, borraEl, visitasCanceladas }
@@ -204,7 +204,7 @@ async function cerrarCuentaCliente(id: string, ahora: Date, actor: ActorEvento, 
     if (visitaIds.length) {
       bien = (await paso('mensajes', admin.from('mensajes').delete().in('visit_id', visitaIds))) && bien
       bien = (await paso('reportes de visita', admin.from('reportes_visita').update({ novedad: null, resumen_ia: null }).in('visita_id', visitaIds))) && bien
-      bien = (await paso('visitas', admin.from('visitas').update({ direccion: null, ficha_personas: null }).eq('usuario_id', id))) && bien
+      bien = (await paso('visitas', admin.from('visitas').update({ direccion: null, personas_en_lugar: null }).eq('usuario_id', id))) && bien
     }
     bien = (await paso('mensajes de ayuda', admin.from('mensajes_ayuda').delete().eq('usuario_id', id))) && bien
     bien = (await paso('reseñas', admin.from('resenas').update({ texto: '(texto eliminado)' }).eq('cliente_id', id))) && bien
@@ -235,13 +235,14 @@ async function cerrarCuentaCliente(id: string, ahora: Date, actor: ActorEvento, 
   return true
 }
 
-/** Limpieza diaria: borra las cuentas que pidieron eliminarse y cuyo plazo de 7 días se cumplió (siempre anonimiza: lo pidió la persona). */
+/** Limpieza diaria: cierra las cuentas cuyo plazo de 7 días se cumplió. Salen de las listas pero su información se CONSERVA (decidido 2026-12-28).
+ * Si la persona exige que se borren sus datos, el administrador lo hace desde su ficha. */
 export async function borrarCuentasVencidas(ahora: Date = new Date()): Promise<{ borradas: number; fallos: number }> {
   const admin = createAdminSupabase()
   const { data } = await admin.from('usuarios').select('id').lte('eliminacion_programada_en', ahora.toISOString()).is('eliminada_en', null)
   let borradas = 0; let fallos = 0
   for (const { id } of (data ?? []) as { id: string }[]) {
-    try { if (await cerrarCuentaCliente(id, ahora, 'sistema', true)) borradas++; else fallos++ } catch (e) { console.error('[cuenta-eliminar] no se pudo borrar', id, e); fallos++ }
+    try { if (await cerrarCuentaCliente(id, ahora, 'sistema', false)) borradas++; else fallos++ } catch (e) { console.error('[cuenta-eliminar] no se pudo borrar', id, e); fallos++ }
   }
   return { borradas, fallos }
 }

@@ -42,7 +42,7 @@ describe('pedir y confirmar', () => {
     assert.ok(Math.abs(dias - PLAZO_BORRADO_DIAS) < 0.01)
     assert.equal(await getClienteActivo(), null) // sin acceso mientras tanto
     assert.ok(avisosAdmin().some((a: any) => /pidió eliminar su cuenta/.test(a.text)))
-    assert.ok(emailsA(c.email).some((e: any) => /se borrará en 7 días/.test(e.subject)))
+    assert.ok(emailsA(c.email).some((e: any) => /se cerrará en 7 días/.test(e.subject)))
   })
   test('el enlace se gasta: usarlo dos veces falla; uno inventado o corto también', async () => {
     const c = mkCliente(); comoCliente(c); await pedir(); const t = tokenDelCorreo(c.email)
@@ -100,22 +100,16 @@ describe('reactivar y borrado definitivo', () => {
     assert.deepEqual(await borrarCuentasVencidas(new Date(Date.now() + 6 * DIA)), { borradas: 0, fallos: 0 })
     assert.equal(fila(c.id).nombre, 'Carlos Ruiz')
   })
-  test('al cumplirse el plazo se vacían los datos personales y se conservan pagos y visitas anónimos', async () => {
+  test('al cumplirse el plazo la cuenta sale de las listas y su información se conserva', async () => {
     const c = mkCliente({ familiar_notas: 'toma pastillas', zona: 'Madrid' }); const m = mkCompita()
-    const v = mkVisita(c, m, { estado: 'terminada', direccion: 'Calle 1, casa 2' })
-    db.seed('mensajes', { visit_id: v.id, contenido: 'hola, mi número es...' })
+    mkVisita(c, m, { estado: 'terminada', direccion: 'Calle 1, casa 2' })
     db.seed('pagos_plan', { usuario_id: c.id, plan: 'quincenal', estado: 'activo' })
-    db.seed('fotos_privadas', { usuario_id: c.id, tipo: 'cliente' })
     await solicitarEliminacion(c.id); await confirmarEliminacion(tokenDelCorreo(c.email))
-    const r = await borrarCuentasVencidas(new Date(Date.now() + 8 * DIA)); assert.deepEqual(r, { borradas: 1, fallos: 0 })
+    assert.deepEqual(await borrarCuentasVencidas(new Date(Date.now() + 8 * DIA)), { borradas: 1, fallos: 0 })
     const u = fila(c.id)
-    for (const k of ['telefono', 'zona', 'familiar_nombre', 'familiar_notas', 'familiar_condicion']) assert.equal(u[k], null, k)
-    assert.equal(u.nombre, 'Cuenta eliminada'); assert.doesNotMatch(u.email, /@mail\.test/); assert.ok(u.eliminada_en)
-    assert.equal(db.rows('mensajes').length, 0)
-    assert.equal(db.rows('visitas')[0].direccion, null)
-    assert.equal(db.rows('pagos_plan').length, 1) // la contabilidad se conserva
-    assert.equal((db as any).bans[c.id], '876000h') // acceso cerrado para siempre (cien años)
-    assert.doesNotMatch(JSON.stringify(db.rows('usuarios')), /Carlos|Madrid|pastillas|\+58 412/)
+    assert.equal(u.nombre, 'Carlos Ruiz (cuenta eliminada)'); assert.equal(u.familiar_notas, 'toma pastillas'); assert.ok(u.eliminada_en)
+    assert.equal(db.rows('visitas')[0].direccion, 'Calle 1, casa 2')
+    assert.equal((db as any).bans[c.id], '876000h')
   })
   test('una cuenta ya borrada no se puede reactivar ni vuelve a procesarse', async () => {
     const c = mkCliente(); await solicitarEliminacion(c.id); await confirmarEliminacion(tokenDelCorreo(c.email))

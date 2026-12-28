@@ -7,8 +7,9 @@ import { validarPerfil, revisarCorreo } from '@/lib/validar'
 import { avisarAdmin } from '@/lib/telegram'
 import { alertaAdmin } from '@/lib/alertas-admin'
 import { normalizarTelefono } from '@/lib/captacion'
+import { esc } from '@/lib/html'
 import { generarTokenPerfil } from '@/lib/compita-tokens'
-import { existePerfilCmcConEmail } from '@/lib/compitas'
+import { existePerfilCmcConEmail, esPostulanteRechazado } from '@/lib/compitas'
 import { leerInvitacion, completarPerfilCmc } from '@/lib/inscripcion-cmc'
 import { validarVerificacion, carpetaPendiente, existeCedula, guardarVerificacion } from '@/lib/verificacion-compita'
 
@@ -48,6 +49,12 @@ export async function POST(req: NextRequest) {
   const compitaCmcId = invitacion?.inv.compita_id ?? null
   if (!compitaCmcId && await existePerfilCmcConEmail(email)) {
     return err('Ya tienes un perfil en Compaz. Revisa tu correo: ahí están los pasos para conectar Telegram.', 409)
+  }
+
+  // Un compita que el equipo ya rechazó no crea un perfil nuevo: se reconoce por correo o teléfono y decide el equipo.
+  if (!esAdmin && !compitaCmcId && await esPostulanteRechazado(email, telefono)) {
+    await alertaAdmin('tarea', `⚠️ <b>${esc(nombre)}</b> volvió a inscribirse y ya había sido rechazado. Revisa su ficha en Personas, Compitas, Rechazados.`)
+    return err('Ya tenemos una postulación tuya en Compaz. Si quieres que la revisemos otra vez, escríbenos a hola@micompaz.com.', 409)
   }
 
   // Verificación de identidad (cédula, antecedentes, redes, referencias, declaración). El administrador puede registrar sin ella.

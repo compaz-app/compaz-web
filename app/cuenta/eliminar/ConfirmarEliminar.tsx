@@ -25,16 +25,16 @@ export default function ConfirmarEliminar({ token }: { token: string }) {
   if (borraEl) return (
     <Tarjeta tono="destacada">
       <h1 className="text-2xl font-extrabold text-morado-profundo">Tu cuenta quedó desactivada</h1>
-      <p className="mt-2 text-lg text-morado-claro">Se borrará por completo el {fecha(borraEl)}. Si cambias de idea, entra con tu correo antes de esa fecha y la reactivas.</p>
+      <p className="mt-2 text-lg text-morado-claro">Se cerrará el {fecha(borraEl)}. Si cambias de idea, entra con tu correo antes de esa fecha y la reactivas.</p>
     </Tarjeta>
   )
   if (!token) return <Aviso tono="peligro">Este enlace no es válido. Pide uno nuevo desde tu portal, en Mi plan.</Aviso>
   return (
     <Tarjeta>
       <h1 className="text-2xl font-extrabold text-morado-profundo">¿Eliminar tu cuenta?</h1>
-      <p className="mt-2 text-lg text-morado-claro">Se desactiva ahora y se borra a los 7 días. Las visitas que tengas programadas se cancelan sin costo.</p>
+      <p className="mt-2 text-lg text-morado-claro">Se desactiva ahora y se cierra a los 7 días. Las visitas que tengas programadas se cancelan sin costo.</p>
       <div className="mt-5 grid gap-3">
-        <Boton variante="primario" onClick={confirmar} cargando={cargando} info="Desactiva tu cuenta ahora y la borra a los 7 días. Si entras antes con tu correo, se reactiva.">Sí, eliminar mi cuenta</Boton>
+        <Boton variante="primario" onClick={confirmar} cargando={cargando} info="Desactiva tu cuenta ahora y la cierra a los 7 días. Si entras antes con tu correo, se reactiva.">Sí, eliminar mi cuenta</Boton>
         <Boton variante="secundario" href="/portal" info="No pasa nada: tu cuenta sigue como estaba.">No, volver</Boton>
       </div>
       {error && <p role="alert" className="mt-3 text-base font-bold text-rojo-oscuro">{error}</p>}

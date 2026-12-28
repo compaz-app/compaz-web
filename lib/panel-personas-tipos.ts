@@ -12,6 +12,7 @@ export interface FilaCompita {
   /** Visitas de los últimos 30 días. */ visitas: number
   /** Promedio 1 a 5 (0 = sin calificaciones). */ rating: number
   /** % de solicitudes respondidas en 30 días (null = no recibió ninguna). */ respuesta: number | null
+  /** El equipo no lo admitió. */ rechazado?: boolean
   /** Horas desde que respondió o hizo una visita (null = nunca). */ inactivoH: number | null
   /** Pendiente: qué le falta para entrar al sistema (perfil lleno y Telegram activo). */ falta?: 'perfil' | 'Telegram' | 'perfil y Telegram'
   /** Cancelaciones del compita en 30 días. */ canc: number
@@ -56,7 +57,7 @@ export function urgCompita(s: FilaCompita): Urgencia {
 }
 export const ORD_URG: Record<Urgencia, number> = { rojo: 0, amarillo: 1, verde: 2 }
 
-export const VISTAS_COMPITA: { id: string; t: string; ayuda?: string; f: (s: FilaCompita) => boolean }[] = [
+const VISTAS_BASE: { id: string; t: string; ayuda?: string; f: (s: FilaCompita) => boolean }[] = [
   // Un compita que todavía no llena su perfil o no activa Telegram no cuenta en el sistema: sale solo en «Pendientes».
   { id: 'todas', t: 'Todos', f: (s) => s.estado !== 'Pendiente' },
   { id: 'disponibles', t: 'Disponibles', ayuda: 'Compitas activos sin ninguna familia asignada ahora.', f: (s) => s.estado === 'Disponible' },
@@ -66,6 +67,11 @@ export const VISTAS_COMPITA: { id: string; t: string; ayuda?: string; f: (s: Fil
   { id: 'pausa', t: 'En pausa', ayuda: 'Compitas pausados por cancelaciones, por compartir contactos o desactivados.', f: (s) => s.estado === 'En pausa' },
   { id: 'pendientes', t: 'Pendientes', ayuda: 'Se registraron o los invitaron, pero todavía no completan el perfil o no activan Telegram. No cuentan en el sistema hasta entonces.', f: (s) => s.estado === 'Pendiente' },
   { id: 'nuevas', t: 'Nuevos sin verificar', ayuda: 'Compitas ya registrados que el equipo aún no ha verificado.', f: (s) => s.estado === 'Nuevo' },
+]
+// Un compita rechazado sale de todas las vistas menos de la suya: su ficha se conserva para reconocerlo si vuelve a postularse.
+export const VISTAS_COMPITA: typeof VISTAS_BASE = [
+  ...VISTAS_BASE.map((v) => ({ ...v, f: (s: FilaCompita) => !s.rechazado && v.f(s) })),
+  { id: 'rechazados', t: 'Rechazados', ayuda: 'Compitas que no pasaron la revisión. No aparecen en las demás listas, pero quedan guardados con su motivo.', f: (s) => !!s.rechazado },
 ]
 
 export type ColumnaCompita = 'nombre' | 'zona' | 'estado' | 'activos' | 'visitas' | 'rating' | 'respuesta' | 'canc' | 'inactivo'

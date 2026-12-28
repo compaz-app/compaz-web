@@ -133,6 +133,17 @@ export async function rechazarCompita(id: string, motivo: string, actorCorreo: s
   return { ok: true }
 }
 
+/** ¿Este correo o teléfono es de alguien que el equipo ya rechazó? */
+export async function esPostulanteRechazado(email: string | null | undefined, telefono: string | null | undefined): Promise<boolean> {
+  const db = createAdminSupabase()
+  for (const [columna, valor] of [['email', email?.trim().toLowerCase()], ['telefono', telefono]] as const) {
+    if (!valor) continue
+    const { data } = await db.from('compitas').select('id').eq(columna, valor).not('rechazado_en', 'is', null).limit(1)
+    if (data?.length) return true
+  }
+  return false
+}
+
 /** Sin su verificación (cédula, antecedentes, referencias y declaración) un compita NUEVO no se verifica (decidido 2026-12-18). */
 export class VerificacionPendiente extends Error {
   constructor(mensaje?: string) {

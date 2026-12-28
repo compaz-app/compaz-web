@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.16.2-beta.1 (2026-12-28)
+
+Arreglos: el pago simulado de un segundo cliente no se registraba; eliminar cuenta fallaba con visitas; resumen diario y «ver como» usaban columnas que no existen; enlace roto en el pago. La cuenta que el cliente elimina ahora sale de las listas y conserva su información. Los compitas rechazados salen de las listas (vista «Rechazados») y no pueden crear un perfil nuevo. Sin migraciones.
+
 ## 1.16.1-beta.1 (2026-12-24)
 
 El enlace para completar la inscripción del compita vale 3 días (antes 14, o 7 el de Invitar). El correo y la pantalla de enlace vencido dicen que escriban para recibir otro. El formulario muestra hasta qué día y hora se puede completar. Los ya enviados conservan su plazo. Sin migraciones.

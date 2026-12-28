@@ -13,6 +13,6 @@ export function retencionDelSistema(a: Pick<Ajustes, 'avisos_retencion_dias' | '
     { id: 'avisos', que: 'Registro de avisos enviados a clientes y compitas (Más, Avisos enviados)', plazo: dias(a.avisos_retencion_dias), dondeCambia: 'Más, Ajustes' },
     { id: 'fotos', que: 'Fotos privadas de llegada, del cliente y del familiar', plazo: dias(a.foto_retencion_dias), dondeCambia: 'Más, Ajustes' },
     { id: 'notas', que: 'Notas internas de las fichas (con el nombre de quien las escribió)', plazo: 'No se borran solas', dondeCambia: 'No se puede cambiar desde el panel' },
-    { id: 'cuentas', que: 'Cuenta que el cliente pide eliminar: se desactiva y se borra su información personal. Pagos y visitas quedan anonimizados', plazo: '7 días', dondeCambia: 'Fijo en el sistema' },
+    { id: 'cuentas', que: 'Cuenta que el cliente pide eliminar: se desactiva y sale de las listas. Su información se conserva; solo se borra si la persona lo exige', plazo: '7 días', dondeCambia: 'Fijo en el sistema' },
   ]
 }

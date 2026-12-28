@@ -312,7 +312,7 @@ function PagoContent() {
         </button>
 
         <p style={{ color: '#9B8AB8', fontSize: '12px', textAlign: 'center', marginTop: '16px', lineHeight: 1.5 }}>
-          Al continuar aceptas los <a href="/terminos" style={{ color: '#9B8AB8' }}>términos del servicio</a> de Compaz.
+          Antes de tu primera visita leerás y aceptarás el contrato del servicio.
         </p>
       </div>
     </div>

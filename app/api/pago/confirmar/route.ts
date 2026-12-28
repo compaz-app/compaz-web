@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
   const revertir = async () => { await admin.from('solicitudes').update({ estado: sol.estado }).eq('id', solicitud_id) }
 
   // Registrar el pago (paquete de visitas) ANTES de crear la visita: esa primera visita cuenta dentro del cupo.
-  const pago = await registrarPago({ usuarioId: sol.cliente_id, tipo: 'plan', plan, metodo: 'otro', referencia: 'pago simulado', registradoPor: 'sistema' })
+  const pago = await registrarPago({ usuarioId: sol.cliente_id, tipo: 'plan', plan, metodo: 'otro', referencia: `pago simulado ${solicitud_id}`, registradoPor: 'sistema' })
   if (!pago.ok) {
     console.error('[pago/confirmar] no se pudo registrar el pago:', pago.error)
     await alertaAdmin('urgente', `⚠️ <b>${esc(clienteNombre)}</b> contrató el plan <b>${esc(planInfo.nombre)}</b> pero no se pudo registrar el pago (sin límite de visitas). Ejecuta la migración de pagos y regístralo desde el panel.`)

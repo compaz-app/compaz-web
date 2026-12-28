@@ -65,7 +65,7 @@ export default function CuentaPersona({ ficha, puedeCuentas, puedeAtender, puede
   const rechazar = puedeCuentas && ficha.tipo === 'compita' && !c.bloqueado && !c.verificado && (
     <AccionCuenta tamano="chico" peligro texto="Rechazar" url="/api/admin/rechazar-compita" cuerpo={{ compita_id: ficha.id }}
       titulo={`Rechazar a ${nombre}`}
-      mensaje="No se admite a este compita: queda inactivo y fuera del mapa. Se guarda el motivo, quién lo rechazó y cuándo. Si luego se lo verifica, el rechazo se borra."
+      mensaje="No se admite a este compita: queda inactivo, fuera del mapa y de las listas (lo ves en la vista Rechazados). Se guarda el motivo, quién lo rechazó y cuándo. Si luego se lo verifica, el rechazo se borra."
       motivo={{ etiqueta: 'Motivo del rechazo (obligatorio, queda guardado)', minimo: 10 }}
       info="Decide no admitir a este compita. Pide un motivo y lo guarda como respaldo. Solo para quien aún no fue verificado." />
   )
