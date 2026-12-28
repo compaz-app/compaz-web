@@ -233,7 +233,7 @@ async function ContenidoPanel({ sp, actual, actor, comoActor, comoColaborador }:
       } else if (subMas.id === 'resenas') {
         vista = <Resenas filas={await listarResenas(comoActor)} ver={un('res_ver') === 'publicadas' ? 'publicadas' : 'pendientes'} enlace={enlace} puedeActuar={actor.permisos.atender === true} />
       } else if (subMas.id === 'invitar') {
-        vista = <Invitar pendientes={await listarInvitadosPendientes()} />
+        vista = <Invitar pendientes={await listarInvitadosPendientes()} puedeEliminar={actor.rol === 'admin'} />
       } else if (subMas.id === 'postulaciones') {
         vista = <Postulaciones q={consultarPostulaciones(await listarPostulaciones(), un('po_tipo'), un('po_clasif'), un('po_pag'))} pend={await pendientesPorResolver()} enlace={enlace} />
       } else if (subMas.id === 'pagos') {

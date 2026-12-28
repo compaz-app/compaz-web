@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import Boton from '@/components/ui/base/Boton'
 import InfoBoton from '@/components/ui/InfoBoton'
 import { TituloSeccion } from '@/components/panel/ui'
@@ -13,7 +14,7 @@ const INFO = 'Para sumar personas sin que se registren solas. A un cliente se le
 const CAMPO = 'min-h-9 w-full rounded-lg border border-borde bg-blanco px-2 text-sm'
 
 // Invitar: un cliente por correo, o un enlace de registro para un compita. Las rutas piden el permiso "invitar" en el servidor.
-export default function Invitar({ pendientes = [] }: { pendientes?: InvitadoPendiente[] }) {
+export default function Invitar({ pendientes = [], puedeEliminar = false }: { pendientes?: InvitadoPendiente[]; puedeEliminar?: boolean }) {
   const [nombre, setNombre] = useState('')
   const [correo, setCorreo] = useState('')
   const [cargando, setCargando] = useState(false)
@@ -43,6 +44,20 @@ export default function Invitar({ pendientes = [] }: { pendientes?: InvitadoPend
       const j = await r.json().catch(() => null) as { ok?: boolean; error?: string } | null
       setMsgReenvio(!r.ok || j?.ok === false ? { ok: false, texto: j?.error ?? `Error ${r.status}` } : { ok: true, texto: `Invitación reenviada a ${p.correo}.` })
     } catch { setMsgReenvio({ ok: false, texto: 'Sin conexión. No se envió nada: inténtalo otra vez.' }) } finally { setReenviando(null) }
+  }
+
+  // Quitar de la lista a un invitado que nunca respondió: su enlace deja de servir y el correo queda libre para invitarlo otra vez.
+  const router = useRouter()
+  const [porQuitar, setPorQuitar] = useState<string | null>(null)
+  const [quitando, setQuitando] = useState(false)
+  async function quitar(p: InvitadoPendiente) {
+    setQuitando(true); setMsgReenvio(null)
+    try {
+      const r = await fetch('/api/admin/eliminar-cliente', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ usuario_id: p.id }) })
+      const j = await r.json().catch(() => null) as { ok?: boolean; error?: string } | null
+      if (!r.ok || j?.ok === false) { setMsgReenvio({ ok: false, texto: j?.error ?? `Error ${r.status}` }); return }
+      setMsgReenvio({ ok: true, texto: `Se eliminó la invitación de ${p.nombre || p.correo}.` }); setPorQuitar(null); router.refresh()
+    } catch { setMsgReenvio({ ok: false, texto: 'Sin conexión. No se eliminó nada: inténtalo otra vez.' }) } finally { setQuitando(false) }
   }
 
   async function generarEnlace() {
@@ -79,6 +94,14 @@ export default function Invitar({ pendientes = [] }: { pendientes?: InvitadoPend
                 <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
                   <span className="min-w-40 flex-1 text-sm"><b>{p.nombre || 'Sin nombre'}</b> <span className="text-texto-sutil">· invitado {cuandoLinea(p.invitado)}</span></span>
                   <Boton tamano="compacto" variante="secundario" cargando={reenviando === p.id} onClick={() => reenviar(p)} info="Le manda otra vez el correo con un enlace nuevo. El enlace anterior deja de servir.">Reenviar</Boton>
+                  {puedeEliminar && porQuitar !== p.id && <Boton tamano="compacto" variante="secundario" onClick={() => setPorQuitar(p.id)} info="Quita a esta persona de la lista de invitados. Antes te pide confirmar.">Eliminar</Boton>}
+                  {porQuitar === p.id && (
+                    <div className="flex w-full flex-wrap items-center gap-2">
+                      <span className="text-sm text-texto-medio">¿Eliminar esta invitación? Su enlace deja de servir.</span>
+                      <Boton tamano="compacto" variante="peligro" cargando={quitando} onClick={() => quitar(p)} info="Elimina la invitación ahora.">Sí, eliminar</Boton>
+                      <Boton tamano="compacto" variante="secundario" onClick={() => setPorQuitar(null)} info="Cierra esto sin eliminar nada.">No</Boton>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
