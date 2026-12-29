@@ -9,7 +9,7 @@ import { ZONAS_MUNICIPIOS } from '@/lib/venezuela'
 
 const PASOS = ['Qué necesitas', 'Compita y hora', 'Confirmación', 'Pago', 'Mi visita']
 const COMPITAS = [
-  { nombre: 'Mateo', bio: 'Me gusta conversar, caminar sin apuro y escuchar historias.', foto: '/images/compa-jose.jpg', que: 'Compañía y paseos', horas: ['10:00 a. m.', '11:30 a. m.', '3:00 p. m.'] },
+  { nombre: 'Mateo', bio: 'Me gusta conversar, caminar sin apuro y escuchar historias.', foto: '/images/compa-jose.jpg', que: 'Compañía y paseos', horas: ['8:00 a. m.', '9:00 a. m.', '10:00 a. m.', '11:00 a. m.', '11:30 a. m.', '1:00 p. m.', '2:00 p. m.', '3:00 p. m.', '4:00 p. m.', '5:00 p. m.'] },
   { nombre: 'Gabriel', bio: 'Soy ordenado y puntual. Ayudo con diligencias y acompaño a consultas.', foto: '/images/compa-carlos.jpg', que: 'Compañía y diligencias', horas: ['12:00 p. m.', '4:00 p. m.'] },
   { nombre: 'Andrea', bio: 'Disfruto las tardes tranquilas, los juegos de mesa y salir a caminar.', foto: '/images/compa-mujer1.jpg', que: 'Compañía y paseos', horas: ['9:00 a. m.', '2:00 p. m.'] },
   { nombre: 'Samuel', bio: 'Conozco bien la zona y resuelvo mandados con paciencia.', foto: '/images/compa-hombre5.jpg', que: 'Diligencias y paseos', horas: ['10:30 a. m.', '5:00 p. m.'] },
@@ -102,12 +102,12 @@ function Flujo() {
               </span>
             </button>
               {compita === c.nombre && (
-                <div className="grid gap-1.5 px-2 pb-2">
-                  <p className="text-sm font-extrabold text-morado-profundo">Elige la hora</p>
-                  {c.horas.map((h) => (
-                    <button key={h} type="button" aria-pressed={hora === h} onClick={() => setHora(h)} className={`min-h-11 rounded-xl border-2 text-base font-bold ${hora === h ? 'border-morado-medio bg-morado-medio text-blanco' : 'border-borde bg-blanco text-morado-medio'}`}>{h}</button>
-                  ))}
-                </div>
+                <label className="grid gap-1 px-2 pb-2 text-sm font-extrabold text-morado-profundo">Elige la hora
+                  <select className={campo} value={hora} onChange={(e) => setHora(e.target.value)}>
+                    <option value="">Ver horas</option>
+                    {c.horas.map((h) => <option key={h}>{h}</option>)}
+                  </select>
+                </label>
               )}
               <button type="button" onClick={() => setViendo(c.nombre)} className="min-h-11 border-t-2 border-borde text-sm font-bold text-morado-medio underline">Ver perfil</button>
             </div>
@@ -121,8 +121,7 @@ function Flujo() {
               <p className="text-base font-bold text-verde-oscuro">Identidad y antecedentes verificados</p>
               <p className="text-base text-morado-profundo">{perfil.bio}</p>
               <p className="text-base text-morado-claro">{perfil.que}. Atiende en {zona}.</p>
-              <p className="text-base font-extrabold text-morado-profundo">Elige una hora</p>
-              <Opciones valor={compita === perfil.nombre ? hora : ''} opciones={perfil.horas} onChange={(h) => { setCompita(perfil.nombre); setHora(h); setViendo('') }} />
+              <Campo titulo="Elige una hora"><select className={campo} value={compita === perfil.nombre ? hora : ''} onChange={(e) => { setCompita(perfil.nombre); setHora(e.target.value); if (e.target.value) setViendo('') }}><option value="">Ver horas</option>{perfil.horas.map((h) => <option key={h}>{h}</option>)}</select></Campo>
               <Boton variante="secundario" info="Cierra el perfil sin cambiar lo que ya elegiste." onClick={() => setViendo('')}>Volver a la lista</Boton>
             </div>
           </div>
