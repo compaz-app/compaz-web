@@ -28,6 +28,7 @@ import { mensajesDeAyuda } from '@/lib/ayuda-portal'
 import { esTemaAyuda, rutaAyuda } from '@/lib/ayuda-portal-tipos'
 import CampanaAvisos from '@/components/portal/CampanaAvisos'
 import { marcarReporteVisto } from '@/lib/reporte-visto'
+import PlanesPago from '@/components/ui/PlanesPago'
 import { compitaEnCamino } from '@/lib/compita-en-camino'
 import { rechazosRecientes } from '@/lib/rechazos-recientes'
 import { contarMensajesSinLeer, marcarChatLeido } from '@/lib/portal-mensajes'
@@ -70,7 +71,10 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
     else [avisosNuevos, mensajesNuevos] = await Promise.all([contarNovedadesSinAbrir(uid), contarMensajesSinLeer(uid)])
     avisos = await listarAvisosPortal(uid)
   }
-  const datos = !pestana || pestana === 'inicio' ? null : await cargarDatosPortal(uid)
+  // Sin visitas disponibles: los planes salen ahí mismo, para comprar sin pedirle nada al equipo.
+  const sinVisitas = portal.estado.codigo === 'plan_agotado' || portal.estado.codigo === 'sin_plan'
+  const datos = (!pestana || pestana === 'inicio') && !sinVisitas ? null : await cargarDatosPortal(uid)
+  const planes = sinVisitas && datos && !esAdmin && !enAyuda && pestana !== 'cuenta' ? <PlanesPago pendiente={datos.pendientePago as never} compita={portal.compita?.split(' ')[0]} /> : null
   const enCamino = await compitaEnCamino(uid)
   const rechazos = pestana === 'inicio' ? await rechazosRecientes(uid) : []
   const mensajes = enAyuda ? await mensajesDeAyuda(uid) : []
@@ -90,11 +94,13 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
       )}
       {enAyuda && <AyudaPortal mensajes={mensajes} tema={esTemaAyuda(tema) ? tema : null} preview={esAdmin ? preview : null} />}
       {pestana && pestana !== 'inicio' && <TarjetaEstado tarjeta={tarjetaParaPestana(portal.tarjeta, pestana)} compita={null} visitaId={portal.estado.visitaId} solicitudId={portal.estado.solicitudId} estado={portal.estado.codigo} vistaPrevia={esAdmin} />}
+      {pestana !== 'inicio' && planes}
       {pestana === 'inicio' && (
         <>
           <Pasos pasos={portal.pasos} actual={portal.estado.paso} />
           {rechazos.map((n) => <Aviso key={n} tono="advertencia">{n} no puede atender tu solicitud. No pagaste nada por ella: puedes elegir a otro compita.</Aviso>)}
           <TarjetaEstado tarjeta={tarjetaParaPestana(portal.tarjeta, 'inicio')} compita={portal.compita} visitaId={portal.estado.visitaId} solicitudId={portal.estado.solicitudId} estado={portal.estado.codigo} vistaPrevia={esAdmin} />
+          {planes}
           <details className="group rounded-2xl border border-borde bg-blanco px-4 py-1">
             <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-base font-extrabold text-morado-claro [&::-webkit-details-marker]:hidden">Pronto en Compaz<span aria-hidden className="text-morado-sutil group-open:rotate-90">▸</span></summary>
             <div className="pb-3"><TarjetasProximamente grande={false} ids={['voluntariado', 'mascotas']} /></div>

@@ -117,7 +117,7 @@ describe('la entrevista y la decisión', () => {
 
 describe('cada estado tiene su tarjeta completa', () => {
   const ctx = (c: CodigoEstado, o: any = {}) => ({ estado: { codigo: c, paso: pasoDe(c), compitaNombre: 'María Pérez Gómez', solicitudId: 's1', cuando: min(24 * 60) }, pagado: false, zonaCliente: 'America/New_York', ...o })
-  const SIN_BOTON_A_PROPOSITO: CodigoEstado[] = ['visita_en_curso', 'cuenta_pausada']
+  const SIN_BOTON_A_PROPOSITO: CodigoEstado[] = ['visita_en_curso', 'cuenta_pausada', 'sin_plan', 'plan_agotado']
   test('el catálogo cubre todos los estados y ninguno sobra', () => assert.deepEqual(Object.keys(CATALOGO_PORTAL).sort(), [...CODIGOS_ESTADO].sort()))
   test('título y texto reales, sin "undefined" y de largo razonable', () => {
     for (const c of CODIGOS_ESTADO) { const t = tarjetaDelEstado(ctx(c)); assert.ok(t.titulo.length >= 10 && t.titulo.length <= 80, `${c}: título`); assert.ok(t.texto.length >= 20 && t.texto.length <= 260, `${c}: texto (${t.texto.length})`); assert.doesNotMatch(t.titulo + t.texto, /undefined|NaN|null|\[object/, c) }

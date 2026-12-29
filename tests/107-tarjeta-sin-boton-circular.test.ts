@@ -15,7 +15,7 @@ describe('botones que no dan vueltas', () => {
     assert.equal(tarjetaParaPestana(t, 'inicio').principal?.texto, 'Ver el reporte')
   })
   test('los botones que van a otra parte (pago, compitas) o a otra pestaña no se tocan', () => {
-    const pagar = tarjeta('plan_agotado'); assert.equal(pestanaDelBoton(pagar.principal), null); assert.deepEqual(tarjetaParaPestana(pagar, 'visitas'), pagar)
+    const pagar = tarjeta('visita_cancelada_equipo'); assert.equal(pestanaDelBoton(pagar.principal), null); assert.deepEqual(tarjetaParaPestana(pagar, 'visitas'), pagar)
     const ficha = tarjeta('ficha'); assert.equal(pestanaDelBoton(ficha.principal), 'cuenta'); assert.equal(tarjetaParaPestana(ficha, 'visitas').principal?.texto, 'Completar la ficha')
   })
   test('en ninguna pestaña queda un botón que lleve a esa misma pestaña (para todos los estados)', () => {

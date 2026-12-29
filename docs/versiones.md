@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.16.9-beta.1 (2026-12-28)
+
+Sin visitas disponibles, el portal muestra los planes en la misma pantalla para pagar directo (antes «Pedir mi plan» solo avisaba al equipo). Sin migraciones.
+
 ## 1.16.8-beta.1 (2026-12-28)
 
 La llegada del compita manda un solo correo (el de confirmar el inicio, con el aviso de abrir la puerta y la foto), en masculino y con enlace al portal. Sin migraciones.

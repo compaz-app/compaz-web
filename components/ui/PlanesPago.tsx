@@ -11,7 +11,7 @@ type Pendiente = { id: string; tipo: string; plan: string | null; horas: number 
 const titulo = { fontFamily: 'Bricolage Grotesque, sans-serif', fontWeight: 800 } as const
 
 /** Sección del dashboard: elegir y pagar un plan sin pasar antes por un compita. */
-export default function PlanesPago({ pendiente }: { pendiente: Pendiente | null }) {
+export default function PlanesPago({ pendiente, compita }: { pendiente: Pendiente | null; compita?: string | null }) {
   const router = useRouter()
   const precios = usePrecios()
   const [plan, setPlan] = useState<PlanId | 'extra'>('quincenal')
@@ -69,8 +69,8 @@ export default function PlanesPago({ pendiente }: { pendiente: Pendiente | null 
 
   return (
     <div style={{ background: colors.blanco, border: `2px solid ${colors.fondoCard}`, borderRadius: '16px', padding: '20px 24px' }}>
-      <p style={{ ...titulo, fontSize: '17px', color: colors.moradoMedio, margin: '0 0 4px' }}>Planes y pago</p>
-      <p style={{ color: colors.textoSutil, fontSize: '14px', margin: '0 0 14px', lineHeight: 1.5 }}>¿Ya sabes lo que quieres? Paga ahora y elige a tu compita cuando quieras. Las visitas duran {VIGENCIA_CREDITOS_DIAS} días.</p>
+      <p style={{ ...titulo, fontSize: '17px', color: colors.moradoMedio, margin: '0 0 4px' }}>{compita ? `Sigue con ${compita}` : 'Planes y pago'}</p>
+      <p style={{ color: colors.textoSutil, fontSize: '14px', margin: '0 0 14px', lineHeight: 1.5 }}>{compita ? 'Elige tu plan y vuelve a agendar.' : '¿Ya sabes lo que quieres? Paga ahora y elige a tu compita cuando quieras.'} Las visitas duran {VIGENCIA_CREDITOS_DIAS} días.</p>
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '14px' }}>
         {PLANES_IDS.map((id) => (
           <button key={id} onClick={() => setPlan(id)} style={tarjeta(plan === id)}>
