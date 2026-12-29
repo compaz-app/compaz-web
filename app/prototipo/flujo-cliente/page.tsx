@@ -11,6 +11,8 @@ const PASOS = ['Qué necesitas', 'Compita y hora', 'Confirmación', 'Pago', 'Mi 
 const COMPITAS = [
   { nombre: 'Mateo', foto: '/images/compa-jose.jpg', que: 'Compañía y paseos', horas: ['10:00 a. m.', '11:30 a. m.', '3:00 p. m.'] },
   { nombre: 'Gabriel', foto: '/images/compa-carlos.jpg', que: 'Compañía y diligencias', horas: ['12:00 p. m.', '4:00 p. m.'] },
+  { nombre: 'Andrea', foto: '/images/compa-mujer1.jpg', que: 'Compañía y paseos', horas: ['9:00 a. m.', '2:00 p. m.'] },
+  { nombre: 'Samuel', foto: '/images/compa-hombre5.jpg', que: 'Diligencias y paseos', horas: ['10:30 a. m.', '5:00 p. m.'] },
 ]
 const LINEA = ['Visita programada', 'Tu compita va en camino', 'Llegó: compara su foto', 'Visita en curso', 'Reporte listo']
 const campo = 'min-h-12 w-full rounded-xl border-2 border-borde bg-blanco px-3 text-base font-bold'
@@ -86,15 +88,26 @@ function Flujo() {
       {paso === 2 && (<>
         <h1 className="text-2xl font-extrabold text-morado-profundo">Elige a tu compita</h1>
         <p className="text-base text-morado-claro">{zona}, {dia.toLowerCase()}. Horas de Venezuela. Identidad y antecedentes revisados por el equipo.</p>
-        {COMPITAS.map((c) => (
-          <section key={c.nombre} className={`${tarjeta} ${compita === c.nombre && hora ? 'border-2 border-morado-medio' : ''}`}>
-            <div className="flex items-center gap-4">
-              <Image src={c.foto} alt={`Foto de ${c.nombre}`} width={256} height={320} className="h-40 w-32 shrink-0 rounded-2xl object-cover object-top sm:h-44 sm:w-36" />
-              <div><h2 className="text-lg font-extrabold text-morado-profundo">{c.nombre}</h2><p className="text-sm font-bold text-verde-oscuro">Verificado</p><p className="text-sm text-morado-claro">{c.que}</p></div>
-            </div>
-            <div className="mt-3"><Opciones valor={compita === c.nombre ? hora : ''} opciones={c.horas} onChange={(h) => { setCompita(c.nombre); setHora(h) }} /></div>
-          </section>
-        ))}
+        <div className="grid grid-cols-2 gap-3">
+          {COMPITAS.map((c) => (
+            <button key={c.nombre} type="button" aria-pressed={compita === c.nombre} onClick={() => { setCompita(c.nombre); setHora('') }} className={`flex flex-col overflow-hidden rounded-2xl border-2 bg-blanco text-left ${compita === c.nombre ? 'border-morado-medio' : 'border-borde'}`}>
+              <Image src={c.foto} alt={`Foto de ${c.nombre}`} width={360} height={360} loading="eager" className="aspect-square w-full object-cover object-[center_25%]" />
+              <span className="block p-2">
+                <span className="block text-base font-extrabold text-morado-profundo">{c.nombre}</span>
+                <span className="block text-sm font-bold text-verde-oscuro">Verificado</span>
+                <span className="block text-sm text-morado-claro">{c.que}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="sticky bottom-2 rounded-2xl border-2 border-morado-medio bg-blanco p-3">
+          <p className="mb-2 text-base font-extrabold text-morado-profundo">Horas de {compita}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {(COMPITAS.find((c) => c.nombre === compita)?.horas ?? []).map((h) => (
+              <button key={h} type="button" aria-pressed={hora === h} onClick={() => setHora(h)} className={`min-h-11 whitespace-nowrap rounded-xl border-2 px-1 text-sm font-bold ${hora === h ? 'border-morado-medio bg-morado-medio text-blanco' : 'border-borde bg-blanco text-morado-medio'}`}>{h}</button>
+            ))}
+          </div>
+        </div>
         {!mandado && <label className="flex gap-3 rounded-2xl bg-fondo-lavanda p-4 text-base text-morado-profundo"><input type="checkbox" className="mt-1 size-5" checked={llamada} onChange={(e) => setLlamada(e.target.checked)} /><span><b>Quiero conocerlo antes por videollamada</b> (recomendado la primera vez, es gratis y dura 20 minutos)</span></label>}
         <Campo titulo="Tu correo, para avisarte"><input type="email" className={campo} placeholder="tu@correo.com" value={correo} onChange={(e) => setCorreo(e.target.value)} /></Campo>
         <Boton info="Le pide la hora al compita. No se paga nada todavía." disabled={!hora || !correo.includes('@')} onClick={() => { setSinRespuesta(false); ir(3) }}>Pedir esta hora</Boton>
