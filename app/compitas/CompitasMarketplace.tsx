@@ -311,19 +311,19 @@ export default function CompitasMarketplace({ compitas, usuarioNombre, usuarioEm
             )
           }
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {disponibles.map((compita) => (
                 <div
                   key={compita.id}
                   onClick={() => setSeleccionada(compita)}
-                  style={{ background: 'white', border: '2px solid #E8E0D4', borderRadius: '14px', padding: '14px 16px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '14px', transition: 'border-color 0.12s' }}
+                  style={{ background: 'white', border: '2px solid #E8E0D4', borderRadius: '14px', padding: '10px 12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '12px', transition: 'border-color 0.12s' }}
                   onMouseEnter={(e) => (e.currentTarget.style.borderColor = '#FF6B2B')}
                   onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#E8E0D4')}
                 >
                   {/* Avatar */}
                   {compita.foto_url
-                    ? <FotoRedonda src={compita.foto_url} alt={compita.nombre} size={52} />
-                    : <div style={{ width: '52px', height: '52px', borderRadius: '50%', background: '#F0EBF8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', flexShrink: 0 }}><IconoPersona /></div>
+                    ? <FotoRedonda src={compita.foto_url} alt={compita.nombre} size={84} />
+                    : <div style={{ width: '84px', height: '84px', borderRadius: '50%', background: '#F0EBF8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '36px', flexShrink: 0 }}><IconoPersona /></div>
                   }
                   {/* Info principal */}
                   <div style={{ flex: 1, minWidth: 0 }}>

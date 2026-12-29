@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.16.11-beta.1 (2026-12-28)
+
+Encuentra tu compita: fotos más grandes (84 px) y tarjetas más compactas, en dos columnas en escritorio. Sin migraciones.
+
 ## 1.16.10-beta.1 (2026-12-28)
 
 Mapa de Ver como: todas las tarjetas se pueden abrir; nueva vista previa del contrato del cliente. Sin migraciones.
