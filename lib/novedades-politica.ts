@@ -64,7 +64,7 @@ export const RUTA_NOVEDAD: Partial<Record<NombrePlantilla, string>> = { ayuda_re
 export const TITULO_NOVEDAD_GENERICO = 'Tienes una novedad en tu portal.'
 
 /** Avisos que NO mandan correo: el portal los muestra y, si el cliente no entró, los recoge el resumen diario (lib/resumen-diario.ts). Decidido 2026-11-18. */
-export const SOLO_PORTAL: ReadonlySet<string> = new Set([])
+export const SOLO_PORTAL: ReadonlySet<string> = new Set(['compita_llego'])
 /** Avisos cuyo correo espera un tiempo fijo (minutos) aunque el correo diferido esté apagado: primero el portal, y el correo solo sale si no lo vio. No aplica a la llamada muy corta (`corta: true`): ahí hubo un problema y el correo sale ya. */
 export const ESPERA_FIJA_MIN: Readonly<Record<string, number>> = { llamada_terminada_cliente: 24 * 60 }
 /** Tipos de novedad que recoge el resumen diario (los que no mandaron correo propio). */

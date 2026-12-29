@@ -1464,14 +1464,16 @@ async function procesarUpdate(update: TelegramUpdate): Promise<NextResponse> {
       // Avisar al cliente por correo que el compita llegó y está esperando su confirmación.
       if (visita.usuario.email) {
         const nombreCorto = esc(compita.nombre.split(' ')[0])
+        // Es el ÚNICO correo de la llegada (la selfie solo avisa en el portal): dice que abran, que comparen las fotos y que confirmen.
+        const conFoto = !!(visita as { llegada_en?: string | null }).llegada_en
         sendEmail({
           to: visita.usuario.email,
-          subject: `${compita.nombre} ya llegó — confirma el inicio`,
+          subject: `${compita.nombre.split(' ')[0]} llegó: confirma el inicio`,
           html: `
             <div style="font-family:Inter,sans-serif;max-width:600px;margin:0 auto;padding:32px">
               <h2 style="color:#2D1464;font-size:22px">¡${nombreCorto} ya llegó!</h2>
-              <p style="color:#4A3B6B;font-size:15px;line-height:1.6"><strong>${esc(compita.nombre)}</strong> está lista para empezar la visita. Entra al dashboard y confirma el inicio.</p>
-              <a href="${SITE_URL_PUBLICA}/dashboard" style="display:inline-block;background:#FF6B2B;color:white;padding:14px 28px;border-radius:9999px;text-decoration:none;font-weight:800;font-size:15px;margin-top:8px">Confirmar inicio →</a>
+              <p style="color:#4A3B6B;font-size:15px;line-height:1.6"><strong>${esc(compita.nombre)}</strong> está en el lugar y listo para empezar. Avisa a quien debe abrir la puerta.${conFoto ? ' En tu portal puedes comparar la foto de llegada con su perfil.' : ''}</p>
+              <a href="${SITE_URL_PUBLICA}/portal" style="display:inline-block;background:#FF6B2B;color:white;padding:14px 28px;border-radius:9999px;text-decoration:none;font-weight:800;font-size:15px;margin-top:8px">${conFoto ? 'Ver la foto y confirmar →' : 'Confirmar inicio →'}</a>
               <p style="color:#9990A8;font-size:13px;margin-top:24px">Si no confirmas en 5 minutos, la visita arranca sola.</p>
 </div>`,
         }).catch(e => console.error('[telegram-webhook] email confirmando_inicio cliente:', e))

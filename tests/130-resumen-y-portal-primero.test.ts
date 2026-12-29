@@ -15,13 +15,13 @@ const hace = (min: number) => new Date(Date.now() - min * 60_000).toISOString()
 const novedad = (cli: any, tipo: string, o: Record<string, any> = {}) => db.seed('novedades_cliente', { usuario_id: cli.id, tipo, nivel: 'informativo', titulo: `Titulo ${tipo}`, clave_unica: `${tipo}:${Math.random()}`, vista_en: null, creada_en: hace(60), ...o })
 
 describe('solo portal y espera de 24 h', () => {
-  test('«va en camino» y «llegó» mandan correo al momento y dejan su novedad', async () => {
+  test('«va en camino» manda correo; «llegó» solo avisa en el portal (su correo es el de confirmar el inicio)', async () => {
     const compita = mkCompita(); const cli = mkCliente({ email: 'cli@mail.test' }); const v = mkVisita(cli, compita, { estado: 'programada' })
     for (const plantilla of ['compita_en_camino', 'compita_llego'] as const) {
       const r = await notificar({ plantilla, canal: 'correo', destinatario: { tipo: 'cliente', id: cli.id }, variables: { visitaId: v.id }, entidad: 'visita', entidadId: v.id })
       assert.equal(r.ok, true)
     }
-    assert.equal(emailsA('cli@mail.test').length, 2)
+    assert.equal(emailsA('cli@mail.test').length, 1)
     assert.deepEqual(db.rows('novedades_cliente').map((n) => n.tipo).sort(), ['compita_en_camino', 'compita_llego'])
   })
 
