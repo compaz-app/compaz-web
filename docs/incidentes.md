@@ -181,3 +181,7 @@ Cómo se escribe cada entrada: impacto, línea de tiempo, causa raíz, detecció
 ## 2026-12-28 · Consultas con nombres de columna que no existen y pago no registrado
 
 Las pruebas usan una base simulada que no comprueba columnas. Fallaban en producción: eliminar cuenta con visitas, resumen diario y «ver como». Además, el pago simulado usaba siempre la misma referencia y se rechazaba desde el segundo cliente (pasó el 23-dic con una cuenta de prueba, que quedó sin pago registrado). Arreglado en 1.16.2.
+
+## 2026-12-28 · La selfie de llegada salía en negro
+
+En iPhone la cámara se encendía pero la vista previa quedaba negra y «Tomar la foto» no hacía nada, así que no se podía iniciar la visita. La imagen se conectaba antes de que el video existiera en pantalla. Arreglado en 1.16.5.

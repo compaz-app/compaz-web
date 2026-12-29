@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.16.5-beta.1 (2026-12-28)
+
+Selfie de llegada: la cámara salía en negro en iPhone. La imagen se conecta cuando el video ya está en pantalla y «Tomar la foto» se activa solo con imagen. Sin migraciones.
+
 ## 1.16.4-beta.1 (2026-12-28)
 
 Los avisos al compita dicen que el servicio se presta en Venezuela y que las horas son de Venezuela. El portal del cliente muestra en Inicio el rechazo de una solicitud durante 7 días. Sin migraciones.

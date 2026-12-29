@@ -13,18 +13,26 @@ export default function SelfieLlegada({ token, cliente }: { token: string; clien
   const [fase, setFase] = useState<Fase>('inicio')
   const [foto, setFoto] = useState<{ blob: Blob; url: string } | null>(null)
   const [error, setError] = useState('')
+  const [listaCamara, setListaCamara] = useState(false) // ya hay imagen: antes de eso no se puede tomar la foto
 
   const apagar = () => { flujo.current?.getTracks().forEach((t) => t.stop()); flujo.current = null }
   useEffect(() => () => apagar(), [])
   useEffect(() => () => { if (foto) URL.revokeObjectURL(foto.url) }, [foto])
+
+  // La imagen se conecta cuando el <video> YA está en pantalla. Antes se intentaba en el siguiente fotograma y en iPhone todavía no existía: quedaba negro.
+  useEffect(() => {
+    const v = video.current
+    if (fase !== 'camara' || !v || !flujo.current) return
+    v.srcObject = flujo.current
+    v.play().catch(() => setError('La cámara no arrancó. Toca la pantalla negra para iniciarla.'))
+  }, [fase])
 
   async function abrirCamara() {
     setError('')
     if (!navigator.mediaDevices?.getUserMedia) { setError('Este navegador no deja usar la cámara. Abre el enlace en Chrome o Safari desde tu teléfono.'); return }
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false })
-      flujo.current = s; setFase('camara')
-      requestAnimationFrame(() => { if (video.current) { video.current.srcObject = s; void video.current.play() } })
+      flujo.current = s; setListaCamara(false); setFase('camara')
     } catch { setError('No pudimos abrir la cámara. Permite el acceso a la cámara en tu navegador y toca el botón de nuevo.') }
   }
 
@@ -68,7 +76,7 @@ export default function SelfieLlegada({ token, cliente }: { token: string; clien
       {fase === 'camara' && (
         <div className="overflow-hidden rounded-2xl bg-morado-profundo">
           {/* El espejo es solo de la vista previa, como en cualquier cámara frontal: la foto sale sin voltear. */}
-          <video ref={video} playsInline muted className="aspect-[3/4] w-full object-cover [transform:scaleX(-1)]" />
+          <video ref={video} autoPlay playsInline muted onPlaying={() => { setListaCamara(true); setError('') }} onClick={() => void video.current?.play()} className="aspect-[3/4] w-full object-cover [transform:scaleX(-1)]" />
         </div>
       )}
       {foto && (fase === 'revisar' || fase === 'enviando') && (
@@ -79,7 +87,7 @@ export default function SelfieLlegada({ token, cliente }: { token: string; clien
       {error && <p role="alert" className="font-bold text-rojo-oscuro">{error}</p>}
 
       {fase === 'inicio' && <Boton info="Abre la cámara frontal de tu teléfono para tomar la selfie. No se manda nada hasta que tú confirmes la foto." onClick={abrirCamara}>Abrir la cámara</Boton>}
-      {fase === 'camara' && <Boton info="Toma la foto en este momento. Antes de enviarla podrás verla y repetirla." onClick={tomar}>Tomar la foto</Boton>}
+      {fase === 'camara' && <Boton info="Toma la foto en este momento. Antes de enviarla podrás verla y repetirla." onClick={tomar} disabled={!listaCamara}>Tomar la foto</Boton>}
       {(fase === 'revisar' || fase === 'enviando') && (
         <div className="grid gap-3">
           <Boton info="Envía esta foto a tu cliente para avisarle que llegaste. Se ve tu cara y la fachada." onClick={enviar} cargando={fase === 'enviando'}>Enviar esta foto</Boton>
