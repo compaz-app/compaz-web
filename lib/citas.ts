@@ -24,7 +24,7 @@ const HORA = 3_600_000
 /** Marca de la propuesta vigente: va en los botones para que un botón viejo nunca confirme una propuesta nueva sin que el compita la vea. */
 export { versionCita } from '@/lib/citas-version'
 const inicioDe = (p: Propuesta) => new Date(`${p.fecha}T${p.inicio.slice(0, 5)}:00-04:00`)
-const textoCita = (p: Propuesta) => `${formatFechaVE(p.fecha, true)}, ${p.inicio.slice(0, 5)} a ${p.fin.slice(0, 5)} (hora de Caracas)`
+const textoCita = (p: Propuesta) => `${formatFechaVE(p.fecha, true)}, ${p.inicio.slice(0, 5)} a ${p.fin.slice(0, 5)} (hora de Venezuela)`
 
 /** El aviso de "visita confirmada": al compita por Telegram y al cliente por correo. Es el mismo de siempre, ahora reutilizable. */
 export async function anunciarCitaConfirmada(visitaId: string, usuarioId: string, compitaId: string, fecha: string, hora_inicio: string, hora_fin: string): Promise<void> {

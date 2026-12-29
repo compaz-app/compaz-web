@@ -28,6 +28,7 @@ import { mensajesDeAyuda } from '@/lib/ayuda-portal'
 import { esTemaAyuda, rutaAyuda } from '@/lib/ayuda-portal-tipos'
 import CampanaAvisos from '@/components/portal/CampanaAvisos'
 import { marcarReporteVisto } from '@/lib/reporte-visto'
+import { rechazosRecientes } from '@/lib/rechazos-recientes'
 import { contarMensajesSinLeer, marcarChatLeido } from '@/lib/portal-mensajes'
 
 export const dynamic = 'force-dynamic'
@@ -69,6 +70,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
     avisos = await listarAvisosPortal(uid)
   }
   const datos = !pestana || pestana === 'inicio' ? null : await cargarDatosPortal(uid)
+  const rechazos = pestana === 'inicio' ? await rechazosRecientes(uid) : []
   const mensajes = enAyuda ? await mensajesDeAyuda(uid) : []
   return (
     <main className="mx-auto max-w-xl space-y-5 px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-2xl lg:pb-12">
@@ -83,6 +85,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
       {pestana === 'inicio' && (
         <>
           <Pasos pasos={portal.pasos} actual={portal.estado.paso} />
+          {rechazos.map((n) => <Aviso key={n} tono="advertencia">{n} no puede atender tu solicitud. No pagaste nada por ella: puedes elegir a otro compita.</Aviso>)}
           <TarjetaEstado tarjeta={tarjetaParaPestana(portal.tarjeta, 'inicio')} compita={portal.compita} visitaId={portal.estado.visitaId} solicitudId={portal.estado.solicitudId} estado={portal.estado.codigo} vistaPrevia={esAdmin} />
           <details className="group rounded-2xl border border-borde bg-blanco px-4 py-1">
             <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-base font-extrabold text-morado-claro [&::-webkit-details-marker]:hidden">Pronto en Compaz<span aria-hidden className="text-morado-sutil group-open:rotate-90">▸</span></summary>

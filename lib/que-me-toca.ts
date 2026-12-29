@@ -164,7 +164,7 @@ export async function situacionDelCompita(compitaId: string, ahora: Date = new D
       if (!tieneReservaViva(s.cliente_id)) items.push({ tipo: 'espera', orden: 5, texto: `⏳ Aceptaste hablar con <b>${cli}</b>. Está eligiendo una de tus horas libres; apenas elija te pedimos que la confirmes. No tienes nada que hacer.`, botones: [[{ text: '🔔 Recordarle que elija la hora', callback_data: `rc:hora:${s.id}` }]] })
     } else if (s.estado === 'aceptada' && s.slot_confirmado && new Date(s.slot_confirmado).getTime() > ahora.getTime()) {
       const f = new Date(s.slot_confirmado).toLocaleString('es-VE', { timeZone: 'America/Caracas', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true })
-      items.push({ tipo: 'espera', orden: 5, texto: `📞 Tienes una videollamada con <b>${cli}</b>: ${esc(f)} (hora de Caracas). El enlace de la sala te llega 1 hora antes. Por ahora no tienes nada que hacer.` })
+      items.push({ tipo: 'espera', orden: 5, texto: `📞 Tienes una videollamada con <b>${cli}</b>: ${esc(f)} (hora de Venezuela). El enlace de la sala te llega 1 hora antes. Por ahora no tienes nada que hacer.` })
     } else if (s.estado === 'aceptada' && s.slot_confirmado && new Date(s.slot_confirmado).getTime() <= ahora.getTime() && ahora.getTime() - new Date(s.slot_confirmado).getTime() < 3 * 86_400_000) {
       // La videollamada ya pasó y la solicitud sigue abierta: falta que el compita diga cómo estuvo (o el cliente decida).
       const t = s.token_respuesta; const base = `${SITE_URL}/api/solicitud/resultado-llamada?token=${t}`

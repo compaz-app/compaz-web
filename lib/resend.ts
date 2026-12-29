@@ -229,6 +229,7 @@ export function armarSolicitudCompita(
         <p style="color:#4A3B6B;font-size:16px;line-height:1.6;margin-bottom:20px">
           <strong>${escapeHtml(clienteNombre)}</strong> quiere conocerte. Elige el horario que te funcione para la videollamada de 20 minutos.
         </p>
+        <p style="color:#2D1464;font-size:15px;font-weight:700">El servicio se presta en Venezuela: todas las horas son hora de Venezuela.</p>
         ${botonesSlots}
         <a href="${escapeHtml(urlRechazar)}" style="display:block;background:white;color:#6B5C90;border:2px solid #D1C8E0;padding:12px 20px;border-radius:9999px;text-decoration:none;font-weight:700;font-size:14px;margin-bottom:24px;text-align:center">
           No puedo en ninguno de esos horarios

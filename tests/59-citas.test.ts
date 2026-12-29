@@ -31,7 +31,7 @@ describe('el cliente propone', () => {
   test('la visita NO queda programada: la propuesta se guarda aparte y se le pide al compita que confirme', async () => {
     const { v } = mundo(); const r = await proponer(v); assert.equal(r.status, 200); assert.equal((await r.json()).data.estado, 'pendiente_confirmacion')
     const f = fila(v.id); assert.equal(f.estado, 'pre_visita'); assert.equal(f.fecha_programada ?? null, null); assert.equal(f.cita_propuesta_fecha, dia(3)); assert.equal(f.cita_propuesta_inicio, '09:00')
-    const m = tgPara(CHAT).at(-1)!; assert.match(m.text, /Carolina Rojas eligió el horario de la visita/); assert.match(m.text, /hora de Caracas/)
+    const m = tgPara(CHAT).at(-1)!; assert.match(m.text, /Carolina Rojas eligió el horario de la visita/); assert.match(m.text, /hora de Venezuela/)
     assert.deepEqual(botones(m), [`cita:ok:${v.id}:${ver(v)}`, `cita:no:${v.id}:${ver(v)}`])
     assert.equal(eventos('cita_propuesta').length, 1)
   })

@@ -640,6 +640,7 @@ function OnboardingForm({ vistaPrevia }: { vistaPrevia: boolean }) {
               </div>
             )}
 
+            <p className="mb-2 text-sm font-bold text-morado-profundo">El servicio se presta en Venezuela: elige tus horas en hora de Venezuela.</p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: '8px', alignItems: 'end' }}>
               <div>
                 <label style={{ ...s.label, fontSize: '12px', marginBottom: '4px' }}>Día</label>

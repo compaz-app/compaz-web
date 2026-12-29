@@ -37,6 +37,8 @@ export type NombrePlantilla = 'solicitud_nueva' | 'directa_aceptada' | 'pago_con
   | 'salida_seguridad_cliente' | 'todo_bien' | 'recordatorio_cliente' | 'cancelacion_equipo_cliente' | 'pausa_cuenta_cliente' | 'pausa_cuenta_decision' | 'cita_propuesta_cliente' | 'cita_rechazada_cliente' | 'cita_sin_respuesta_cliente'
   | 'visita_resumen' | 'visita_reporte' | 'pago_anulado' | 'horas_actualizadas' | 'solicitud_rechazada_cliente' | 'ayuda_respondida_cliente'
 
+const HORA_VE = 'El servicio se presta en Venezuela: todas las horas son hora de Venezuela.'
+
 const etiquetaSlot = (iso: string) =>
   new Date(iso).toLocaleString('es-VE', {
     timeZone: 'America/Caracas',
@@ -94,6 +96,8 @@ function avisoSinHorario(s: Record<string, unknown>, clienteNombre: string): Con
     esEntrevista
       ? `Si aceptas, el cliente elige una de tus horas libres y tú la confirmas.`
       : `Si aceptas, el cliente paga primero y te avisamos al confirmarse. Si no puedes, elige a otro sin costo.`,
+    ``,
+    `🇻🇪 ${HORA_VE}`,
   ]
   const token = String(s.token_respuesta)
   const bot = process.env.TELEGRAM_BOT_USERNAME ? `https://t.me/${process.env.TELEGRAM_BOT_USERNAME}` : SITE_URL
@@ -147,7 +151,9 @@ const solicitudNueva: Plantilla = {
       `<b>Sobre su familiar:</b>`,
       esc(String(s.mensaje ?? '')),
       ``,
-      `<b>Horarios propuestos (llamada de 20 min):</b>`,
+      `🇻🇪 <b>${HORA_VE}</b>`,
+      ``,
+      `<b>Horarios propuestos, hora de Venezuela (llamada de 20 min):</b>`,
       conEtiqueta.map(({ i, label }) => `${['1️⃣', '2️⃣', '3️⃣'][i]} ${label}`).join('\n'),
       ``,
       `👇 Toca el horario que te funcione.`,
@@ -428,7 +434,7 @@ const reservaPedida: Plantilla = {
     const primero = esc(String(cli?.nombre ?? 'El cliente').split(' ')[0])
     const hasta = new Date(r.vence_en).toLocaleTimeString('es-VE', { timeZone: 'America/Caracas', hour: 'numeric', minute: '2-digit', hour12: true })
     return { telegram: {
-      texto: [`📅 <b>${primero} eligió una hora para la videollamada</b>`, ``, `<b>${esc(etiquetaSlot(String(r.inicio)))}</b> (hora de Caracas)`, ``, `Confírmala o dinos que no puedes a esa hora. Si no respondes, la hora se libera sola a las ${esc(hasta)}.`].join('\n'),
+      texto: [`📅 <b>${primero} eligió una hora para la videollamada</b>`, ``, `<b>${esc(etiquetaSlot(String(r.inicio)))}</b> (hora de Venezuela)`, ``, `Confírmala o dinos que no puedes a esa hora. Si no respondes, la hora se libera sola a las ${esc(hasta)}.`].join('\n'),
       teclado: makeInlineKeyboard([[{ text: '✅ Confirmar', callback_data: `reserva:ok:${r.id}` }], [{ text: '❌ No puedo a esa hora', callback_data: `reserva:no:${r.id}` }]]),
     } }
   },
