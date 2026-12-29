@@ -28,6 +28,7 @@ import { mensajesDeAyuda } from '@/lib/ayuda-portal'
 import { esTemaAyuda, rutaAyuda } from '@/lib/ayuda-portal-tipos'
 import CampanaAvisos from '@/components/portal/CampanaAvisos'
 import { marcarReporteVisto } from '@/lib/reporte-visto'
+import { compitaEnCamino } from '@/lib/compita-en-camino'
 import { rechazosRecientes } from '@/lib/rechazos-recientes'
 import { contarMensajesSinLeer, marcarChatLeido } from '@/lib/portal-mensajes'
 
@@ -70,6 +71,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
     avisos = await listarAvisosPortal(uid)
   }
   const datos = !pestana || pestana === 'inicio' ? null : await cargarDatosPortal(uid)
+  const enCamino = await compitaEnCamino(uid)
   const rechazos = pestana === 'inicio' ? await rechazosRecientes(uid) : []
   const mensajes = enAyuda ? await mensajesDeAyuda(uid) : []
   return (
@@ -80,6 +82,12 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
         <span className="flex items-center gap-1 text-base text-morado-claro">Hola, {portal.nombre.split(' ')[0] || 'bienvenido'}<Link href={rutaAyuda({ preview: esAdmin ? preview : null })} aria-current={enAyuda ? 'page' : undefined} className={`ml-1 inline-flex min-h-11 items-center rounded-full border px-3 text-base font-bold ${enAyuda ? 'border-morado-medio bg-morado-medio text-blanco' : 'border-borde bg-blanco text-morado-medio hover:bg-fondo-claro'}`}>Ayuda</Link>{!esAdmin && <CampanaAvisos avisos={avisos} nuevos={avisosNuevos} />}</span>
       </header>
       <NavPortal actual={pestana} preview={esAdmin ? preview : null} insignias={{ visitas: mensajesNuevos }} />
+      {enCamino && (
+        <div role="status" className="rounded-2xl bg-naranja px-4 py-4 text-blanco">
+          <p className="text-2xl font-extrabold leading-tight">{enCamino.nombre} va en camino</p>
+          <p className="mt-1 text-base font-bold">Avisa a quien debe abrir la puerta.</p>
+        </div>
+      )}
       {enAyuda && <AyudaPortal mensajes={mensajes} tema={esTemaAyuda(tema) ? tema : null} preview={esAdmin ? preview : null} />}
       {pestana && pestana !== 'inicio' && <TarjetaEstado tarjeta={tarjetaParaPestana(portal.tarjeta, pestana)} compita={null} visitaId={portal.estado.visitaId} solicitudId={portal.estado.solicitudId} estado={portal.estado.codigo} vistaPrevia={esAdmin} />}
       {pestana === 'inicio' && (

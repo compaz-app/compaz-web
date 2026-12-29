@@ -12,16 +12,16 @@ import { debeCorreoDeMensaje } from '@/lib/portal-mensajes'
 
 beforeEach(limpiar)
 const hace = (min: number) => new Date(Date.now() - min * 60_000).toISOString()
-const novedad = (cli: any, tipo: string, o: Record<string, any> = {}) => db.seed('novedades_cliente', { usuario_id: cli.id, tipo, nivel: 'informativo', titulo: `Titulo ${tipo}`, clave_unica: `${tipo}:${Math.random()}`, vista_en: null, created_at: hace(60), ...o })
+const novedad = (cli: any, tipo: string, o: Record<string, any> = {}) => db.seed('novedades_cliente', { usuario_id: cli.id, tipo, nivel: 'informativo', titulo: `Titulo ${tipo}`, clave_unica: `${tipo}:${Math.random()}`, vista_en: null, creada_en: hace(60), ...o })
 
 describe('solo portal y espera de 24 h', () => {
-  test('«va en camino» y «llegó» no mandan correo, pero dejan su novedad', async () => {
+  test('«va en camino» y «llegó» mandan correo al momento y dejan su novedad', async () => {
     const compita = mkCompita(); const cli = mkCliente({ email: 'cli@mail.test' }); const v = mkVisita(cli, compita, { estado: 'programada' })
     for (const plantilla of ['compita_en_camino', 'compita_llego'] as const) {
       const r = await notificar({ plantilla, canal: 'correo', destinatario: { tipo: 'cliente', id: cli.id }, variables: { visitaId: v.id }, entidad: 'visita', entidadId: v.id })
       assert.equal(r.ok, true)
     }
-    assert.equal(emailsA('cli@mail.test').length, 0)
+    assert.equal(emailsA('cli@mail.test').length, 2)
     assert.deepEqual(db.rows('novedades_cliente').map((n) => n.tipo).sort(), ['compita_en_camino', 'compita_llego'])
   })
 
@@ -45,17 +45,17 @@ describe('solo portal y espera de 24 h', () => {
 describe('resumen diario', () => {
   test('un solo correo con lo que pasó, una vez por día', async () => {
     const cli = mkCliente({ email: 'cli@mail.test', nombre: 'Carlos Ruiz' })
-    novedad(cli, 'compita_en_camino'); novedad(cli, 'compita_llego')
+    novedad(cli, 'seguimiento_llamada'); novedad(cli, 'seguimiento_decision')
     assert.equal((await enviarResumenesDiarios()).enviados, 1)
     assert.equal((await enviarResumenesDiarios()).enviados, 0)
     const m = emailsA('cli@mail.test')
     assert.equal(m.length, 1)
-    assert.match(m[0].html, /Titulo compita_en_camino/); assert.match(m[0].html, /Titulo compita_llego/); assert.match(m[0].html, /\/portal/)
+    assert.match(m[0].html, /Titulo seguimiento_llamada/); assert.match(m[0].html, /Titulo seguimiento_decision/); assert.match(m[0].html, /\/portal/)
   })
   test('sin novedades, o ya vistas, o con el portal abierto hoy: no sale nada', async () => {
     const a = mkCliente({ email: 'a@mail.test' }); const b = mkCliente({ email: 'b@mail.test' }); mkCliente({ email: 'c@mail.test' })
-    novedad(b, 'compita_en_camino', { vista_en: hace(5) })
-    const d = mkCliente({ email: 'd@mail.test' }); novedad(d, 'compita_en_camino'); db.rows('usuarios').find((u) => u.id === d.id)!.portal_visto_en = new Date().toISOString()
+    novedad(b, 'seguimiento_llamada', { vista_en: hace(5) })
+    const d = mkCliente({ email: 'd@mail.test' }); novedad(d, 'seguimiento_llamada'); db.rows('usuarios').find((u) => u.id === d.id)!.portal_visto_en = new Date().toISOString()
     novedad(a, 'pago_confirmado') // tuvo su correo propio: no se repite
     assert.equal((await enviarResumenesDiarios()).enviados, 0)
     assert.equal(emailsA('a@mail.test').length + emailsA('b@mail.test').length + emailsA('c@mail.test').length + emailsA('d@mail.test').length, 0)

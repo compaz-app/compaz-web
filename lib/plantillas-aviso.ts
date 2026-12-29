@@ -563,7 +563,7 @@ const compitaEnCamino: Plantilla = {
     return { correo: { asunto: `${nombreCorto(String(cmp?.nombre ?? '')) || 'Tu compita'} va en camino`, html: marco(`
       <h2 style="color:#2D1464;font-size:22px">${corto} va en camino</h2>
       <p style="color:#4A3B6B;font-size:16px;line-height:1.6">Hola, ${primero}. ${corto} salió hacia donde está tu familiar. Avisa a quien debe abrir la puerta.</p>
-      ${boton(`${SITE_URL}/dashboard`, 'Ir a mi portal →')}`) } }
+      ${boton(`${SITE_URL}/portal`, 'Ir a mi portal →')}`) } }
   },
 }
 
@@ -586,7 +586,7 @@ const compitaLlego: Plantilla = {
     return { correo: { asunto: `${d.cortoTxt} llegó`, html: marco(`
       <h2 style="color:#2D1464;font-size:22px">${d.corto} llegó</h2>
       <p style="color:#4A3B6B;font-size:16px;line-height:1.6">Hola, ${d.primero}. ${d.corto} ya está en el lugar y mandó una foto de la llegada, que puedes ver en tu portal. Avisa a quien debe abrir la puerta.</p>
-      ${boton(`${SITE_URL}/dashboard`, 'Ver la foto y abrir →')}`) } }
+      ${boton(`${SITE_URL}/portal`, 'Ver la foto y abrir →')}`) } }
   },
 }
 
