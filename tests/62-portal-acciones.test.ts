@@ -79,13 +79,13 @@ describe('"Avisar a Compaz": pedir ayuda al equipo', () => {
 
 describe('el portal cambia de estado solo cuando el cliente actúa', () => {
   test('"Ya hice el pago": de "pagar" a "pago en revisión" (con la ficha pendiente) y luego lo explica si repite', async () => {
-    const c = mkCliente({ familiar_nombre: null, nombre: 'Carolina Rojas' }); como(c); await pagoSolicitar(req('/api/pago/solicitar', { json: { tipo: 'plan', plan: 'quincenal', metodo: 'zelle' } }))
+    const c = mkCliente({ familiar_nombre: null, nombre: 'Carolina Rojas' }); como(c); await pagoSolicitar(req('/api/pago/solicitar', { json: { tipo: 'plan', plan: 'semanal', metodo: 'zelle' } }))
     assert.equal((await estadoDelCliente(c.id)).codigo, 'pagar')
     const r1 = await insistir(); assert.equal(r1.status, 200); assert.equal((await estadoDelCliente(c.id)).codigo, 'pago_revision')
     const j = await (await insistir()).json(); assert.match(j.data.resumen, /Ya avisamos al equipo/); assert.ok(j.data.porQue)
   })
   test('con la ficha completa, el pago avisado queda "solo falta confirmar"', async () => {
-    const c = mkCliente(); como(c); await pagoSolicitar(req('/api/pago/solicitar', { json: { tipo: 'plan', plan: 'quincenal', metodo: 'zelle' } })); await insistir()
+    const c = mkCliente(); como(c); await pagoSolicitar(req('/api/pago/solicitar', { json: { tipo: 'plan', plan: 'semanal', metodo: 'zelle' } })); await insistir()
     assert.equal((await estadoDelCliente(c.id)).codigo, 'ficha_lista_espera')
   })
   test('"Confirmar y empezar": la visita pasa a en curso y el portal lo muestra', async () => {

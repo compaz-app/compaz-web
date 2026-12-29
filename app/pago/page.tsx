@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { PLANES as CFG, PLANES_IDS, VIGENCIA_CREDITOS_DIAS, HORAS_MINIMAS_EXTRA, etiquetaHoras, TEXTO_REEMBOLSO, type PlanId } from '@/lib/planes'
+import { PLANES as CFG, PLANES_EN_VENTA, VIGENCIA_CREDITOS_DIAS, HORAS_MINIMAS_EXTRA, etiquetaHoras, TEXTO_REEMBOLSO, type PlanId } from '@/lib/planes'
 import { usePrecios } from '@/components/ui/usePrecios'
 import { TarjetaProximamente } from '@/components/ui/Proximamente'
 import { SERVICIOS_PROXIMOS } from '@/lib/servicios-proximos'
@@ -16,7 +16,7 @@ const DETALLES: Record<PlanId, string[]> = {
   quincenal: ['2 visitas al mes', '2 horas cada visita', 'Pago mes a mes, sin cobros automáticos'],
   semanal: ['4 visitas al mes', '2 horas cada visita', 'Pago mes a mes, sin cobros automáticos'],
 }
-const armarPlanes = (pr: Precios) => PLANES_IDS.map((id) => ({
+const armarPlanes = (pr: Precios) => PLANES_EN_VENTA.map((id) => ({
   id,
   nombre: CFG[id].nombre,
   badge: id === 'semanal' ? 'RECOMENDADO' : null,

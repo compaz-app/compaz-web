@@ -2,7 +2,7 @@
 // el admin pulsa "Confirmar pago recibido" y recién entonces se crea el pago real con sus visitas.
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { registrarPago, type PagoRow } from '@/lib/pagos'
-import { PLANES_IDS, HORAS_MINIMAS_EXTRA, type PlanId } from '@/lib/planes'
+import { PLANES_EN_VENTA, HORAS_MINIMAS_EXTRA, type PlanId } from '@/lib/planes'
 import { preciosVigentes } from '@/lib/precios'
 
 export const METODOS_DIRECTOS = ['zelle', 'transferencia'] as const
@@ -39,7 +39,7 @@ export async function crearSolicitudPago(i: {
   const precios = await preciosVigentes()
   let monto: number, plan: PlanId | null = null, horas: number | null = null
   if (i.tipo === 'plan') {
-    if (!i.plan || !PLANES_IDS.includes(i.plan as PlanId)) return { ok: false, error: 'Plan inválido' }
+    if (!i.plan || !PLANES_EN_VENTA.includes(i.plan as PlanId)) return { ok: false, error: 'Plan inválido' }
     plan = i.plan as PlanId; monto = precios.planes[plan]
   } else if (i.tipo === 'extra') {
     const h = Number(i.horas ?? HORAS_MINIMAS_EXTRA)

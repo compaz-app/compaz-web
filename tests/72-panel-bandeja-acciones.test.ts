@@ -19,7 +19,7 @@ const actor = (rol: 'admin' | 'colaborador', p: any = {}): Actor => ({ id: 'u1',
 const flag = (o: any) => db.seed('admin_flags', { entidad_tipo: 'cliente', entidad_id: 'x', entidad_nombre: 'Ana', nota: 'algo', reportado_por: 'sistema', resuelto: false, tipo: 'alerta', prioridad: 2, created_at: new Date().toISOString(), ...o }) as any
 const pedirPago = async (c: any) => {
   session.user = { id: c.id, email: c.email, user_metadata: { nombre: c.nombre } } as any
-  assert.equal((await solicitar(req('/api/pago/solicitar', { json: { tipo: 'plan', plan: 'quincenal', metodo: 'zelle' } }))).status, 200)
+  assert.equal((await solicitar(req('/api/pago/solicitar', { json: { tipo: 'plan', plan: 'semanal', metodo: 'zelle' } }))).status, 200)
   return db.rows('solicitudes_pago').find((s) => s.usuario_id === c.id)!
 }
 

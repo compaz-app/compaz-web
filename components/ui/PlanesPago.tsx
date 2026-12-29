@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { colors } from '@/lib/design'
 import { usePrecios, dolares } from '@/components/ui/usePrecios'
-import { PLANES, PLANES_IDS, ETIQUETA_METODO, HORAS_MINIMAS_EXTRA, etiquetaHoras, VIGENCIA_CREDITOS_DIAS, TEXTO_REEMBOLSO, type PlanId } from '@/lib/planes'
+import { PLANES, PLANES_EN_VENTA, ETIQUETA_METODO, HORAS_MINIMAS_EXTRA, etiquetaHoras, VIGENCIA_CREDITOS_DIAS, TEXTO_REEMBOLSO, type PlanId } from '@/lib/planes'
 
 type Pendiente = { id: string; tipo: string; plan: string | null; horas: number | null; monto_usd: number; metodo: 'zelle' | 'transferencia'; referencia: string; lineas: string[]; configurado: boolean }
 const titulo = { fontFamily: 'Bricolage Grotesque, sans-serif', fontWeight: 800 } as const
@@ -14,7 +14,7 @@ const titulo = { fontFamily: 'Bricolage Grotesque, sans-serif', fontWeight: 800 
 export default function PlanesPago({ pendiente, compita }: { pendiente: Pendiente | null; compita?: string | null }) {
   const router = useRouter()
   const precios = usePrecios()
-  const [plan, setPlan] = useState<PlanId | 'extra'>('quincenal')
+  const [plan, setPlan] = useState<PlanId | 'extra'>('semanal')
   const [horas, setHoras] = useState(HORAS_MINIMAS_EXTRA)
   const [metodo, setMetodo] = useState<'zelle' | 'transferencia'>('zelle')
   const [cargando, setCargando] = useState(false)
@@ -72,7 +72,7 @@ export default function PlanesPago({ pendiente, compita }: { pendiente: Pendient
       <p style={{ ...titulo, fontSize: '17px', color: colors.moradoMedio, margin: '0 0 4px' }}>{compita ? `Sigue con ${compita}` : 'Planes y pago'}</p>
       <p style={{ color: colors.textoSutil, fontSize: '14px', margin: '0 0 14px', lineHeight: 1.5 }}>{compita ? 'Elige tu plan y vuelve a agendar.' : '¿Ya sabes lo que quieres? Paga ahora y elige a tu compita cuando quieras.'} Las visitas duran {VIGENCIA_CREDITOS_DIAS} días.</p>
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '14px' }}>
-        {PLANES_IDS.map((id) => (
+        {PLANES_EN_VENTA.map((id) => (
           <button key={id} onClick={() => setPlan(id)} style={tarjeta(plan === id)}>
             <div style={{ ...titulo, fontSize: '15px', color: colors.moradoMedio }}>{PLANES[id].nombre}</div>
             <div style={{ ...titulo, fontSize: '22px', color: colors.naranja }}>{dolares(precios?.planes[id])}</div>

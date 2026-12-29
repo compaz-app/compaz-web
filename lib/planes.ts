@@ -7,6 +7,8 @@ export const PLANES: Record<PlanId, { nombre: string; descripcion: string; visit
   semanal:   { nombre: 'Compañía Plus', descripcion: '4 visitas al mes de 2 horas cada una.',   visitas: 4, precioUsd: 140 },
 }
 export const PLANES_IDS = Object.keys(PLANES) as PlanId[]
+/** Los que se ofrecen hoy (decisión del 2026-12-28). «Compañía» (quincenal) ya no se vende, pero sigue definido para quien ya lo pagó. */
+export const PLANES_EN_VENTA: PlanId[] = ['carta', 'semanal']
 
 /** Las visitas de cada pago no se pierden al cerrar el mes: se pueden usar durante este plazo. */
 export const VIGENCIA_CREDITOS_DIAS = 60

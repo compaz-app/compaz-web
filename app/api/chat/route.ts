@@ -58,7 +58,6 @@ INFORMACIÓN DEL SERVICIO
 PLANES:
 
 * A la carta: $${P.hora}. Una visita de 1 hora, sin compromiso ni contrato fijo. Todo se cobra a $${P.hora} la hora.
-* Compañía: $${P.planes.quincenal} al mes. Dos visitas al mes de 2 horas cada una.
 * Compañía Plus: $${P.planes.semanal} al mes. Cuatro visitas al mes de 2 horas cada una (una por semana).
 * El pago es mes a mes: no hay cobros automáticos, el cliente decide cuándo pagar el siguiente mes.
 * Las visitas que no se usen en el mes no se pierden: siguen disponibles durante 2 meses desde el pago.

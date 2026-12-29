@@ -16,7 +16,7 @@ const ADMIN_CHAT = '999'
 const comoCliente = (c: any) => { session.user = { id: c.id, email: c.email, user_metadata: { nombre: c.nombre } } as any }
 const pedir = async (c: any) => {
   comoCliente(c)
-  const r = await solicitar(req('/api/pago/solicitar', { json: { tipo: 'plan', plan: 'quincenal', metodo: 'zelle' } }))
+  const r = await solicitar(req('/api/pago/solicitar', { json: { tipo: 'plan', plan: 'semanal', metodo: 'zelle' } }))
   assert.equal(r.status, 200)
   return db.rows('solicitudes_pago').find((s) => s.usuario_id === c.id)!
 }

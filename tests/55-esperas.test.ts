@@ -72,7 +72,7 @@ describe('cada restricción del catálogo se explica con razón y siguiente paso
 describe('lo que ve cada persona cuando algo se frena', () => {
   test('cliente: avisar de nuevo que pagó a los pocos minutos explica por qué no se alerta otra vez y cuándo podrá', async () => {
     const c = mkCliente({ nombre: 'Carolina', email: 'caro@mail.test' }); session.user = { id: c.id, email: c.email, user_metadata: { nombre: c.nombre } } as any
-    await pagoSolicitar(req('/api/pago/solicitar', { json: { tipo: 'plan', plan: 'quincenal', metodo: 'zelle' } }))
+    await pagoSolicitar(req('/api/pago/solicitar', { json: { tipo: 'plan', plan: 'semanal', metodo: 'zelle' } }))
     const r1 = await (await insistir()).json(); assert.equal(r1.data.alertado, true); assert.equal(r1.data.mensaje, null)
     const r2 = await (await insistir()).json(); assert.equal(r2.data.alertado, false)
     assert.match(r2.data.resumen, /Ya avisamos al equipo hace un momento/); assert.match(r2.data.resumen, /Podrás avisar de nuevo en 30 minutos/); assert.ok(r2.data.resumen.length < 90)
