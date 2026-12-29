@@ -11,7 +11,7 @@ export const ZONAS_MUNICIPIOS: Record<string, string[]> = {
   'Apure': ['Achaguas', 'Biruaca', 'Muñoz', 'Páez', 'Pedro Camejo', 'Rómulo Gallegos', 'San Fernando'],
   'Aragua': ['Alcántara', 'Bolívar', 'Camatagua', 'Girardot', 'Iragorry', 'Lamas', 'Libertador', 'Mariño', 'Michelena', 'Ocumare de la Costa de Oro', 'Revenga', 'Ribas', 'San Casimiro', 'San Sebastián', 'Sucre', 'Tovar', 'Urdaneta', 'Zamora'],
   'Barinas': ['Alberto Arvelo Torrealba', 'Andrés Eloy Blanco', 'Antonio José de Sucre', 'Arismendi', 'Barinas', 'Bolívar', 'Cruz Paredes', 'Ezequiel Zamora', 'Obispos', 'Pedraza', 'Rojas', 'Sosa'],
-  'Bolívar': ['Angostura del Orinoco', 'Caroní', 'Cedeño', 'Chien', 'El Callao', 'Gran Sabana', 'Piar', 'Roscio', 'Sifontes', 'Sucre'],
+  'Bolívar': ['Angostura', 'Angostura del Orinoco', 'Caroní', 'Cedeño', 'Chien', 'El Callao', 'Gran Sabana', 'Piar', 'Roscio', 'Sifontes', 'Sucre'],
   'Carabobo': ['Bejuma', 'Carlos Arvelo', 'Diego Ibarra', 'Guacara', 'Juan José Mora', 'Libertador', 'Los Guayos', 'Miranda', 'Montalbán', 'Naguanagua', 'Puerto Cabello', 'San Diego', 'San Joaquín', 'Valencia'],
   'Cojedes': ['Anzoátegui', 'Girardot', 'Lima Blanco', 'Pao de San Juan Bautista', 'Ricaurte', 'Rómulo Gallegos', 'San Carlos', 'Tinaco', 'Tinaquillo'],
   'Delta Amacuro': ['Antonio Díaz', 'Casacoima', 'Pedernales', 'Tucupita'],
