@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.16.10-beta.1 (2026-12-28)
+
+Mapa de Ver como: todas las tarjetas se pueden abrir; nueva vista previa del contrato del cliente. Sin migraciones.
+
 ## 1.16.9-beta.1 (2026-12-28)
 
 Sin visitas disponibles, el portal muestra los planes en la misma pantalla para pagar directo (antes «Pedir mi plan» solo avisaba al equipo). Sin migraciones.

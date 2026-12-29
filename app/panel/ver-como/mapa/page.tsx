@@ -15,15 +15,13 @@ const GRUPOS: { titulo: string; pantallas: Pantalla[] }[] = [
     { texto: 'Entrar', que: 'Inicio de sesión.', href: '/login' },
   ] },
   { titulo: 'Cliente (familia)', pantallas: [
-    { texto: 'Portal', que: 'El centro del cliente: siguiente paso, visitas, avisos y chat.', nota: 'Se abre desde Ver como…, eligiendo un cliente.' },
-    { texto: 'Contrato del servicio', que: 'Lo que lee y acepta el cliente después de pagar y completar la ficha.', nota: 'Solo lo ve el propio cliente.' },
-    { texto: 'Pago, onboarding, eliminar cuenta', que: 'Pantallas de un solo paso del cliente.', nota: 'Solo las ve el propio cliente.' },
+    { texto: 'Portal', que: 'El centro del cliente: siguiente paso, visitas, avisos y chat.', href: '/panel/ver-como', nota: 'Toca y elige un cliente de la lista.' },
+    { texto: 'Contrato del servicio', que: 'Lo que lee y acepta el cliente después de pagar y completar la ficha.', href: '/panel/ver-como/contrato', nota: 'Vista previa, no guarda nada.' },
   ] },
   { titulo: 'Compita', pantallas: [
-    { texto: 'Perfil del compita', que: 'Su perfil, sus horas libres y su Telegram.', nota: 'Se ve desde Ver como…, eligiendo un compita.' },
+    { texto: 'Perfil del compita', que: 'Su perfil, sus horas libres y su Telegram.', href: '/panel/ver-como', nota: 'Toca y elige un compita de la lista.' },
     { texto: 'Acuerdo de vinculación', que: 'Lo que lee y acepta el compita después de que lo aprueban.', href: '/panel/ver-como/acuerdo', nota: 'Vista previa, no guarda nada.' },
     { texto: 'Vista de ejemplo del perfil', que: 'Maqueta con datos ficticios.', href: '/compita/perfil/preview' },
-    { texto: 'Sala de la visita y llamada', que: 'Enlaces con clave que recibe cada persona.', nota: 'No se abren sin su enlace.' },
   ] },
   { titulo: 'Equipo', pantallas: [
     { texto: 'Panel', que: 'Bandeja, seguimiento, personas, confianza, visitas, pagos y Más.', href: '/panel' },
@@ -41,7 +39,7 @@ export default async function MapaPage() {
       <div className="mx-auto max-w-[640px] space-y-4">
         <Link href="/panel/ver-como" className="text-sm font-bold text-morado-profundo">← Volver a Ver como…</Link>
         <h1 className="text-xl font-extrabold text-morado-profundo">Mapa del sistema</h1>
-        <p className="text-sm text-texto-medio">Todas las pantallas, por quién las ve.</p>
+        <p className="text-sm text-texto-medio">Todas las pantallas que se pueden abrir, por quién las ve. El pago, el onboarding y las salas de visita no tienen vista previa: son de un solo uso de cada persona.</p>
         {GRUPOS.map((g) => (
           <section key={g.titulo} className="space-y-2">
             <h2 className="text-sm font-extrabold">{g.titulo}</h2>
