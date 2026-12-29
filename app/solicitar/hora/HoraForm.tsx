@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import Boton from '@/components/ui/base/Boton'
 import { colors, fonts, spacing, radius } from '@/lib/design'
 
 interface Hora { inicio: string; caracas: { dia: string; hora: string }; local: { dia: string; hora: string; zona: string } | null; otroDia: boolean; texto: string }
@@ -10,6 +11,8 @@ export default function HoraForm({ solicitudId, compitaNombre, reservadaInicial 
   const zonaNavegador = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return '' } })()
   const [horas, setHoras] = useState<Hora[] | null>(null)
   const [error, setError] = useState('')
+  const [diaElegido, setDiaElegido] = useState('')
+  const [horaElegida, setHoraElegida] = useState('')
   const [enviando, setEnviando] = useState<string | null>(null)
   const [reservada, setReservada] = useState<{ texto: string; venceEn: string } | null>(null)
 
@@ -70,21 +73,30 @@ export default function HoraForm({ solicitudId, compitaNombre, reservadaInicial 
             {compitaNombre} no tiene horas libres en los próximos días. Escríbenos a hola@micompaz.com y te ayudamos a coordinar.
           </div>
         )}
-        <div style={{ display: 'grid', gap: spacing.md }}>
-          {[...porDia.entries()].map(([dia, lista]) => (
-            <section key={dia} style={{ background: colors.blanco, border: `1px solid ${colors.gris200}`, borderRadius: radius.lg, padding: spacing.md }}>
-              <h2 style={{ fontFamily: fonts.display, fontSize: '17px', color: colors.textoOscuro, margin: `0 0 ${spacing.xs}`, textTransform: 'capitalize' }}>{dia}</h2>
-              <div style={{ display: 'grid', gap: spacing.xs }}>
-                {lista.map((h) => (
-                  <button key={h.inicio} type="button" disabled={!!enviando} onClick={() => elegir(h)} style={{ textAlign: 'left', minHeight: '56px', padding: `${spacing.sm} ${spacing.md}`, borderRadius: radius.md, border: `2px solid ${colors.gris200}`, background: colors.blanco, cursor: enviando ? 'not-allowed' : 'pointer', opacity: enviando && enviando !== h.inicio ? 0.5 : 1, fontFamily: fonts.body }}>
-                    <div style={{ fontSize: '17px', fontWeight: 800, color: colors.textoOscuro }}>{h.local ? h.local.hora : h.caracas.hora}{h.local && h.otroDia ? ` (${h.local.dia})` : ''}</div>
-                    <div style={{ fontSize: '14px', color: colors.textoMedio }}>{enviando === h.inicio ? 'Reservando…' : h.local ? `tu hora · ${h.caracas.hora} hora de Caracas` : 'hora de Caracas'}</div>
-                  </button>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
+        {porDia.size > 0 && (() => {
+          // Primero el día y después la hora, en dos desplegables: sin una lista interminable.
+          const dias = [...porDia.keys()]
+          const dia = porDia.has(diaElegido) ? diaElegido : dias[0]
+          const lista = porDia.get(dia)!
+          const elegida = lista.find((h) => h.inicio === horaElegida)
+          return (
+            <div className="grid gap-4 rounded-2xl border border-borde bg-blanco p-4">
+              <label className="grid gap-1 text-base font-extrabold text-morado-profundo">Día
+                <select value={dia} onChange={(e) => { setDiaElegido(e.target.value); setHoraElegida('') }} className="min-h-12 w-full rounded-xl border-2 border-borde bg-blanco px-3 text-base font-bold">
+                  {dias.map((d) => <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</option>)}
+                </select>
+              </label>
+              <label className="grid gap-1 text-base font-extrabold text-morado-profundo">Hora
+                <select value={elegida?.inicio ?? ''} onChange={(e) => setHoraElegida(e.target.value)} className="min-h-12 w-full rounded-xl border-2 border-borde bg-blanco px-3 text-base font-bold">
+                  <option value="">Elige una hora</option>
+                  {lista.map((h) => <option key={h.inicio} value={h.inicio}>{h.local ? h.local.hora : h.caracas.hora}{h.local && h.otroDia ? ` (${h.local.dia})` : ''}</option>)}
+                </select>
+              </label>
+              {elegida && <p className="text-base text-morado-claro">{elegida.local ? `Tu hora: ${elegida.local.hora}. En Caracas: ${elegida.caracas.hora}.` : `${elegida.caracas.hora}, hora de Caracas.`}</p>}
+              <Boton info={`Reserva esta hora y le avisa a ${compitaNombre} para que la confirme. No se cobra nada.`} disabled={!elegida} cargando={!!enviando} onClick={() => elegida && elegir(elegida)}>Reservar esta hora</Boton>
+            </div>
+          )
+        })()}
       </div>
     </main>
   )
