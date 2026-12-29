@@ -1,6 +1,6 @@
 {
   "name": "compaz",
-  "version": "1.16.13-beta.1",
+  "version": "1.16.14-beta.1",
   "private": true,
   "scripts": {
     "dev": "next dev",

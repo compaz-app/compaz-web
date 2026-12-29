@@ -16,7 +16,13 @@ export default function PrimerAccesoModal() {
   const [sinNadie, setSinNadie] = useState(false)
   const [personas, setPersonas] = useState('')
   useEffect(() => {
-    fetch('/api/usuario/ficha').then((r) => r.json()).then((d) => { if (d.ok) setTerminos(d.data) }).catch(() => {})
+    fetch('/api/usuario/ficha').then((r) => r.json()).then((d) => {
+      if (!d.ok) return
+      setTerminos(d.data)
+      // Lo que ya escribió al registrarse llega puesto; no pisa lo que esté escribiendo ahora.
+      const p = d.data.previos
+      if (p) setForm((f) => ({ ...f, telefono: f.telefono || p.telefono, zona_estado: f.zona_estado || p.zona_estado, zona_municipio: f.zona_estado ? f.zona_municipio : p.zona_municipio }))
+    }).catch(() => {})
   }, [])
   const [form, setForm] = useState({
     pais: '',

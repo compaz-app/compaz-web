@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.16.14-beta.1 (2026-12-28)
+
+La ficha del cliente llega con el teléfono y el estado que escribió al registrarse en la página. Sin migraciones.
+
 ## 1.16.13-beta.1 (2026-12-28)
 
 Elegir la hora de la entrevista: día y hora en dos desplegables, en vez de la lista larga. Sin migraciones.

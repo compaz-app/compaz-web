@@ -3,13 +3,15 @@
 import { NextRequest } from 'next/server'
 import { getClienteActivo } from '@/lib/auth'
 import { validarFicha, guardarFicha } from '@/lib/ficha'
+import { fichaPrevia } from '@/lib/ficha-previa'
 import { textoTerminos } from '@/lib/terminos'
 import { ok, err, unauthorized } from '@/lib/api'
 
 export async function GET() {
   const user = await getClienteActivo()
   if (!user) return unauthorized()
-  return ok(await textoTerminos())
+  const [terminos, previos] = await Promise.all([textoTerminos(), fichaPrevia(user.id)])
+  return ok({ ...terminos, previos })
 }
 
 export async function PUT(req: NextRequest) {
