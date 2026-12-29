@@ -185,3 +185,7 @@ Las pruebas usan una base simulada que no comprueba columnas. Fallaban en produc
 ## 2026-12-28 · La selfie de llegada salía en negro
 
 En iPhone la cámara se encendía pero la vista previa quedaba negra y «Tomar la foto» no hacía nada, así que no se podía iniciar la visita. La imagen se conectaba antes de que el video existiera en pantalla. Arreglado en 1.16.5.
+
+## 2026-12-28 · La selfie tomada salía en blanco
+
+La política de seguridad (CSP) no permitía imágenes `blob:`, así que la vista previa de cualquier foto recién tomada o elegida salía vacía. Se añadió `blob:` a `img-src`. Arreglado en 1.16.7.

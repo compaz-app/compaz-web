@@ -20,6 +20,8 @@ export default function VerificarLlegada({ nombre }: { nombre?: string | null })
   const [d, setD] = useState<Datos | null>(null)
   const [cargando, setCargando] = useState<Rechazo | null>(null)
   const [error, setError] = useState('')
+  const [dudas, setDudas] = useState(false)
+  const [grande, setGrande] = useState<string | null>(null)
   const cargar = () => fetch('/api/visita/llegada', { cache: 'no-store' }).then((r) => r.json()).then((j) => setD(j.ok ? j.data : null)).catch(() => setD(null))
   useEffect(() => { void cargar() }, [])
 
@@ -40,22 +42,31 @@ export default function VerificarLlegada({ nombre }: { nombre?: string | null })
         <figure>
           {d?.compita_foto
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={d.compita_foto} alt={`Foto de perfil de ${nom}`} className="aspect-[3/4] w-full rounded-2xl object-cover" />
+            ? <button type="button" onClick={() => setGrande(d.compita_foto!)} aria-label={`Ampliar la foto de perfil de ${nom}`} className="block w-full"><img src={d.compita_foto} alt={`Foto de perfil de ${nom}`} className="aspect-[3/4] w-full rounded-2xl object-cover" /></button>
             : <div aria-hidden className="flex aspect-[3/4] w-full items-center justify-center rounded-2xl bg-morado-medio text-4xl font-extrabold text-blanco">{nom[0]?.toUpperCase()}</div>}
           <figcaption className="mt-1 text-center text-sm font-bold text-morado-sutil">Su perfil</figcaption>
         </figure>
         <figure>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/api/visita/llegada-foto?t=${sello}`} alt="Selfie que se tomó tu compita al llegar, con la fachada detrás" className="aspect-[3/4] w-full rounded-2xl object-cover" />
+          <button type="button" onClick={() => setGrande(`/api/visita/llegada-foto?t=${sello}`)} aria-label="Ampliar la selfie de llegada" className="block w-full"><img src={`/api/visita/llegada-foto?t=${sello}`} alt="Selfie que se tomó tu compita al llegar, con la fachada detrás" className="aspect-[3/4] w-full rounded-2xl object-cover" /></button>
           <figcaption className="mt-1 text-center text-sm font-bold text-morado-sutil">Ahora, en tu puerta</figcaption>
         </figure>
       </div>
-      <p className="mt-3 text-base font-bold text-morado-profundo">Compara la foto con el perfil de tu compita y con tu casa.</p>
+      <p className="mt-3 text-base font-bold text-morado-profundo">¿Es la misma persona y es tu casa? Toca una foto para verla grande.</p>
+      {grande && (
+        <button type="button" onClick={() => setGrande(null)} aria-label="Cerrar la foto" className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-morado-profundo p-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={grande} alt="Foto ampliada" className="max-h-[85dvh] w-full object-contain" />
+          <span className="text-base font-bold text-blanco">Toca para cerrar</span>
+        </button>
+      )}
 
       {d?.identidad_verificada && !d.rechazo ? (
         <p role="status" className="mt-3 text-base font-bold text-verde-oscuro">El equipo de Compaz verificó a tu compita. Ya puede continuar.</p>
       ) : d?.rechazo ? (
         <p role="status" className="mt-3 text-base font-bold text-rojo-oscuro">{RESPUESTA[d.rechazo]}</p>
+      ) : !dudas ? (
+        <div className="mt-3"><Boton variante="fantasma" info="Muestra las opciones para avisar si la persona, la casa o la foto no están bien." onClick={() => setDudas(true)}>Algo no cuadra</Boton></div>
       ) : (
         <div className="mt-3 grid gap-2">
           <Boton variante="peligro" info="Usa este botón si la persona de la selfie no es la de su perfil. Avisamos al equipo en el acto y tu compita espera afuera: no entra a tu casa." onClick={() => responder('no_compita')} cargando={cargando === 'no_compita'} disabled={!!cargando}>No es mi compita</Boton>

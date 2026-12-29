@@ -107,9 +107,9 @@ describe('textos y pantallas', () => {
   test('la tarjeta muestra la comparación solo al cliente real, no al equipo en vista previa', () => {
     assert.match(tarjeta, /estado === 'compita_llego' && !vistaPrevia && <VerificarLlegada/)
   })
-  test('las tres respuestas existen, cada botón lleva su ⓘ y las fotos tienen texto alternativo', () => {
+  test('las tres respuestas existen (detrás de «Algo no cuadra»), cada botón lleva su ⓘ y las fotos tienen texto alternativo', () => {
     for (const t of ['No es mi compita', 'No es mi casa', 'No se ve bien']) assert.match(verificar, new RegExp(t))
-    assert.equal((verificar.match(/info="/g) ?? []).length, 3)
+    assert.equal((verificar.match(/info="/g) ?? []).length, 4)
     assert.match(verificar, /alt=\{`Foto de perfil de/); assert.match(verificar, /alt="Selfie que se tomó tu compita/)
   })
   test('la selfie se toma con la cámara en vivo: no hay selector de archivos ni galería', () => {

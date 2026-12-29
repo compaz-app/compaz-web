@@ -65,23 +65,27 @@ export default function SelfieLlegada({ token, cliente }: { token: string; clien
     </div>
   )
 
+  // Con la cámara o la foto en pantalla todo cabe sin desplazar: la imagen ocupa lo que sobre y el botón queda siempre a la vista.
+  const conImagen = fase !== 'inicio'
   return (
-    <div className="grid gap-4">
-      <header>
+    <div className={conImagen ? 'flex h-[calc(100dvh-3rem)] flex-col gap-3' : 'grid gap-4'}>
+      <header className="shrink-0">
         <h1 className="text-[length:clamp(1.25rem,5.6vw,1.5rem)] font-extrabold leading-tight text-morado-profundo">Tu selfie de llegada</h1>
+        {conImagen ? <p className="mt-1 text-morado-claro">{fase === 'camara' ? 'Que se vean tu cara y la puerta.' : '¿Se ven tu cara y la puerta?'}</p> : <>
         <p className="mt-2 text-morado-claro">Sácate la foto con la fachada detrás{cliente ? ` de la casa de ${cliente}` : ''}. Que se vean tu cara y la puerta o la entrada del edificio.</p>
         <p className="mt-1 flex items-center gap-1 text-sm text-morado-sutil">Solo se puede con la cámara, no con una foto guardada.<InfoBoton que="Por qué solo con la cámara" texto="Tu cliente compara esta foto con tu perfil y con su casa. Tiene que ser una foto de este momento para que sirva de verdad. La ve solo la familia y se borra a los 90 días." /></p>
+      </>}
       </header>
 
       {fase === 'camara' && (
-        <div className="overflow-hidden rounded-2xl bg-morado-profundo">
+        <div className="min-h-0 flex-1 overflow-hidden rounded-2xl bg-morado-profundo">
           {/* El espejo es solo de la vista previa, como en cualquier cámara frontal: la foto sale sin voltear. */}
-          <video ref={video} autoPlay playsInline muted onPlaying={() => { setListaCamara(true); setError('') }} onClick={() => void video.current?.play()} className="aspect-[3/4] w-full object-cover [transform:scaleX(-1)]" />
+          <video ref={video} autoPlay playsInline muted onPlaying={() => { setListaCamara(true); setError('') }} onClick={() => void video.current?.play()} className="h-full w-full object-cover [transform:scaleX(-1)]" />
         </div>
       )}
       {foto && (fase === 'revisar' || fase === 'enviando') && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={foto.url} alt="Tu selfie con la fachada detrás" className="aspect-[3/4] w-full rounded-2xl object-cover" />
+        <img src={foto.url} alt="Tu selfie con la fachada detrás" className="min-h-0 w-full flex-1 rounded-2xl bg-morado-profundo object-contain" />
       )}
 
       {error && <p role="alert" className="font-bold text-rojo-oscuro">{error}</p>}
