@@ -90,7 +90,7 @@ function Flujo() {
       {paso === 2 && (<>
         <h1 className="text-2xl font-extrabold text-morado-profundo">Elige a tu compita</h1>
         <p className="text-base text-morado-claro">{zona}, {dia.toLowerCase()}. Horas de Venezuela. Identidad y antecedentes revisados por el equipo.</p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 items-start gap-3">
           {COMPITAS.map((c) => (
             <div key={c.nombre} className={`flex flex-col overflow-hidden rounded-2xl border-2 bg-blanco ${compita === c.nombre ? 'border-morado-medio' : 'border-borde'}`}>
             <button type="button" aria-pressed={compita === c.nombre} onClick={() => { setCompita(c.nombre); setHora('') }} className="flex grow flex-col text-left">
@@ -101,17 +101,17 @@ function Flujo() {
                 <span className="block text-sm text-morado-claro">{c.que}</span>
               </span>
             </button>
+              {compita === c.nombre && (
+                <div className="grid gap-1.5 px-2 pb-2">
+                  <p className="text-sm font-extrabold text-morado-profundo">Elige la hora</p>
+                  {c.horas.map((h) => (
+                    <button key={h} type="button" aria-pressed={hora === h} onClick={() => setHora(h)} className={`min-h-11 rounded-xl border-2 text-base font-bold ${hora === h ? 'border-morado-medio bg-morado-medio text-blanco' : 'border-borde bg-blanco text-morado-medio'}`}>{h}</button>
+                  ))}
+                </div>
+              )}
               <button type="button" onClick={() => setViendo(c.nombre)} className="min-h-11 border-t-2 border-borde text-sm font-bold text-morado-medio underline">Ver perfil</button>
             </div>
           ))}
-        </div>
-        <div className={`${viendo ? 'invisible' : ''} sticky bottom-2 rounded-2xl border-2 border-morado-medio bg-blanco p-3`}>
-          <p className="mb-2 text-base font-extrabold text-morado-profundo">Horas de {compita}</p>
-          <div className="grid grid-cols-3 gap-2">
-            {(COMPITAS.find((c) => c.nombre === compita)?.horas ?? []).map((h) => (
-              <button key={h} type="button" aria-pressed={hora === h} onClick={() => setHora(h)} className={`min-h-11 whitespace-nowrap rounded-xl border-2 px-1 text-sm font-bold ${hora === h ? 'border-morado-medio bg-morado-medio text-blanco' : 'border-borde bg-blanco text-morado-medio'}`}>{h}</button>
-            ))}
-          </div>
         </div>
         {perfil && (
           <div role="dialog" aria-modal="true" aria-label={`Perfil de ${perfil.nombre}`} className="fixed inset-0 z-[1000] overflow-y-auto bg-blanco">
