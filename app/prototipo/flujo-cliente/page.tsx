@@ -105,7 +105,7 @@ function Flujo() {
             </div>
           ))}
         </div>
-        <div className="sticky bottom-2 rounded-2xl border-2 border-morado-medio bg-blanco p-3">
+        <div className={`${viendo ? 'invisible' : ''} sticky bottom-2 rounded-2xl border-2 border-morado-medio bg-blanco p-3`}>
           <p className="mb-2 text-base font-extrabold text-morado-profundo">Horas de {compita}</p>
           <div className="grid grid-cols-3 gap-2">
             {(COMPITAS.find((c) => c.nombre === compita)?.horas ?? []).map((h) => (
