@@ -9,10 +9,10 @@ import { ZONAS_MUNICIPIOS } from '@/lib/venezuela'
 
 const PASOS = ['Qué necesitas', 'Compita y hora', 'Confirmación', 'Pago', 'Mi visita']
 const COMPITAS = [
-  { nombre: 'Mateo', foto: '/images/compa-jose.jpg', que: 'Compañía y paseos', horas: ['10:00 a. m.', '11:30 a. m.', '3:00 p. m.'] },
-  { nombre: 'Gabriel', foto: '/images/compa-carlos.jpg', que: 'Compañía y diligencias', horas: ['12:00 p. m.', '4:00 p. m.'] },
-  { nombre: 'Andrea', foto: '/images/compa-mujer1.jpg', que: 'Compañía y paseos', horas: ['9:00 a. m.', '2:00 p. m.'] },
-  { nombre: 'Samuel', foto: '/images/compa-hombre5.jpg', que: 'Diligencias y paseos', horas: ['10:30 a. m.', '5:00 p. m.'] },
+  { nombre: 'Mateo', bio: 'Me gusta conversar, caminar sin apuro y escuchar historias.', foto: '/images/compa-jose.jpg', que: 'Compañía y paseos', horas: ['10:00 a. m.', '11:30 a. m.', '3:00 p. m.'] },
+  { nombre: 'Gabriel', bio: 'Soy ordenado y puntual. Ayudo con diligencias y acompaño a consultas.', foto: '/images/compa-carlos.jpg', que: 'Compañía y diligencias', horas: ['12:00 p. m.', '4:00 p. m.'] },
+  { nombre: 'Andrea', bio: 'Disfruto las tardes tranquilas, los juegos de mesa y salir a caminar.', foto: '/images/compa-mujer1.jpg', que: 'Compañía y paseos', horas: ['9:00 a. m.', '2:00 p. m.'] },
+  { nombre: 'Samuel', bio: 'Conozco bien la zona y resuelvo mandados con paciencia.', foto: '/images/compa-hombre5.jpg', que: 'Diligencias y paseos', horas: ['10:30 a. m.', '5:00 p. m.'] },
 ]
 const LINEA = ['Visita programada', 'Tu compita va en camino', 'Llegó: compara su foto', 'Visita en curso', 'Reporte listo']
 const campo = 'min-h-12 w-full rounded-xl border-2 border-borde bg-blanco px-3 text-base font-bold'
@@ -53,6 +53,8 @@ function Flujo() {
   const [enviado, setEnviado] = useState(false)
   const [avance, setAvance] = useState(0)
   const [encargo, setEncargo] = useState('')
+  const [viendo, setViendo] = useState('')
+  const perfil = COMPITAS.find((c) => c.nombre === viendo)
   // Un mandado es una diligencia: no pregunta por salud ni ofrece videollamada o plan.
   const mandado = que === 'Mandado'
   const precio = mandado || plan === 'visita' ? 22 : 140
@@ -90,7 +92,8 @@ function Flujo() {
         <p className="text-base text-morado-claro">{zona}, {dia.toLowerCase()}. Horas de Venezuela. Identidad y antecedentes revisados por el equipo.</p>
         <div className="grid grid-cols-2 gap-3">
           {COMPITAS.map((c) => (
-            <button key={c.nombre} type="button" aria-pressed={compita === c.nombre} onClick={() => { setCompita(c.nombre); setHora('') }} className={`flex flex-col overflow-hidden rounded-2xl border-2 bg-blanco text-left ${compita === c.nombre ? 'border-morado-medio' : 'border-borde'}`}>
+            <div key={c.nombre} className={`flex flex-col overflow-hidden rounded-2xl border-2 bg-blanco ${compita === c.nombre ? 'border-morado-medio' : 'border-borde'}`}>
+            <button type="button" aria-pressed={compita === c.nombre} onClick={() => { setCompita(c.nombre); setHora('') }} className="flex grow flex-col text-left">
               <Image src={c.foto} alt={`Foto de ${c.nombre}`} width={360} height={360} loading="eager" className="aspect-square w-full object-cover object-[center_25%]" />
               <span className="block p-2">
                 <span className="block text-base font-extrabold text-morado-profundo">{c.nombre}</span>
@@ -98,6 +101,8 @@ function Flujo() {
                 <span className="block text-sm text-morado-claro">{c.que}</span>
               </span>
             </button>
+              <button type="button" onClick={() => setViendo(c.nombre)} className="min-h-11 border-t-2 border-borde text-sm font-bold text-morado-medio underline">Ver perfil</button>
+            </div>
           ))}
         </div>
         <div className="sticky bottom-2 rounded-2xl border-2 border-morado-medio bg-blanco p-3">
@@ -108,6 +113,20 @@ function Flujo() {
             ))}
           </div>
         </div>
+        {perfil && (
+          <div role="dialog" aria-modal="true" aria-label={`Perfil de ${perfil.nombre}`} className="fixed inset-0 z-[1000] overflow-y-auto bg-blanco">
+            <div className="mx-auto max-w-md space-y-3 p-4">
+              <Image src={perfil.foto} alt={`Foto de ${perfil.nombre}`} width={800} height={1000} loading="eager" className="max-h-[45vh] w-full rounded-2xl object-cover object-[center_20%]" />
+              <h2 className="text-2xl font-extrabold text-morado-profundo">{perfil.nombre}</h2>
+              <p className="text-base font-bold text-verde-oscuro">Identidad y antecedentes verificados</p>
+              <p className="text-base text-morado-profundo">{perfil.bio}</p>
+              <p className="text-base text-morado-claro">{perfil.que}. Atiende en {zona}.</p>
+              <p className="text-base font-extrabold text-morado-profundo">Elige una hora</p>
+              <Opciones valor={compita === perfil.nombre ? hora : ''} opciones={perfil.horas} onChange={(h) => { setCompita(perfil.nombre); setHora(h); setViendo('') }} />
+              <Boton variante="secundario" info="Cierra el perfil sin cambiar lo que ya elegiste." onClick={() => setViendo('')}>Volver a la lista</Boton>
+            </div>
+          </div>
+        )}
         {!mandado && <label className="flex gap-3 rounded-2xl bg-fondo-lavanda p-4 text-base text-morado-profundo"><input type="checkbox" className="mt-1 size-5" checked={llamada} onChange={(e) => setLlamada(e.target.checked)} /><span><b>Quiero conocerlo antes por videollamada</b> (recomendado la primera vez, es gratis y dura 20 minutos)</span></label>}
         <Campo titulo="Tu correo, para avisarte"><input type="email" className={campo} placeholder="tu@correo.com" value={correo} onChange={(e) => setCorreo(e.target.value)} /></Campo>
         <Boton info="Le pide la hora al compita. No se paga nada todavía." disabled={!hora || !correo.includes('@')} onClick={() => { setSinRespuesta(false); ir(3) }}>Pedir esta hora</Boton>
