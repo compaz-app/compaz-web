@@ -3,13 +3,14 @@
 // Prototipo del flujo corto del cliente (propuesta de Luis con correcciones). Datos falsos: no guarda ni envía nada.
 import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import Image from 'next/image'
 import Boton from '@/components/ui/base/Boton'
 import { ZONAS_MUNICIPIOS } from '@/lib/venezuela'
 
 const PASOS = ['Qué necesitas', 'Compita y hora', 'Confirmación', 'Pago', 'Mi visita']
 const COMPITAS = [
-  { nombre: 'Mateo', que: 'Compañía y paseos', horas: ['10:00 a. m.', '11:30 a. m.', '3:00 p. m.'] },
-  { nombre: 'Gabriel', que: 'Compañía y diligencias', horas: ['12:00 p. m.', '4:00 p. m.'] },
+  { nombre: 'Mateo', foto: '/images/compa-jose.jpg', que: 'Compañía y paseos', horas: ['10:00 a. m.', '11:30 a. m.', '3:00 p. m.'] },
+  { nombre: 'Gabriel', foto: '/images/compa-carlos.jpg', que: 'Compañía y diligencias', horas: ['12:00 p. m.', '4:00 p. m.'] },
 ]
 const LINEA = ['Visita programada', 'Tu compita va en camino', 'Llegó: compara su foto', 'Visita en curso', 'Reporte listo']
 const campo = 'min-h-12 w-full rounded-xl border-2 border-borde bg-blanco px-3 text-base font-bold'
@@ -87,8 +88,8 @@ function Flujo() {
         <p className="text-base text-morado-claro">{zona}, {dia.toLowerCase()}. Horas de Venezuela. Identidad y antecedentes revisados por el equipo.</p>
         {COMPITAS.map((c) => (
           <section key={c.nombre} className={`${tarjeta} ${compita === c.nombre && hora ? 'border-2 border-morado-medio' : ''}`}>
-            <div className="flex items-center gap-3">
-              <div aria-hidden className="flex size-20 shrink-0 items-center justify-center rounded-full bg-fondo-lavanda text-3xl font-extrabold text-morado-medio">{c.nombre[0]}</div>
+            <div className="flex items-center gap-4">
+              <Image src={c.foto} alt={`Foto de ${c.nombre}`} width={256} height={320} className="h-40 w-32 shrink-0 rounded-2xl object-cover object-top sm:h-44 sm:w-36" />
               <div><h2 className="text-lg font-extrabold text-morado-profundo">{c.nombre}</h2><p className="text-sm font-bold text-verde-oscuro">Verificado</p><p className="text-sm text-morado-claro">{c.que}</p></div>
             </div>
             <div className="mt-3"><Opciones valor={compita === c.nombre ? hora : ''} opciones={c.horas} onChange={(h) => { setCompita(c.nombre); setHora(h) }} /></div>
