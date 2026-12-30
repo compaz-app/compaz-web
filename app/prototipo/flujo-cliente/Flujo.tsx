@@ -109,30 +109,32 @@ function Pasos({ reales }: { reales: Compita[] }) {
       {paso === 2 && (<>
         <h1 className="text-2xl font-extrabold text-morado-profundo">Elige a tu compita</h1>
         <p className="text-base text-morado-claro">{zona}, {dia.toLowerCase()}. Horas de Venezuela. {reales.length ? '' : 'Compitas de muestra.'}</p>
-        <div className="grid grid-cols-2 items-start gap-3">
+        <div className="grid grid-cols-2 gap-3">
           {lista.map((c) => (
             <div key={c.nombre} className={`flex flex-col overflow-hidden rounded-2xl border-2 bg-blanco ${compita === c.nombre ? 'border-morado-medio' : 'border-borde'}`}>
-            <button type="button" aria-pressed={compita === c.nombre} onClick={() => { setCompita(c.nombre); setHora('') }} className="flex grow flex-col text-left">
+            <button type="button" aria-pressed={compita === c.nombre} onClick={() => { if (compita !== c.nombre) setHora(''); setCompita(c.nombre) }} className="flex grow flex-col text-left">
               {c.foto
                   // eslint-disable-next-line @next/next/no-img-element
                   ? <img src={c.foto} alt={`Foto de ${c.nombre}`} className="aspect-square w-full object-cover object-[center_25%]" />
                   : <span className="flex aspect-square w-full items-center justify-center bg-fondo-lavanda text-4xl font-extrabold text-morado-medio">{c.nombre[0]}</span>}
               <span className="block p-2">
-                <span className="block text-base font-extrabold text-morado-profundo">{c.nombre}</span>
+                <span className="block min-h-12 text-base font-extrabold text-morado-profundo">{c.nombre}</span>
                 {c.verificado && <span className="block text-sm font-bold text-verde-oscuro">Verificado</span>}
                   {c.real && <span className="block text-sm text-morado-sutil">{c.real.total_ratings > 0 && c.real.rating_promedio != null ? `★ ${c.real.rating_promedio.toFixed(1)}, ` : ''}{c.real.visitas_realizadas} visitas</span>}
-                  {c.real?.zona?.includes(zona) && zona && <span className="block text-sm font-bold text-morado-medio">Cubre {zona}</span>}
+                  {c.real && zona && (c.real.zona?.includes(zona)
+                    ? <span className="block min-h-10 text-sm font-bold text-morado-medio">Cubre {zona}</span>
+                    : <span className="block min-h-10 text-sm text-morado-sutil">{zona} no está en su lista</span>)}
                 <span className="block text-sm text-morado-claro">{c.que}</span>
               </span>
             </button>
-              {compita === c.nombre && (c.horas.length === 0 ? <p className="px-2 pb-2 text-sm font-bold text-morado-sutil">No atiende ese día.</p> : (
+              {c.horas.length === 0 ? <p className="px-2 pb-2 text-sm font-bold text-morado-sutil">No atiende ese día.</p> : (
                 <label className="grid gap-1 px-2 pb-2 text-sm font-extrabold text-morado-profundo">¿A qué hora la visita?
-                  <select className={campo} value={hora} onChange={(e) => setHora(e.target.value)}>
-                    <option value="">Ver horas</option>
+                  <select className={campo} value={compita === c.nombre ? hora : ''} onChange={(e) => { setCompita(c.nombre); setHora(e.target.value) }}>
+                    <option value="">Elegir</option>
                     {c.horas.map((h) => <option key={h}>{h}</option>)}
                   </select>
                 </label>
-              ))}
+              )}
               <button type="button" onClick={() => setViendo(c.nombre)} className="min-h-11 border-t-2 border-borde text-sm font-bold text-morado-medio underline">Ver perfil</button>
             </div>
           ))}
