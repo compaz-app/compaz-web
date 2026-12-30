@@ -126,7 +126,7 @@ function Pasos({ reales }: { reales: Compita[] }) {
               </span>
             </button>
               {compita === c.nombre && (c.horas.length === 0 ? <p className="px-2 pb-2 text-sm font-bold text-morado-sutil">No atiende ese día.</p> : (
-                <label className="grid gap-1 px-2 pb-2 text-sm font-extrabold text-morado-profundo">Elige la hora
+                <label className="grid gap-1 px-2 pb-2 text-sm font-extrabold text-morado-profundo">¿A qué hora la visita?
                   <select className={campo} value={hora} onChange={(e) => setHora(e.target.value)}>
                     <option value="">Ver horas</option>
                     {c.horas.map((h) => <option key={h}>{h}</option>)}
@@ -138,7 +138,7 @@ function Pasos({ reales }: { reales: Compita[] }) {
           ))}
         </div>
         {perfil && (
-          <div role="dialog" aria-modal="true" aria-label={`Perfil de ${perfil.nombre}`} className="fixed inset-0 z-[1000] overflow-y-auto bg-blanco">
+          <div role="dialog" aria-modal="true" aria-label={`Perfil de ${perfil.nombre}`} className="fixed inset-0 !m-0 z-[1000] overflow-y-auto bg-blanco">
             <div className="mx-auto max-w-md space-y-3 p-4">
               {perfil.foto && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -149,12 +149,20 @@ function Pasos({ reales }: { reales: Compita[] }) {
                 <p className="text-base font-bold text-verde-oscuro">Identidad y antecedentes verificados</p>
                 <p className="text-base text-morado-claro">{perfil.que}. Atiende en {zona}.</p>
               </>)}
-              <Campo titulo="Elige una hora"><select className={campo} value={compita === perfil.nombre ? hora : ''} onChange={(e) => { setCompita(perfil.nombre); setHora(e.target.value); if (e.target.value) setViendo('') }}><option value="">Ver horas</option>{perfil.horas.map((h) => <option key={h}>{h}</option>)}</select></Campo>
+              <section className="space-y-2 rounded-2xl border-2 border-morado-medio p-4">
+                <h3 className="text-lg font-extrabold text-morado-profundo">Reserva tu visita con {perfil.nombre}</h3>
+                <p className="text-base text-morado-claro">{dia}, hora de Venezuela. Todavía no pagas nada.</p>
+                {perfil.horas.length === 0 ? <p className="text-base font-bold text-morado-profundo">No atiende ese día.</p> : (<>
+                  <Campo titulo="¿A qué hora empieza la visita?"><select className={campo} value={compita === perfil.nombre ? hora : ''} onChange={(e) => { setCompita(perfil.nombre); setHora(e.target.value) }}><option value="">Elige la hora</option>{perfil.horas.map((h) => <option key={h}>{h}</option>)}</select></Campo>
+                  <Boton info="Guarda esta hora y te lleva a poner tu correo para pedirla." disabled={compita !== perfil.nombre || !hora} onClick={() => { setViendo(''); setTimeout(() => document.getElementById('pedir')?.scrollIntoView({ behavior: 'smooth' }), 50) }}>Seguir con esta hora</Boton>
+                </>)}
+              </section>
               <Boton variante="secundario" info="Cierra el perfil sin cambiar lo que ya elegiste." onClick={() => setViendo('')}>Volver a la lista</Boton>
             </div>
           </div>
         )}
         {!mandado && <label className="flex gap-3 rounded-2xl bg-fondo-lavanda p-4 text-base text-morado-profundo"><input type="checkbox" className="mt-1 size-5" checked={llamada} onChange={(e) => setLlamada(e.target.checked)} /><span><b>Quiero conocerlo antes por videollamada</b> (recomendado la primera vez, es gratis y dura 20 minutos)</span></label>}
+        <div id="pedir" />
         <Campo titulo="Tu correo, para avisarte"><input type="email" className={campo} placeholder="tu@correo.com" value={correo} onChange={(e) => setCorreo(e.target.value)} /></Campo>
         <Boton info="Le pide la hora al compita. No se paga nada todavía." disabled={!hora || !correo.includes('@')} onClick={() => { setSinRespuesta(false); ir(3) }}>Pedir esta hora</Boton>
       </>)}
