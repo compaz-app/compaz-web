@@ -41,11 +41,12 @@ function ResenasCompita({ compitaId }: { compitaId: string }) {
   )
 }
 
-export default function PerfilPublicoCompita({ compita }: { compita: Compita }) {
+/** `sinFoto`: quien lo usa ya muestra la foto en grande encima. */
+export default function PerfilPublicoCompita({ compita, sinFoto }: { compita: Compita; sinFoto?: boolean }) {
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '12px', paddingRight: '28px' }}>
-        {compita.foto_url
+        {sinFoto ? null : compita.foto_url
           ? <FotoRedonda src={compita.foto_url} alt={compita.nombre} size={80} />
           : <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: '#F0EBF8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '36px', flexShrink: 0 }}><IconoPersona /></div>
         }
