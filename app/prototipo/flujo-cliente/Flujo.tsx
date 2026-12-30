@@ -128,7 +128,7 @@ function Pasos({ reales }: { reales: Compita[] }) {
               </span>
             </button>
               {c.horas.length === 0 ? <p className="px-2 pb-2 text-sm font-bold text-morado-sutil">No atiende ese día.</p> : (
-                <label className="grid gap-1 px-2 pb-2 text-sm font-extrabold text-morado-profundo">¿A qué hora la visita?
+                <label className="grid gap-1 px-2 pb-2 text-sm font-extrabold text-morado-profundo">{mandado ? '¿A qué hora el mandado?' : '¿A qué hora la visita?'}
                   <select className={campo} value={compita === c.nombre ? hora : ''} onChange={(e) => { setCompita(c.nombre); setHora(e.target.value) }}>
                     <option value="">Elegir</option>
                     {c.horas.map((h) => <option key={h}>{h}</option>)}
@@ -152,10 +152,10 @@ function Pasos({ reales }: { reales: Compita[] }) {
                 <p className="text-base text-morado-claro">{perfil.que}. Atiende en {zona}.</p>
               </>)}
               <section className="space-y-2 rounded-2xl border-2 border-morado-medio p-4">
-                <h3 className="text-lg font-extrabold text-morado-profundo">Reserva tu visita con {perfil.nombre}</h3>
+                <h3 className="text-lg font-extrabold text-morado-profundo">{mandado ? 'Pide el mandado a' : 'Reserva tu visita con'} {perfil.nombre}</h3>
                 <p className="text-base text-morado-claro">{dia}, hora de Venezuela. Todavía no pagas nada.</p>
                 {perfil.horas.length === 0 ? <p className="text-base font-bold text-morado-profundo">No atiende ese día.</p> : (<>
-                  <Campo titulo="¿A qué hora empieza la visita?"><select className={campo} value={compita === perfil.nombre ? hora : ''} onChange={(e) => { setCompita(perfil.nombre); setHora(e.target.value) }}><option value="">Elige la hora</option>{perfil.horas.map((h) => <option key={h}>{h}</option>)}</select></Campo>
+                  <Campo titulo={mandado ? '¿A qué hora empieza el mandado?' : '¿A qué hora empieza la visita?'}><select className={campo} value={compita === perfil.nombre ? hora : ''} onChange={(e) => { setCompita(perfil.nombre); setHora(e.target.value) }}><option value="">Elige la hora</option>{perfil.horas.map((h) => <option key={h}>{h}</option>)}</select></Campo>
                   <Boton info="Guarda esta hora y te lleva a poner tu correo para pedirla." disabled={compita !== perfil.nombre || !hora} onClick={() => { setViendo(''); setTimeout(() => document.getElementById('pedir')?.scrollIntoView({ behavior: 'smooth' }), 50) }}>Seguir con esta hora</Boton>
                 </>)}
               </section>
