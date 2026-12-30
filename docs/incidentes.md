@@ -6,6 +6,16 @@ Cómo se escribe cada entrada: impacto, línea de tiempo, causa raíz, detecció
 
 ---
 
+## INC-005 · 29-dic-2026 · Las zonas de un compita se guardaban cortadas (1.16.16)
+
+**Impacto.** A quien elegía muchos municipios se le guardaban solo las primeras 100 letras: el resto se perdía sin aviso y el último quedaba a medias. Visto en al menos un compita en producción. No se revisó cuántos más.
+
+**Causa raíz.** `lib/validar.ts` recortaba la zona como si fuera un texto corto.
+
+**Detección.** Al mostrar las zonas en el prototipo del flujo nuevo.
+
+**Arreglo.** Ya no se recorta. **Pendiente:** publicar, y que el compita afectado vuelva a elegir sus municipios (lo perdido no se puede recuperar).
+
 ## INC-004 · 22-dic-2026 · Las fichas del CML · Familias no se abrían en producción (1.13.1)
 
 **Impacto.** De las 2:12 a las 7:20 (hora de Nueva York), unas 5 horas de madrugada, en micompaz.com la lista del CML cargaba pero al tocar una familia la ficha no se abría («Elige una familia de la lista»). No se podía registrar contactos desde el panel. No se perdió ni se dañó ningún dato: el puente y la hoja no intervenían. No consta que nadie intentara trabajar en ese rato.

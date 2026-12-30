@@ -49,7 +49,9 @@ export function validarPerfil(e: PerfilEntrada | Record<string, unknown>, opts: 
     out.nombre = n.split(' ').map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ')
   }
   if (e.zona !== undefined) {
-    const z = texto(e.zona, 100)
+    // La zona es una lista de municipios separados por coma: nunca se recorta (antes se cortaba a 100 letras y se perdían municipios).
+    const z = typeof e.zona === 'string' ? e.zona.trim() : ''
+    if (z.length > 2000) return { ok: false, error: 'Elegiste demasiadas zonas: quita algunas.' }
     if (!z) return { ok: false, error: 'Zona inválida' }
     out.zona = z
   }
