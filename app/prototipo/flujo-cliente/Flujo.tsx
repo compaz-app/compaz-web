@@ -28,6 +28,14 @@ function horasDelDia(c: Compita, dia: string) {
   }
   return [...horas].sort((a, b) => a - b).map(hhmm)
 }
+/** Municipios del compita en corto, con el elegido primero. */
+function zonasCortas(zona: string, elegida: string) {
+  const partes = zona.split(',').map((z) => z.trim())
+  if (zona.length >= 100) partes.pop() // la lista guardada quedó cortada a 100 letras: el último trozo está incompleto
+  const nombres = [...new Set(partes.map((z) => z.split('—').pop()!.trim()).filter(Boolean))]
+  nombres.sort((a, b) => Number(b === elegida) - Number(a === elegida))
+  return nombres.length > 3 ? `${nombres.slice(0, 3).join(', ')} y ${nombres.length - 3} más` : nombres.join(', ')
+}
 const LINEA = ['Visita programada', 'Tu compita va en camino', 'Llegó: compara su foto', 'Visita en curso', 'Reporte listo']
 const campo = 'min-h-12 w-full rounded-xl border-2 border-borde bg-blanco px-3 text-base font-bold'
 const tarjeta = 'rounded-2xl border border-borde bg-blanco p-4'
@@ -121,9 +129,7 @@ function Pasos({ reales }: { reales: Compita[] }) {
                 <span className="block min-h-12 text-base font-extrabold text-morado-profundo">{c.nombre}</span>
                 {c.verificado && <span className="block text-sm font-bold text-verde-oscuro">Verificado</span>}
                   {c.real && <span className="block text-sm text-morado-sutil">{c.real.total_ratings > 0 && c.real.rating_promedio != null ? `★ ${c.real.rating_promedio.toFixed(1)}, ` : ''}{c.real.visitas_realizadas} visitas</span>}
-                  {c.real && zona && (c.real.zona?.includes(zona)
-                    ? <span className="block min-h-10 text-sm font-bold text-morado-medio">Cubre {zona}</span>
-                    : <span className="block min-h-10 text-sm text-morado-sutil">{zona} no está en su lista</span>)}
+                  {c.real?.zona && <span className="block text-sm text-morado-claro"><b className="text-morado-medio">{zona && c.real.zona.includes(zona) ? `Cubre ${zona}. ` : ''}Zonas:</b> {zonasCortas(c.real.zona, zona)}</span>}
                 <span className="block text-sm text-morado-claro">{c.que}</span>
               </span>
             </button>
