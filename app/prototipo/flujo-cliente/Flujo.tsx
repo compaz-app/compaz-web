@@ -28,11 +28,12 @@ function horasDelDia(c: Compita, dia: string) {
   }
   return [...horas].sort((a, b) => a - b).map(hhmm)
 }
-/** Municipios del compita en corto, con el elegido primero. */
+/** Solo los municipios registrados («Estado — Municipio»), con el elegido primero. Lo demás que venga suelto (ciudad, estado) no es un municipio. */
 function zonasCortas(zona: string, elegida: string) {
   const partes = zona.split(',').map((z) => z.trim())
-  if (zona.length >= 100) partes.pop() // la lista guardada quedó cortada a 100 letras: el último trozo está incompleto
-  const nombres = [...new Set(partes.map((z) => z.split('—').pop()!.trim()).filter(Boolean))]
+  if (zona.length === 100) partes.pop() // guardada antes del arreglo: se cortó a 100 letras y el último trozo está incompleto
+  const municipios = partes.filter((z) => z.includes('—')).map((z) => z.split('—').pop()!.trim())
+  const nombres = [...new Set(municipios.length ? municipios : partes.filter(Boolean))]
   nombres.sort((a, b) => Number(b === elegida) - Number(a === elegida))
   return nombres.length > 3 ? `${nombres.slice(0, 3).join(', ')} y ${nombres.length - 3} más` : nombres.join(', ')
 }
