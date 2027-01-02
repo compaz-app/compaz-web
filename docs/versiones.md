@@ -4,6 +4,10 @@ La versión vigente está en `lib/version.ts` y se ve en el panel (menú lateral
 
 Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = arreglo. La etapa `beta` sale cuando el sistema corre una o dos semanas con uso real sin sorpresas.
 
+## 1.16.16-beta.1 (2027-01-02)
+
+Icono para cerrar sesión arriba a la derecha en el panel y en el portal nuevo. Sin migraciones.
+
 ## 1.16.15-beta.1 (2026-12-28)
 
 Se venden solo «A la carta» y «Compañía Plus» (más la visita extra). «Compañía» deja de ofrecerse; lo ya pagado sigue igual. Sin migraciones.

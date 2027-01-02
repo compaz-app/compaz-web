@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { VERSION } from '@/lib/version'
+import BotonCerrarSesion from '@/components/ui/BotonCerrarSesion'
 import InsigniaPendiente from '@/components/panel/InsigniaPendiente'
 import { hrefSeccion, seccionesVisibles, type ActorVista, type SeccionPanel } from '@/lib/panel-secciones'
 
@@ -52,12 +53,15 @@ export default function MarcoPanel({ actor, actual, comoColaborador, puedeElegir
         </div>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="flex items-center justify-between gap-2 border-b border-borde bg-blanco px-4 py-2 lg:hidden">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-borde bg-blanco px-4 py-2 lg:hidden">
           <span className="text-lg font-extrabold text-morado-medio">Compaz <span className="text-sm text-texto-medio">Panel</span> <span className="text-xs font-normal text-texto-sutil">v{VERSION}</span></span>
-          {elegirVista && <div className="flex w-48 gap-1 rounded-xl border border-borde p-1">{vista(false, 'Admin')}{vista(true, 'Colab.')}</div>}
+          <BotonCerrarSesion />
+          {elegirVista && <div className="flex w-full gap-1 rounded-xl border border-borde p-1">{vista(false, 'Admin')}{vista(true, 'Colab.')}</div>}
         </header>
+        <div className="hidden justify-end px-4 pt-3 lg:flex"><BotonCerrarSesion /></div>
         {/* El CMC usa un ancho mayor (su tabla y su banda de indicadores lo necesitan); las demás secciones conservan max-w-5xl. */}
-        <main className={`@container mx-auto px-4 pb-24 pt-5 lg:pb-10 ${actual === 'confianza' ? 'max-w-6xl' : 'max-w-5xl'}`}>{children}</main>
+        <main className={`@container mx-auto px-4 pb-24 pt-5 lg:pb-10 ${actual === 'confianza' ? 'max-w-6xl' : 'max-w-5xl'}`}>{children}
+        </main>
       </div>
       <nav aria-label="Secciones del panel" style={{ gridTemplateColumns: `repeat(${enBarra.length}, minmax(0, 1fr))` }} className="fixed inset-x-0 bottom-0 z-30 grid border-t border-borde bg-blanco lg:hidden">{enBarra.map(inferior)}</nav>
     </div>

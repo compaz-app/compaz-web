@@ -74,7 +74,7 @@ describe('visitas', () => {
   })
   test('listarVisitas une los nombres', async () => {
     const c = mkCompita({ nombre: 'Rosa', zona: 'Chacao' } as any), cli = mkCliente({ nombre: 'Ana' } as any)
-    mkVisita(cli, c, { estado: 'programada', fecha_programada: '2026-12-31', hora_inicio_programada: '10:00:00' })
+    mkVisita(cli, c, { estado: 'programada', fecha_programada: '2099-12-31', hora_inicio_programada: '10:00:00' })
     const [v] = await listarVisitas(); assert.equal(v.cliente, 'Ana'); assert.equal(v.compita.startsWith('Rosa'), true); assert.equal(v.zona, 'Chacao'); assert.equal(v.estado, 'Programada')
   })
 })
