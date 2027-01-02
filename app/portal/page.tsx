@@ -84,7 +84,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
       {esAdmin && <Aviso tono="advertencia">Vista previa del portal nuevo de {portal.nombre || 'este cliente'}. Los botones de acción no se ejecutan en la vista previa.</Aviso>}
       <header className="flex items-center justify-between">
         <span className="text-lg font-extrabold text-morado-medio">Compaz</span>
-        <span className="flex items-center gap-1 text-base text-morado-claro">Hola, {portal.nombre.split(' ')[0] || 'bienvenido'}<Link href={rutaAyuda({ preview: esAdmin ? preview : null })} aria-current={enAyuda ? 'page' : undefined} className={`ml-1 inline-flex min-h-11 items-center rounded-full border px-3 text-base font-bold ${enAyuda ? 'border-morado-medio bg-morado-medio text-blanco' : 'border-borde bg-blanco text-morado-medio hover:bg-fondo-claro'}`}>Ayuda</Link>{!esAdmin && <CampanaAvisos avisos={avisos} nuevos={avisosNuevos} />}</span>
+        <span className="flex items-center gap-1 text-base text-morado-claro"><span className="hidden sm:inline">Hola, {portal.nombre.split(' ')[0] || 'bienvenido'}</span><Link href={rutaAyuda({ preview: esAdmin ? preview : null })} aria-current={enAyuda ? 'page' : undefined} className={`ml-1 inline-flex min-h-11 items-center rounded-full border px-3 text-base font-bold ${enAyuda ? 'border-morado-medio bg-morado-medio text-blanco' : 'border-borde bg-blanco text-morado-medio hover:bg-fondo-claro'}`}>Ayuda</Link>{!esAdmin && <CampanaAvisos avisos={avisos} nuevos={avisosNuevos} />}{!esAdmin && <BotonCerrarSesion />}</span>
       </header>
       <NavPortal actual={pestana} preview={esAdmin ? preview : null} insignias={{ visitas: mensajesNuevos }} />
       {enCamino && (
@@ -110,7 +110,6 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
       )}
       {datos && pestana === 'visitas' && <SeccionVisitas d={datos} vistaPrevia={esAdmin} />}
       {datos && pestana === 'cuenta' && <SeccionCuenta d={datos} vistaPrevia={esAdmin} pedida={esParteCuenta(sec) ? sec : null} />}
-      {pestana === 'cuenta' && !esAdmin && <BotonCerrarSesion />}
       {!esAdmin && <VisitaWatcher usuarioId={uid} visitaActivaId={portal.estado.visitaId ?? null} compitaNombre={portal.compita ?? undefined} />}
       {!esAdmin && <UnaSolaPestana />}
       <AjusteMovil />
