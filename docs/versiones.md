@@ -6,7 +6,7 @@ Reglas: mayor = cambio grande o lanzamiento; menor = función nueva; parche = ar
 
 ## 1.16.17-beta.1 (2027-01-02)
 
-Botón «Cerrar sesión» arriba a la derecha en el panel y en el portal nuevo (en el teléfono dice «Salir»). Sin migraciones.
+Botón «Cerrar sesión» arriba a la derecha en el panel y en el portal nuevo (icono de salida). Sin migraciones.
 
 ## 1.16.16-beta.1 (2026-12-29)
 
