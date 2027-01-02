@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { VERSION } from '@/lib/version'
+import BotonCerrarSesion from '@/components/ui/BotonCerrarSesion'
 import InsigniaPendiente from '@/components/panel/InsigniaPendiente'
 import { hrefSeccion, seccionesVisibles, type ActorVista, type SeccionPanel } from '@/lib/panel-secciones'
 
@@ -49,6 +50,7 @@ export default function MarcoPanel({ actor, actual, comoColaborador, puedeElegir
             </div>
           )}
           {correoVisible && <p className="truncate px-2 text-xs text-texto-sutil" title={correoVisible}>{correoVisible}</p>}
+          <BotonCerrarSesion tamano="compacto" />
         </div>
       </aside>
       <div className="min-w-0 flex-1">
@@ -57,7 +59,10 @@ export default function MarcoPanel({ actor, actual, comoColaborador, puedeElegir
           {elegirVista && <div className="flex w-48 gap-1 rounded-xl border border-borde p-1">{vista(false, 'Admin')}{vista(true, 'Colab.')}</div>}
         </header>
         {/* El CMC usa un ancho mayor (su tabla y su banda de indicadores lo necesitan); las demás secciones conservan max-w-5xl. */}
-        <main className={`@container mx-auto px-4 pb-24 pt-5 lg:pb-10 ${actual === 'confianza' ? 'max-w-6xl' : 'max-w-5xl'}`}>{children}</main>
+        <main className={`@container mx-auto px-4 pb-24 pt-5 lg:pb-10 ${actual === 'confianza' ? 'max-w-6xl' : 'max-w-5xl'}`}>{children}
+          {/* En el teléfono no hay menú lateral: cerrar sesión va al final de Más. */}
+          {actual === 'mas' && <div className="mt-8 lg:hidden">{correoVisible && <p className="mb-2 truncate text-xs text-texto-sutil">{correoVisible}</p>}<BotonCerrarSesion tamano="compacto" /></div>}
+        </main>
       </div>
       <nav aria-label="Secciones del panel" style={{ gridTemplateColumns: `repeat(${enBarra.length}, minmax(0, 1fr))` }} className="fixed inset-x-0 bottom-0 z-30 grid border-t border-borde bg-blanco lg:hidden">{enBarra.map(inferior)}</nav>
     </div>

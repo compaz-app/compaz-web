@@ -7,6 +7,7 @@ import { accesoPortal, cargarPortal, refrescoRapido } from '@/lib/portal'
 import Pasos from '@/components/ui/base/Pasos'
 import Aviso from '@/components/ui/base/Aviso'
 import TarjetaEstado from '@/components/portal/TarjetaEstado'
+import BotonCerrarSesion from '@/components/ui/BotonCerrarSesion'
 import NavPortal from '@/components/portal/NavPortal'
 import SeccionVisitas from '@/components/portal/SeccionVisitas'
 import { tarjetaParaPestana } from '@/lib/portal-estados'
@@ -109,6 +110,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
       )}
       {datos && pestana === 'visitas' && <SeccionVisitas d={datos} vistaPrevia={esAdmin} />}
       {datos && pestana === 'cuenta' && <SeccionCuenta d={datos} vistaPrevia={esAdmin} pedida={esParteCuenta(sec) ? sec : null} />}
+      {pestana === 'cuenta' && !esAdmin && <BotonCerrarSesion />}
       {!esAdmin && <VisitaWatcher usuarioId={uid} visitaActivaId={portal.estado.visitaId ?? null} compitaNombre={portal.compita ?? undefined} />}
       {!esAdmin && <UnaSolaPestana />}
       <AjusteMovil />
